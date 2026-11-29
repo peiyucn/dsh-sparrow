@@ -20,6 +20,10 @@ describe('surfaces: 停靠卡材质（todo / goal / queued messages）', () => {
     const timeline = /\[data-composer-seat\] \.timeline-dock-bar::before \{([^}]*)\}/u.exec(css)?.[1] ?? ''
     assert.ok(timeline.includes('background: var(--dsw-alias-bg-layer-1) !important'), '时间线 dock 与其它停靠卡同材质')
     assert.ok(timeline.includes('backdrop-filter: none !important'), '时间线 dock 同样不再做菜单玻璃模糊')
+
+    const junction = /\[data-slot-item\]:has\(\[data-queue-dock\]\) \+ \[data-slot-item\]:has\(\.timeline-dock\) \.timeline-dock-bar \{([^}]*)\}/u.exec(css)?.[1] ?? ''
+    assert.ok(junction.includes('border-top-left-radius: 0'), '队列卡下方接时间线 dock 时，顶边左圆角压平')
+    assert.ok(junction.includes('border-top-right-radius: 0'), '顶边右圆角压平')
   })
 
   it('官方 elevation 阴影 / 边框 / 圆角不覆盖（只换材质）', () => {
