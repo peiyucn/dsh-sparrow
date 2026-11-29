@@ -324,7 +324,7 @@ export function CodeBuddyProviderCard({ t, keyConfigured: ownerKeyConfigured }: 
                       <span className={CCB_CLASS.cardModelName} title={model.id}>{model.name}</span>
                       <span className={CCB_CLASS.cardModelFact}>
                         {facts.credits === undefined ? null : <Tag tone="info">{facts.credits}</Tag>}
-                        {facts.capacity === undefined ? null : <Tag tone="info">{facts.capacity}</Tag>}
+                        {facts.capacity === undefined ? null : <Tag tone="neutral">{facts.capacity}</Tag>}
                       </span>
                     </div>
                   )
