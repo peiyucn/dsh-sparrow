@@ -2,9 +2,8 @@
 import { useSyncExternalStore } from 'react'
 import { Tag } from '@deepseek-ai/dsh-client-ui-primitives'
 import { PROVIDER_ID } from '../constants.js'
-import { LEGACY_1017_TEXT, showsLegacy1017Badge } from './legacy-1017-badge.js'
 import { getModelFacts, subscribeModelFacts } from './model-facts.js'
-import { formatModelFacts } from './format.js'
+import { modelFactsParts } from './format.js'
 import { CCB_CLASS } from './styles.js'
 
 
@@ -52,9 +51,7 @@ export function CodeBuddyModelLabel(props: CodeBuddyModelLabelProps): React.Reac
 
 
 
-  const badgeText = badge !== undefined
-    ? (props.resolveText ?? fallbackText)(badge.text)
-    : (showsLegacy1017Badge(providerId, modelId, name) ? LEGACY_1017_TEXT : undefined)
+  const badgeText = badge === undefined ? undefined : (props.resolveText ?? fallbackText)(badge.text)
   const badgeTone = badge === undefined ? 'info' as const : badge.tone
   const tag = badgeText === undefined
     ? null
@@ -62,14 +59,19 @@ export function CodeBuddyModelLabel(props: CodeBuddyModelLabelProps): React.Reac
 
   const badgeBeforeName = props.placement === 'trigger'
   const facts = providerId === PROVIDER_ID && props.placement !== 'trigger'
-    ? formatModelFacts(factsByModel.get(modelId))
+    ? modelFactsParts(factsByModel.get(modelId))
     : undefined
   return (
     <span className={CCB_CLASS.modelLabel}>
       {badgeBeforeName && tag !== null ? <>{tag}{' '}</> : null}
       <span className={CCB_CLASS.modelLabelName}>{name}</span>
       {!badgeBeforeName && tag !== null ? <>{' '}{tag}</> : null}
-      {facts === undefined ? null : <span className={CCB_CLASS.modelLabelFacts}>{facts}</span>}
+      {facts === undefined ? null : (
+        <span className={CCB_CLASS.modelLabelFacts}>
+          {facts.credits === undefined ? null : <Tag tone="info">{facts.credits}</Tag>}
+          {facts.capacity === undefined ? null : <span>{facts.capacity}</span>}
+        </span>
+      )}
     </span>
   )
 }

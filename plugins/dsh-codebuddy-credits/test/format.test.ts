@@ -1,7 +1,7 @@
 
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { formatCapacity, formatCredits, formatModelFacts } from '../lib/client/format.js'
+import { formatCapacity, formatCredits, formatModelFacts, modelFactsParts } from '../lib/client/format.js'
 
 describe('formatCredits（积分数字：会话胶囊 / 每轮胶囊 / 两者弹层标题共用口径）', () => {
   it('整数 应该 不挂小数位', () => {
@@ -50,6 +50,18 @@ describe('formatCapacity（只读清单的容量短串）', () => {
     assert.equal(formatCapacity(-1), undefined)
     assert.equal(formatCapacity(Number.NaN), undefined)
     assert.equal(formatCapacity('1000'), undefined)
+  })
+})
+
+describe('modelFactsParts（结构化事实：系数给角标、容量给文字）', () => {
+  it('拆出系数与容量', () => {
+    assert.deepEqual(modelFactsParts({ credits: 'x0.79', contextWindow: 1_000_000 }), { credits: 'x0.79', capacity: '1M' })
+  })
+
+  it('缺项时不产出空字段', () => {
+    assert.deepEqual(modelFactsParts({ credits: 'x1.62' }), { credits: 'x1.62' })
+    assert.deepEqual(modelFactsParts({ contextWindow: 131_072 }), { capacity: '131K' })
+    assert.deepEqual(modelFactsParts(undefined), {})
   })
 })
 

@@ -18,14 +18,29 @@ export function formatCapacity(value: unknown): string | undefined {
 }
 
 
+export interface ModelFactsParts {
+  readonly credits?: string
+  readonly capacity?: string
+}
+
+
+export function modelFactsParts(
+  model: { credits?: string; contextWindow?: number } | undefined,
+): ModelFactsParts {
+  if (model === undefined) return {}
+  const credits = typeof model.credits === 'string' && model.credits.length > 0 ? model.credits : undefined
+  const capacity = formatCapacity(model.contextWindow)
+  return {
+    ...credits === undefined ? {} : { credits },
+    ...capacity === undefined ? {} : { capacity },
+  }
+}
+
+
 export function formatModelFacts(
   model: { credits?: string; contextWindow?: number } | undefined,
 ): string | undefined {
-  if (model === undefined) return undefined
-  const credits = typeof model.credits === 'string' && model.credits.length > 0
-    ? model.credits
-    : undefined
-  const parts = [credits, formatCapacity(model.contextWindow)]
-    .filter((part): part is string => part !== undefined)
+  const { credits, capacity } = modelFactsParts(model)
+  const parts = [credits, capacity].filter((part): part is string => part !== undefined)
   return parts.length === 0 ? undefined : parts.join(' · ')
 }

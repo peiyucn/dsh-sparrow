@@ -34,6 +34,7 @@ describe('codebuddy-credits：不接管官方模型选择控件', () => {
     assert.ok(!files.includes('CodeBuddyModelSelect.tsx'), '自绘模型选择器必须保持删除状态')
 
     assert.ok(!files.includes('model-label-1017.ts'), '1017 镜像已随官方目录角标取消，不得保留')
+    assert.ok(!files.includes('legacy-1017-badge.ts'), '旧版 1017 兼容回退已删除，不得恢复')
     const label = stripComments(await read('CodeBuddyModelLabel.tsx'))
     assert.match(label, /\.badge/u, 'label 扩展必须渲染官方目录角标 model.badge')
     assert.match(label, /resolveText/u, '角标文字必须经官方 locale resolveText 解析（多语言）')
