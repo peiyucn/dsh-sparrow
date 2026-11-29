@@ -132,8 +132,8 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
   })
 
   it('停靠卡缝隙 / 圆角缺口：统一用卡片 ::after 从卡面底下补，宽度不外扩', () => {
-    assert.ok(code.includes("[data-testid='todo-panel'], [data-queue-dock], [data-goal-bar], .timeline-dock-bar"), '停靠卡与时间线 dock 锚点')
-    assert.match(code, /:is\(\[data-testid='todo-panel'\], \[data-queue-dock\], \[data-goal-bar\], \.timeline-dock-bar\)::after \{/u,
+    assert.ok(code.includes("[data-testid='todo-panel'], [data-queue-dock], [data-goal-bar]"), '三张停靠卡锚点')
+    assert.match(code, /:is\(\[data-testid='todo-panel'\], \[data-queue-dock\], \[data-goal-bar\]\)::after \{/u,
       '补缝层统一挂在卡片 ::after 上')
     const patch = block(`\\[data-testid='todo-panel'\\], [^}]*?::after \\{([^}]*)\\}`)
     assert.ok(patch.includes('top: calc(100% - 20px)'), '向上藏进卡面圆角')
