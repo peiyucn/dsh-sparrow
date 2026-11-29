@@ -40,7 +40,7 @@ function percentText(ratio: number): string {
 
 
 export function usePanelPoint(
-  rootRef: RefObject<HTMLElement>,
+  rootRef: RefObject<HTMLElement | null>,
   open: boolean,
   onClose: () => void,
 ): PanelPoint | null {

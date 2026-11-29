@@ -43,7 +43,7 @@ export function treeHeaderOf(header: SessionHeader): SessionTreeHeader {
     id: String(header.id),
     createdAt: header.createdAt,
     ...header.parentSession === undefined ? {} : { parentSession: String(header.parentSession) },
-    ...header.origin === 'subagent' ? { origin: 'subagent' as const } : {},
+    ...header.origin === 'subagent' || header.origin === 'side' ? { origin: header.origin } : {},
   }
 }
 

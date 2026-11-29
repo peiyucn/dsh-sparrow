@@ -112,7 +112,7 @@ export const SEAT_BAND_PX = 48
 
 const STACK_GAP = 'var(--dsh-composer-stack-gap, 6px)'
 
-const DOCK_CARDS = `:is([data-testid='todo-panel'], [data-queue-dock], [data-goal-bar])`
+const DOCK_CARDS = `:is([data-testid='todo-panel'], [data-queue-dock], [data-goal-bar], .timeline-dock-bar)`
 
 
 function groundRepaint(): string {

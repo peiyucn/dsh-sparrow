@@ -2,11 +2,17 @@
 
 import { nestTree } from '../../tree.js'
 
+export type SessionOrigin = 'subagent' | 'side'
+
 export interface SessionTreeHeader {
   readonly id: string
   readonly createdAt: number
   readonly parentSession?: string
-  readonly origin?: 'subagent'
+  readonly origin?: SessionOrigin
+}
+
+export function isChildOrigin(origin: SessionOrigin | undefined): boolean {
+  return origin === 'subagent' || origin === 'side'
 }
 
 export interface SessionTreeNode {
@@ -18,7 +24,7 @@ export interface SessionTreeNode {
 export function buildSessionTree(headers: readonly SessionTreeHeader[]): SessionTreeNode[] {
   const nodes = nestTree(headers, {
     idOf: header => header.id,
-    parentIdOf: header => (header.origin === 'subagent' ? header.parentSession : undefined),
+    parentIdOf: header => (isChildOrigin(header.origin) ? header.parentSession : undefined),
     sortRoots: (left, right) => right.createdAt - left.createdAt,
     sortChildren: (left, right) => left.createdAt - right.createdAt,
   })
@@ -42,7 +48,7 @@ export function archiveAlignmentForChildren(
   const byId = new Map(headers.map(header => [header.id, header]))
   const childrenOf = new Map<string, string[]>()
   for (const header of headers) {
-    if (header.origin !== 'subagent' || header.parentSession === undefined) continue
+    if (!isChildOrigin(header.origin) || header.parentSession === undefined) continue
     if (!byId.has(header.parentSession)) continue
     const list = childrenOf.get(header.parentSession) ?? []
     list.push(header.id)
@@ -54,7 +60,7 @@ export function archiveAlignmentForChildren(
   const queue: string[] = []
   const seen = new Set<string>()
   for (const header of headers) {
-    const hasParent = header.origin === 'subagent' && header.parentSession !== undefined && byId.has(header.parentSession)
+    const hasParent = isChildOrigin(header.origin) && header.parentSession !== undefined && byId.has(header.parentSession)
     if (hasParent || seen.has(header.id)) continue
     seen.add(header.id)
     queue.push(header.id)
@@ -84,7 +90,7 @@ export function livingChildIds(headers: readonly SessionTreeHeader[]): Set<strin
   const byId = new Set(headers.map(header => header.id))
   const out = new Set<string>()
   for (const header of headers) {
-    if (header.origin !== 'subagent' || header.parentSession === undefined) continue
+    if (!isChildOrigin(header.origin) || header.parentSession === undefined) continue
     if (byId.has(header.parentSession)) out.add(header.id)
   }
   return out
@@ -95,7 +101,7 @@ export function collectSubtreeIds(headers: readonly SessionTreeHeader[], rootId:
   const childrenOf = new Map<string, string[]>()
   const byId = new Set(headers.map(header => header.id))
   for (const header of headers) {
-    if (header.origin !== 'subagent' || header.parentSession === undefined) continue
+    if (!isChildOrigin(header.origin) || header.parentSession === undefined) continue
     if (!byId.has(header.parentSession)) continue
     const list = childrenOf.get(header.parentSession) ?? []
     list.push(header.id)

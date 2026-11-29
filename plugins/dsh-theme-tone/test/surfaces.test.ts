@@ -16,6 +16,10 @@ describe('surfaces: 停靠卡材质（todo / goal / queued messages）', () => {
       .exec(css)?.[1] ?? ''
     assert.ok(others.includes('background: var(--dsw-alias-bg-layer-1) !important'), 'goal / queue 材质在卡面子层 ::before')
     assert.ok(others.includes('backdrop-filter: none !important'), '同样不再做菜单玻璃模糊')
+
+    const timeline = /\[data-composer-seat\] \.timeline-dock-bar::before \{([^}]*)\}/u.exec(css)?.[1] ?? ''
+    assert.ok(timeline.includes('background: var(--dsw-alias-bg-layer-1) !important'), '时间线 dock 与其它停靠卡同材质')
+    assert.ok(timeline.includes('backdrop-filter: none !important'), '时间线 dock 同样不再做菜单玻璃模糊')
   })
 
   it('官方 elevation 阴影 / 边框 / 圆角不覆盖（只换材质）', () => {

@@ -1,6 +1,6 @@
 
 
-import type { Context } from '@deepseek-ai/cordis'
+import { Context } from '@deepseek-ai/cordis'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 
 
@@ -107,7 +107,10 @@ export function apply(ctx: Context): void {
 
       directoryFor: (id: SessionId): FimDirectoryStore | undefined => {
         try {
-          const resolver = ctx.root.get('modelDirectories') as unknown as {
+          const root = (ctx as unknown as Record<symbol, unknown>)[Context.root] as {
+            get(name: string): unknown
+          } | undefined
+          const resolver = root?.get('modelDirectories') as unknown as {
             directoryFor(sessionId: SessionId): { store: FimDirectoryStore } | undefined
           } | undefined
           return resolver?.directoryFor(id)?.store

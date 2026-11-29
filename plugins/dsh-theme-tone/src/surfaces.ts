@@ -6,6 +6,7 @@ const MENU_GROUP_HEADING = '[data-menu-group-heading]'
 
 const DOCK_TODO = "[data-composer-seat] [data-testid='todo-panel']"
 const DOCK_CHILD_GLASS = "[data-composer-seat] :is([data-goal-bar], [data-queue-dock]) > *::before"
+const DOCK_TIMELINE_GLASS = '[data-composer-seat] .timeline-dock-bar::before'
 
 const TRIGGER_MENU = '[data-trigger-menu]'
 const TRIGGER_MENU_VIEWPORT = '[role="listbox"]'
@@ -25,6 +26,11 @@ ${DOCK_TODO} {
   -webkit-backdrop-filter: none !important;
 }
 ${DOCK_CHILD_GLASS} {
+  background: var(--dsw-alias-bg-layer-1) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+${DOCK_TIMELINE_GLASS} {
   background: var(--dsw-alias-bg-layer-1) !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
