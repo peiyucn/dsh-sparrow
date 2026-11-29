@@ -61,8 +61,11 @@ export function CodeBuddyModelLabel(props: CodeBuddyModelLabelProps): React.Reac
   const facts = providerId === PROVIDER_ID && props.placement !== 'trigger'
     ? modelFactsParts(factsByModel.get(modelId))
     : undefined
+  const labelClass = facts === undefined
+    ? CCB_CLASS.modelLabel
+    : `${CCB_CLASS.modelLabel} ${CCB_CLASS.modelLabelWide}`
   return (
-    <span className={CCB_CLASS.modelLabel}>
+    <span className={labelClass}>
       {badgeBeforeName && tag !== null ? <>{tag}{' '}</> : null}
       <span className={CCB_CLASS.modelLabelName}>{name}</span>
       {!badgeBeforeName && tag !== null ? <>{' '}{tag}</> : null}

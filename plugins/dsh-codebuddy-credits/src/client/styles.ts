@@ -66,6 +66,7 @@ export const CCB_CLASS = Object.freeze({
   turnLabel: 'ccb-turn-credit-label',
 
   modelLabel: 'ccb-model-label',
+  modelLabelWide: 'ccb-model-label-wide',
   modelLabelName: 'ccb-model-labelName',
   modelLabelFacts: 'ccb-model-labelFacts',
 
@@ -300,6 +301,8 @@ export function buildTurnCreditCss(): string {
 export function buildModelLabelCss(): string {
   return `/* 模型行只读事实（倍率 · 上下文） */
 .ccb-model-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.ccb-model-label-wide { display: flex; width: 100%; }
+.ccb-model-label-wide .ccb-model-labelName { flex: 1 1 auto; }
 .ccb-model-labelName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ccb-model-labelFacts { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--dsw-alias-label-caption); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
 `
