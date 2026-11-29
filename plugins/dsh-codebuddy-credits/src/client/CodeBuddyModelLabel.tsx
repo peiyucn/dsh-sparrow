@@ -71,8 +71,8 @@ export function CodeBuddyModelLabel(props: CodeBuddyModelLabelProps): React.Reac
       {!badgeBeforeName && tag !== null ? <>{' '}{tag}</> : null}
       {facts === undefined ? null : (
         <span className={CCB_CLASS.modelLabelFacts}>
-          {facts.credits === undefined ? null : <Tag tone="info">{facts.credits}</Tag>}
-          {facts.capacity === undefined ? null : <Tag tone="neutral">{facts.capacity}</Tag>}
+          {facts.credits === undefined ? null : <Tag tone="info" className={`${CCB_CLASS.factTag} ${CCB_CLASS.factCredits}`}>{facts.credits}</Tag>}
+          {facts.capacity === undefined ? null : <Tag tone="neutral" className={`${CCB_CLASS.factTag} ${CCB_CLASS.factCapacity}`}>{facts.capacity}</Tag>}
         </span>
       )}
     </span>
