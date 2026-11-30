@@ -6,6 +6,7 @@ import { TASK_BOARD_COMPACT_WIDTH } from '../../../constants.js'
 import type { DeskTask, DeskTaskGroup, TaskStatus } from '../../../contract.js'
 import type { DeskTranslator } from '../../app/types.js'
 import type { SessionChipInfo, SessionLinkApi } from '../../sessions/contract.js'
+import type { JobsLinkApi } from '../../sessions/jobs.js'
 import type { GroupsData } from '../hooks/useGroupsData.js'
 import { useSessionLinks } from '../hooks/useSessionLinks.js'
 import type { TaskBoardApi } from '../hooks/useTaskBoard.js'
@@ -24,9 +25,10 @@ interface TaskBoardProps {
   readonly board: TaskBoardApi
 
   readonly sessionLink: SessionLinkApi
+  readonly jobsLink: JobsLinkApi
 }
 
-export function TaskBoard({ t, data, groupsData, board, sessionLink }: TaskBoardProps): ReactElement {
+export function TaskBoard({ t, data, groupsData, board, sessionLink, jobsLink }: TaskBoardProps): ReactElement {
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null)
   const [groupDrag, setGroupDrag] = useState<DeskTaskGroup | null>(null)
@@ -378,6 +380,7 @@ export function TaskBoard({ t, data, groupsData, board, sessionLink }: TaskBoard
                   onLinkSessions={linkSessions}
                   onOpenSession={sessionLink.open}
                   onInspectSession={sessionLink.inspect}
+                  jobsLink={jobsLink}
                 />
               ))}
             </div>

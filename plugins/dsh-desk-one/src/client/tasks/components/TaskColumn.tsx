@@ -9,6 +9,7 @@ import type { LaneView } from '../types.js'
 import type { TaskDraft } from '../hooks/useTaskBoard.js'
 import { LaneHeader } from './LaneHeader.js'
 import { TaskCard } from './TaskCard.js'
+import type { JobsLinkApi } from '../../sessions/jobs.js'
 import { TaskDraftCard } from './TaskDraftCard.js'
 import { TaskGroupBlock } from './TaskGroupBlock.js'
 
@@ -54,6 +55,7 @@ interface TaskColumnProps {
   readonly onRemoveGroup: (group: DeskTaskGroup) => void
   readonly onArchiveGroup: (group: DeskTaskGroup) => void
   readonly sessionEnabled: boolean
+  readonly jobsLink: JobsLinkApi
   readonly sessionOptions: readonly SessionChipInfo[]
   readonly sessionsFor: (ids: readonly string[]) => readonly SessionChipInfo[]
   readonly onLinkSessions: (task: DeskTask, sessionIds: readonly string[]) => void
@@ -67,8 +69,7 @@ export function TaskColumn({
   onAdd, onCommitDraft, onCancelDraft, onStartDrag, onGroupStartDrag,
   onPatch, onArchive, onDelete,
   isGroupCollapsed, onToggleGroup, onCreateGroup, onRenameGroup, onRemoveGroup, onArchiveGroup,
-  sessionEnabled, sessionOptions, sessionsFor, onLinkSessions, onOpenSession, onInspectSession,
-}: TaskColumnProps): ReactElement {
+  sessionEnabled, sessionOptions, sessionsFor, onLinkSessions, onOpenSession, onInspectSession, jobsLink }: TaskColumnProps): ReactElement {
   const [addingGroup, setAddingGroup] = useState(false)
   const laneOver = (dropTarget?.status === status && dropTarget.block === true)
     || groupDrop?.status === status
@@ -92,6 +93,7 @@ export function TaskColumn({
       onLinkSessions={(sessionIds) => onLinkSessions(task, sessionIds)}
       onOpenSession={onOpenSession}
       onInspectSession={onInspectSession}
+      jobsLink={jobsLink}
     />
   )
 
