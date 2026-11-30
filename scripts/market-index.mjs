@@ -110,9 +110,24 @@ const ZH_DESCRIPTIONS = {
 
 
 const BRANDING = {
+  'dsh-chat-fim': {
+    title: { en: 'Chat FIM', zh: '输入框续写' },
+    icon: 'plugins/dsh-chat-fim/icon.svg',
+    homepage: 'https://dsh.pyai.site',
+  },
+  'dsh-codebuddy-credits': {
+    title: { en: 'CodeBuddy Credits', zh: 'CodeBuddy 额度' },
+    icon: 'plugins/dsh-codebuddy-credits/icon.svg',
+    homepage: 'https://dsh.pyai.site',
+  },
   'dsh-desk-one': {
     title: { en: 'Desk One', zh: '同桌' },
     icon: 'plugins/dsh-desk-one/icon.svg',
+    homepage: 'https://dsh.pyai.site',
+  },
+  'dsh-theme-tone': {
+    title: { en: 'Theme Tone', zh: '主题色调' },
+    icon: 'plugins/dsh-theme-tone/icon.svg',
     homepage: 'https://dsh.pyai.site',
   },
 }
