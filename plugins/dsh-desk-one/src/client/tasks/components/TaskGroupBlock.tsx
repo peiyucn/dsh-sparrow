@@ -184,8 +184,8 @@ export function TaskGroupBlock({
                 onAdd(status, group.id)
               }}
             >
-              {cardNodes}
               {draft ? <TaskDraftCard t={t} onCommit={onCommitDraft} onCancel={onCancelDraft} /> : null}
+              {cardNodes}
               {tasks.length === 0 && !draft
                 ? <p className="dsh-task-group-empty">{t('task.group.dropHint')}</p>
                 : null}

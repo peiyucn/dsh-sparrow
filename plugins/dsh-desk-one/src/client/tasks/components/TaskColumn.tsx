@@ -152,6 +152,7 @@ export function TaskColumn({
     >
       {header}
       <div className="dsh-task-list" onDoubleClick={handleDoubleClick}>
+        {draftIn(undefined) ? <TaskDraftCard t={t} onCommit={onCommitDraft} onCancel={onCancelDraft} /> : null}
         {lane.blocks.map((block, index) => {
           const isDraggedGroup = block.kind === 'group' && groupDrag?.id === block.group.id
           const markerIndex = groupDrag !== null
@@ -196,7 +197,6 @@ export function TaskColumn({
             </div>
           )
         })}
-        {draftIn(undefined) ? <TaskDraftCard t={t} onCommit={onCommitDraft} onCancel={onCancelDraft} /> : null}
         <div
           className="dsh-task-block-dropend"
           data-active={insertIndex !== null && insertIndex === dropMarkIndex}
