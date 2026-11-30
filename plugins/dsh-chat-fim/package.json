@@ -40,7 +40,8 @@
     "README.md",
     "README.zh-CN.md",
     "CHANGELOG.md",
-    "CHANGELOG.zh-CN.md"
+    "CHANGELOG.zh-CN.md",
+    "icon.svg"
   ],
   "dsh": {
     "bundle": {
@@ -86,5 +87,6 @@
   },
   "engines": {
     "node": "^24.22.3 || >=26.13.1"
-  }
+  },
+  "icon": "icon.svg"
 }
