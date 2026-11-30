@@ -152,6 +152,28 @@ export function TaskColumn({
     >
       {header}
       <div className="dsh-task-list" onDoubleClick={handleDoubleClick}>
+        {addingGroup
+          ? (
+              <div className="dsh-task-group-new">
+                <input
+                  autoFocus
+                  className="dsh-task-group-input"
+                  placeholder={t('task.group.namePlaceholder')}
+                  onBlur={(event) => {
+                    setAddingGroup(false)
+                    onCreateGroup(status, event.currentTarget.value)
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur()
+                    if (event.key === 'Escape') {
+                      event.currentTarget.value = ''
+                      event.currentTarget.blur()
+                    }
+                  }}
+                />
+              </div>
+            )
+          : null}
         {draftIn(undefined) ? <TaskDraftCard t={t} onCommit={onCommitDraft} onCancel={onCancelDraft} /> : null}
         {lane.blocks.map((block, index) => {
           const isDraggedGroup = block.kind === 'group' && groupDrag?.id === block.group.id
@@ -201,28 +223,6 @@ export function TaskColumn({
           className="dsh-task-block-dropend"
           data-active={insertIndex !== null && insertIndex === dropMarkIndex}
         />
-        {addingGroup
-          ? (
-              <div className="dsh-task-group-new">
-                <input
-                  autoFocus
-                  className="dsh-task-group-input"
-                  placeholder={t('task.group.namePlaceholder')}
-                  onBlur={(event) => {
-                    setAddingGroup(false)
-                    onCreateGroup(status, event.currentTarget.value)
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') event.currentTarget.blur()
-                    if (event.key === 'Escape') {
-                      event.currentTarget.value = ''
-                      event.currentTarget.blur()
-                    }
-                  }}
-                />
-              </div>
-            )
-          : null}
         {lane.blocks.length === 0 && draft === null && !addingGroup
           ? (
               <p className={status === 'todo' ? 'dsh-task-empty dsh-task-empty-guide' : 'dsh-task-empty'}>

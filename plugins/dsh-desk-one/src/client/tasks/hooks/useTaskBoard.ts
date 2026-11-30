@@ -230,7 +230,16 @@ export function useTaskBoard({
   const createGroupAction = useCallback((status: TaskStatus, name: string): Promise<DeskTaskGroup | null> => {
     const trimmed = name.trim()
     if (trimmed === '') return Promise.resolve(null)
-    return createGroup({ name: trimmed, status, order: blocksFor(status).length })
+    const laneBlocks = blocksFor(status)
+    const topOrder = laneBlocks.reduce(
+      (min, block) => Math.min(min, block.kind === 'group' ? block.group.order : block.task.order),
+      Number.POSITIVE_INFINITY,
+    )
+    return createGroup({
+      name: trimmed,
+      status,
+      order: Number.isFinite(topOrder) ? topOrder - 1 : 0,
+    })
   }, [blocksFor, createGroup])
 
   const removeGroupAction = useCallback((group: DeskTaskGroup): void => {
