@@ -111,7 +111,7 @@ const ZH_DESCRIPTIONS = {
 
 const BRANDING = {
   'dsh-chat-fim': {
-    title: { en: 'Chat FIM', zh: '输入框续写' },
+    title: { en: 'Chat FIM', zh: '输入续写' },
     icon: 'plugins/dsh-chat-fim/icon.svg',
     homepage: 'https://dsh.pyai.site',
   },
@@ -126,7 +126,7 @@ const BRANDING = {
     homepage: 'https://dsh.pyai.site',
   },
   'dsh-theme-tone': {
-    title: { en: 'Theme Tone', zh: '主题色调' },
+    title: { en: 'Theme Tone', zh: '质感色调' },
     icon: 'plugins/dsh-theme-tone/icon.svg',
     homepage: 'https://dsh.pyai.site',
   },

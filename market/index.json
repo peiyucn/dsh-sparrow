@@ -55,7 +55,7 @@
       "name": "@dsh-sparrow/dsh-chat-fim",
       "title": {
         "en": "Chat FIM",
-        "zh": "输入框续写"
+        "zh": "输入续写"
       },
       "description": {
         "en": "Chat input suggestions via DeepSeek FIM completion (Beta) — a card suggests what you may type next, Tab adopts, Esc dismisses; trigger sensitivity adjustable (high/medium/low)",
@@ -508,7 +508,7 @@
       "name": "@dsh-sparrow/dsh-theme-tone",
       "title": {
         "en": "Theme Tone",
-        "zh": "主题色调"
+        "zh": "质感色调"
       },
       "description": {
         "en": "Tone skins for the official light and dark themes: token colors, ground light, and liquid glass on the conversation header, composer and right sidebar",
