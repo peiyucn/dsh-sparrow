@@ -512,7 +512,7 @@
       },
       "description": {
         "en": "Tone skins for the official light and dark themes: token colors, ground light, and liquid glass on the conversation header, composer and right sidebar",
-        "zh": "明暗主题之下的色调层与对话区布局优化：每轴一款「官方默认」加若干色调，含顶栏与输入框玻璃效果"
+        "zh": "提供四种高级质感的主题色调。"
       },
       "icon": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzYiIGhlaWdodD0iMzYiIHZpZXdCb3g9IjAgMCAzNiAzNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idG9uZS1kcm9wIiB4MT0iMTQiIHkxPSI2IiB4Mj0iMjQiIHkyPSIzMCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjNjdDN0ZFIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjOEI1Q0Y2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cGF0aCBkPSJNMTggNi41QzE4IDYuNSA5LjUgMTYgOS41IDIyYTguNSA4LjUgMCAwIDAgMTcgMEMyNi41IDE2IDE4IDYuNSAxOCA2LjVaIiBmaWxsPSJ1cmwoI3RvbmUtZHJvcCkiLz4KICA8Y2lyY2xlIGN4PSIxNSIgY3k9IjIzIiByPSI0LjIiIGZpbGw9IiNGRkZGRkYiIGZpbGwtb3BhY2l0eT0iMC40NSIvPgogIDxjaXJjbGUgY3g9IjI3LjUiIGN5PSIxMCIgcj0iMyIgZmlsbD0iIzhCNUNGNiIgZmlsbC1vcGFjaXR5PSIwLjU1Ii8+Cjwvc3ZnPgo=",
       "author": "peiyucn",

@@ -104,7 +104,7 @@ const PLUGIN_LABELS = {
 const ZH_DESCRIPTIONS = {
   'dsh-chat-fim': '输入框续写联想：停顿后浮现建议卡，Tab 采纳、Esc 关闭；触发灵敏度三档可调',
   'dsh-codebuddy-credits': 'CodeBuddy 额度 LLM provider：用官方 API Key 直连，在 DSH 里选用 CodeBuddy 的模型额度',
-  'dsh-theme-tone': '明暗主题之下的色调层与对话区布局优化：每轴一款「官方默认」加若干色调，含顶栏与输入框玻璃效果',
+  'dsh-theme-tone': '提供四种高级质感的主题色调。',
   'dsh-desk-one': '和 DSH 共用的一张办公桌：便签墙、任务板、日程聚合、笔记审阅、会话管理。',
 }
 
