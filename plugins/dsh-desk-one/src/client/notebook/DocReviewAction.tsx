@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
-import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconChevronDownOutlineRegular, Menu, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { LOCALE_NAMESPACE } from '../../constants.js'
 import { DeskGlyph, DeskNewSessionGlyph } from '../brand.js'
@@ -32,6 +32,7 @@ export function DocReviewAction(props: DocReviewActionProps): ReactNode {
   const { absolutePath, notebook, review, workspaceAccess, t } = props
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const lower = absolutePath.toLowerCase()
   if (!REVIEWABLE_SUFFIXES.some(suffix => lower.endsWith(suffix))) return null
@@ -42,6 +43,7 @@ export function DocReviewAction(props: DocReviewActionProps): ReactNode {
   const label = failed ?? t('review.annotateHere')
 
   const open = (mode: 'current' | 'new'): void => {
+    setMenuOpen(false)
     setBusy(true)
     setFailed(null)
     void notebook.open({ workspaceId: workspace.workspaceId, path: relativePath }).then(({ file }) => (
@@ -56,32 +58,53 @@ export function DocReviewAction(props: DocReviewActionProps): ReactNode {
     }).finally(() => setBusy(false))
   }
 
+  const expanded = menuOpen && !busy
+
   return (
-    <span className="dsh-desk-review-header-actions">
-      <span className="dsh-desk-review-entry" role="group" aria-label={t('review.openInPreview')}>
-        <Tooltip label={label} side="bottom" delayMs={500}>
-          <button
-            type="button"
-            className="dsh-desk-review-tool"
-            aria-label={t('review.annotateHere')}
-            disabled={busy}
-            onClick={() => { open('current') }}
-          >
-            <DeskGlyph size={16} strokeWidth={2} tone="brand" />
-          </button>
-        </Tooltip>
-        <Tooltip label={t('review.newSession')} side="bottom" delayMs={500}>
-          <button
-            type="button"
-            className="dsh-desk-review-tool dsh-desk-review-tool-split"
-            aria-label={t('review.newSession')}
-            disabled={busy}
-            onClick={() => { open('new') }}
-          >
-            <DeskNewSessionGlyph size={15} />
-          </button>
-        </Tooltip>
-      </span>
-    </span>
+    <Menu
+      className="dsh-desk-review-header-actions"
+      open={expanded}
+      onClose={() => setMenuOpen(false)}
+      align="end"
+      portal
+      autoFocus
+      dense
+      items={[
+        {
+          id: 'new',
+          icon: <DeskNewSessionGlyph size={16} />,
+          label: t('review.newSession'),
+        },
+      ]}
+      onSelect={(id) => { if (id === 'new') open('new') }}
+      anchor={(
+        <span className="dsh-desk-review-entry" role="group" aria-label={t('review.openInPreview')}>
+          <Tooltip label={label} side="bottom" delayMs={500}>
+            <button
+              type="button"
+              className="dsh-desk-review-tool"
+              aria-label={t('review.annotateHere')}
+              disabled={busy}
+              onClick={() => { open('current') }}
+            >
+              <DeskGlyph size={16} strokeWidth={2} tone="brand" />
+            </button>
+          </Tooltip>
+          <Tooltip label={t('review.moreWays')} side="bottom" delayMs={500}>
+            <button
+              type="button"
+              className="dsh-desk-review-tool dsh-desk-review-tool-split dsh-desk-review-tool-arrow"
+              aria-label={t('review.moreWays')}
+              aria-haspopup="menu"
+              aria-expanded={expanded}
+              disabled={busy}
+              onClick={() => setMenuOpen(value => !value)}
+            >
+              <IconChevronDownOutlineRegular size={14} />
+            </button>
+          </Tooltip>
+        </span>
+      )}
+    />
   )
 }

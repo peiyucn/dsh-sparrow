@@ -90,10 +90,10 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
   background: var(--dsw-alias-bg-layer-2, rgba(0, 0, 0, 0.05));
 }
 /* The document-preview header entry is the official compact split control (the preview's own
-   open-in-app button) with two Desk One destinations instead of a default plus a menu: 24px tall,
-   a hairline drawn INSIDE the box (inset shadow, no outer border), segments separated by the same
-   0.5px rule, glyphs 14px. Matching that geometry is what keeps the pair reading as one more
-   header control instead of a second, heavier widget beside it. The names are prefixed
+   open-in-app button): one dominant action plus a chevron that opens the remaining destination,
+   24px tall, a hairline drawn INSIDE the box (inset shadow, no outer border), segments separated by
+   the same 0.5px rule, glyphs 14px. Matching that geometry is what keeps the pair reading as one
+   more header control instead of a second, heavier widget beside it. The names are prefixed
    "entry"/"tool" so the pane-floor bar below (.dsh-desk-review-split) can never restyle this row. */
 .dsh-desk-review-header-actions {
   display: inline-flex;
@@ -132,9 +132,17 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
   height: 14px;
   display: block;
 }
-/* The joining rule between the two halves, drawn inside the shared frame. */
+/* The joining rule between the main action and the chevron, drawn inside the shared frame. */
 .dsh-desk-review-tool-split {
   border-left: 0.5px solid var(--dsw-alias-border-l4, #4a4d52);
+}
+/* The chevron is a disclosure, not a second action: it keeps the official narrower arrow box and
+   the secondary ink, so the star stays the only dominant target in the pair. */
+.dsh-desk-review-tool-arrow {
+  min-width: 22px;
+  padding-right: 4px;
+  padding-left: 3px;
+  color: var(--dsw-alias-label-secondary, #9aa1ad);
 }
 .dsh-desk-review-tool:disabled {
   cursor: default;

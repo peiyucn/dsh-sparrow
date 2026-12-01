@@ -30,6 +30,15 @@ describe('审阅入口样式隔离', () => {
     }
   })
 
+  it('主键与下拉箭头必须是两个按钮，菜单里不再重复当前会话', async () => {
+    const action = await read(ACTION)
+    assert.match(action, /className="dsh-desk-review-tool"/u, '主键用主工具类')
+    assert.match(action, /dsh-desk-review-tool-arrow/u, '箭头用次要揭示类')
+    assert.match(action, /aria-haspopup="menu"/u, '箭头必须声明弹出菜单')
+    assert.doesNotMatch(action, /id: 'current'/u, '菜单里不得再出现当前会话项')
+    assert.match(action, /onClick=\{\(\) => \{ open\('current'\) \}\}/u, '主键直接在当前会话批注')
+  })
+
   it('头部入口的类名不得是栏底胶囊类名的后缀', async () => {
     const action = await read(ACTION)
     const entryClasses = [...new Set([...action.matchAll(/dsh-desk-review-(?:entry|split)[a-z-]*/gu)].map(match => match[0]))]
