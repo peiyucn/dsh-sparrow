@@ -76,12 +76,12 @@ export function DocReviewAction(props: DocReviewActionProps): ReactNode {
       ]}
       onSelect={(id) => { if (id === 'current' || id === 'new') open(id) }}
       anchor={(
-        <span className="dsh-desk-review-split" role="group" aria-label={t('review.openInPreview')}>
+        <span className="dsh-desk-review-entry" role="group" aria-label={t('review.openInPreview')}>
           <Tooltip label={label} side="bottom" delayMs={500}>
             <Button
               variant="outline"
               size="sm"
-              className="dsh-desk-review-split-main"
+              className="dsh-desk-review-entry-main"
               aria-label={t('review.openInPreview')}
               disabled={busy}
               onClick={() => { open('current') }}
@@ -91,7 +91,7 @@ export function DocReviewAction(props: DocReviewActionProps): ReactNode {
           <Button
             variant="outline"
             size="sm"
-            className="dsh-desk-review-split-arrow"
+            className="dsh-desk-review-entry-arrow"
             aria-label={t('review.openInNewSession')}
             aria-haspopup="menu"
             aria-expanded={menuOpen && !busy}

@@ -175,19 +175,19 @@ export function createReviewBridge(): ReviewBridge {
   return {
     async open(input, options) {
       const sidebar = sidebarRight
-      if (sidebar === undefined) return { ok: false, message: '右侧栏服务不可用（无法打开审阅视图）' }
+      if (sidebar === undefined) return { ok: false, message: '右侧栏服务不可用（无法打开批注视图）' }
       const params: NoteReviewParams = { path: input.path, fileId: input.fileId, workspaceId: input.workspaceId }
       const mode = options?.mode ?? 'reuse'
       if (mode === 'current') {
         if (!await openReviewTab(sidebar, params)) {
-          return { ok: false, message: '当前会话的右侧栏没有就绪，请再点一次「审阅」' }
+          return { ok: false, message: '当前会话的右侧栏没有就绪，请再点一次「批注」' }
         }
         pruneStaleTabMemos(options?.sessionId)
         return { ok: true }
       }
 
       const nav = navigation
-      if (nav === undefined) return { ok: false, message: '对话导航服务不可用（无法新建审阅会话）' }
+      if (nav === undefined) return { ok: false, message: '对话导航服务不可用（无法新建批注会话）' }
 
       if (mode !== 'new' && nav.openSession !== undefined) {
         try {
@@ -202,7 +202,7 @@ export function createReviewBridge(): ReviewBridge {
                 pruneStaleTabMemos(reusable)
                 return { ok: true }
               }
-              return { ok: false, message: '审阅会话已打开，但右侧栏没有就绪，请再点一次「审阅」' }
+              return { ok: false, message: '批注会话已打开，但右侧栏没有就绪，请再点一次「批注」' }
             }
             if (await waitForMounted(sidebar, reusable) && await openReviewTab(sidebar, params)) {
               rememberReviewSession(reusable)
@@ -211,7 +211,7 @@ export function createReviewBridge(): ReviewBridge {
             }
 
 
-            return { ok: false, message: '原审阅会话正在加载，请稍后再点一次「审阅」（不会新建会话）' }
+            return { ok: false, message: '原批注会话正在加载，请稍后再点一次「批注」（不会新建会话）' }
           }
         } catch {
 
@@ -232,10 +232,10 @@ export function createReviewBridge(): ReviewBridge {
           nav.startSession(input.workspaceId)
         }
       } catch (cause) {
-        return { ok: false, message: `新建审阅会话失败：${cause instanceof Error ? cause.message : String(cause)}` }
+        return { ok: false, message: `新建批注会话失败：${cause instanceof Error ? cause.message : String(cause)}` }
       }
       if (!await openReviewTab(sidebar, createdParams)) {
-        return { ok: false, message: '审阅会话已创建，但右侧栏没有就绪，请再点一次「审阅」' }
+        return { ok: false, message: '批注会话已创建，但右侧栏没有就绪，请再点一次「批注」' }
       }
       pruneStaleTabMemos(createdSessionId)
       return { ok: true }

@@ -89,8 +89,10 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
 .dsh-desk-review-session-mark-clear:hover {
   background: var(--dsw-alias-bg-layer-2, rgba(0, 0, 0, 0.05));
 }
-/* The document-preview header action wears the same blue, so both review entry points read as one
-   feature. Tint the glyph wrapper, not the button, to leave the official hover fill untouched. */
+/* The document-preview header entry: the official compact split control from the preview header's
+   own open-in-app button (24px, hairline inset, main + chevron). Only the joining geometry lives
+   here; the button skins stay with the official Button atoms, and the names are prefixed "entry"
+   so the pane-floor bar below (.dsh-desk-review-split) can never restyle this row. */
 .dsh-desk-review-entry-icon {
   display: inline-flex;
   color: var(--dsw-alias-state-business-primary, #4176e6);
@@ -101,19 +103,19 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
   align-self: center;
   margin-left: 6px;
 }
-.dsh-desk-review-split {
+.dsh-desk-review-entry {
   display: inline-flex;
   align-items: center;
+  box-sizing: border-box;
 }
-.dsh-desk-review-split-main,
-.dsh-desk-review-split-arrow {
+.dsh-desk-review-entry-main,
+.dsh-desk-review-entry-arrow {
   padding-right: 6px;
   padding-left: 6px;
 }
-.dsh-desk-review-split-main { border-radius: var(--dsw-radius-sm) 0 0 var(--dsw-radius-sm); }
-.dsh-desk-review-split-arrow {
+.dsh-desk-review-entry-main { border-radius: var(--dsw-radius-sm) 0 0 var(--dsw-radius-sm); }
+.dsh-desk-review-entry-arrow {
   margin-left: -0.5px;
-  border-left-color: var(--dsw-alias-border-l3);
   border-radius: 0 var(--dsw-radius-sm) var(--dsw-radius-sm) 0;
 }
 

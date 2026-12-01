@@ -48,10 +48,10 @@ export async function readPage(root: string, relativePath: string): Promise<Note
   if (!isWithin(rootReal, fileReal)) throw new DeskError('FORBIDDEN', '文件必须位于笔记库内', 403)
   const info = await stat(fileReal)
   if (!info.isFile()) throw new DeskError('BAD_BODY', '目标必须是文件')
-  if (info.size > NOTEBOOK_MAX_BYTES) throw new DeskError('BAD_BODY', '文件过大，暂不支持审阅', 400)
+  if (info.size > NOTEBOOK_MAX_BYTES) throw new DeskError('BAD_BODY', '文件过大，暂不支持批注', 400)
   const bytes = await readFile(fileReal)
   if (bytes.subarray(0, BINARY_PROBE_BYTES).includes(0)) {
-    throw new DeskError('BAD_BODY', '只能审阅纯文本文件', 400)
+    throw new DeskError('BAD_BODY', '只能批注纯文本文件', 400)
   }
   const raw = bytes.toString('utf8')
   const markdown = /\.(?:md|markdown)$/iu.test(relative)
