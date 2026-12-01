@@ -1,4 +1,4 @@
-# dsh-codebuddy-credits
+# CodeBuddy 额度（CodeBuddy Credits）
 
 简体中文 | [English](README.md) | [GitHub](https://github.com/peiyucn/dsh-sparrow)
 
@@ -7,6 +7,8 @@
 CodeBuddy 提供积分对应的模型推理，工具、权限与上下文都由 DSH 负责。
 
 插件在 DSH 模型选择器里加一个 `CodeBuddy Credits` provider。
+
+![会话页额度入口与面板](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-codebuddy-credits.png)
 
 ## 为什么做这个
 
@@ -21,9 +23,8 @@ CodeBuddy 提供积分对应的模型推理，工具、权限与上下文都由 
 
 ## 安装
 
-打开 **插件 → 添加插件**，输入 `@dsh-sparrow/dsh-codebuddy-credits` 并启用。也可以走 [根 README](../../README.zh-CN.md) 里的共享市场索引流程；安装后重启 DSH。
-
-请通过 DSH 插件管理器安装，不要直接 npm 安装：包必须注册进 DSH 的 web profile，而不只是下载到某个 `node_modules`。
+- 在 **插件 → 实验性插件** 开启 **自定义插件索引**，再打开 **插件 → 发现**，添加索引源 `https://dsh.pyai.site/market/index.json`，搜索 **CodeBuddy 额度** 并从卡片安装。
+- 安装后重启 DSH；只刷新浏览器不够，客户端 bundle 由宿主启动时读入。
 
 ## 获取 API Key
 
@@ -43,10 +44,9 @@ CodeBuddy 提供积分对应的模型推理，工具、权限与上下文都由 
   刷新只作用于本 provider；
 - 之后**官方**模型选择器里即可选择这些模型（按 provider 分组）。本插件不改
   模型选择器；积分系数与上下文长度在设置卡片与会话头部面板里查看；
-- 本插件接管模型行标签的渲染，才能在本 provider 的模型行显示只读的系数 /
-  上下文信息。该标签槽同一时刻只有一个贡献者，所以插件同时**镜像官方给
-  DeepSeek Flash 的 `1017` 版本标**，并让其他 provider 的标签保持官方样式；
-  官方再次改动选择器时，标签可能先退化为纯模型名，等插件更新。
+- 本插件接管模型行标签的渲染，在本 provider 的模型行显示只读的系数 /
+  上下文信息，同时保留官方版本标与其他 provider 的标签。官方改动选择器时，
+  标签可能先退化为纯模型名，等插件更新。
 - 未配置 Key 时，插件不发起任何网络请求，模型选择器也不出现本 provider；
 - 移除 Key 后 provider 随即停用。
 
@@ -74,8 +74,6 @@ Key 只存入 DSH 凭据库，不进 settings.yaml。环境变量
 旧会话也仍准确；额度面板始终读服务端最新数字。
 
 ## 截图
-
-![会话页额度入口与面板](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-codebuddy-credits.png)
 
 ![设置 → 模型页的 CodeBuddy Credits 配置卡](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-codebuddy-credits-settings.png)
 

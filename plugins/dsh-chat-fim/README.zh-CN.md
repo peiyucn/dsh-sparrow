@@ -1,4 +1,4 @@
-# dsh-chat-fim
+# 输入续写（Chat FIM）
 
 简体中文 | [English](README.md) | [GitHub](https://github.com/peiyucn/dsh-sparrow)
 
@@ -6,13 +6,17 @@
 
 打字停顿片刻，输入框上方会浮现一张建议卡，给出「接下来可能写的文字」：**Tab** 采用进草稿，**Esc** 丢弃。补全由 DeepSeek FIM 补全（Beta）驱动，续写直接站在你的角度接话。
 
+![续写联想建议卡](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-chat-fim.png)
+
+## 环境要求
+
+- DSH >=0.2.2-rc.3 <0.2.3（0.2.2 线；构建与验证基于 0.2.2-rc.5；更新的版本线、尤其是预发布版本不在承诺范围内）
+- Node.js 24.9 或更新，与 DSH 宿主要求一致
+
 ## 安装
 
-打开 **插件 → 添加插件**，输入 `@dsh-sparrow/dsh-chat-fim` 并启用。也可以走 [根 README](../../README.zh-CN.md) 里的共享市场索引流程。
-
-适配 DSH >=0.2.2-rc.3 <0.2.3（0.2.2 线；构建与验证基于 0.2.2-rc.5；更新的版本线、尤其是预发布版本不在承诺范围内）。
-
-> 请通过 DSH 插件管理器安装。直接用 npm 安装不会注册进 DSH 的 web profile；安装后重启 DSH。
+- 在 **插件 → 实验性插件** 开启 **自定义插件索引**，再打开 **插件 → 发现**，添加索引源 `https://dsh.pyai.site/market/index.json`，搜索 **输入续写** 并从卡片安装。
+- 安装后重启 DSH；只刷新浏览器不够，客户端 bundle 由宿主启动时读入。
 
 ## 使用
 
@@ -30,10 +34,6 @@
 * 当前会话主模型不是 DeepSeek 系列时，开关整体隐藏
 * **限制**：dsh 判不了主模型是否受支持时（例如刚启动、会话尚未激活），开关最晚约 15.5s 后按可见兜底——这期间非 DeepSeek 模型也可能显示开关
 * **凭据**：续写请求复用你在 dsh 中配置的 DeepSeek API key（FIM 补全 Beta），不新增凭据、key 不进浏览器；产生的 token 计入你的 DeepSeek 账户
-
-## 截图
-
-![续写联想建议卡](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-chat-fim.png)
 
 ## 卸载与残留
 

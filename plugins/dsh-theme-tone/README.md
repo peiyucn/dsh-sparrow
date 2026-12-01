@@ -1,16 +1,20 @@
-# dsh-theme-tone
+# Theme Tone
 
 English | [简体中文](README.zh-CN.md) | [GitHub](https://github.com/peiyucn/dsh-sparrow)
 
 Tone skins for DSH's built-in light and dark themes — a DeepSeek Harness (DSH) web plugin (dsh-sparrow collection member).
 
+![Dark theme on the new-session page](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-theme-tone-dark.png)
+
+## Requirements
+
+- DSH >=0.2.2-rc.3 <0.2.3 (the 0.2.2 line; built and verified against 0.2.2-rc.5)
+- Node.js 24.9 or newer, matching the DSH host requirement
+
 ## Install
 
-Open **Plugins → Add plugin**, enter `@dsh-sparrow/dsh-theme-tone`, and enable it. Or use the shared market-index flow described in the [root README](../../README.md).
-
-Requires DSH >=0.2.2-rc.3 <0.2.3 — the 0.2.2 line; built and verified against 0.2.2-rc.5.
-
-> Install through the DSH plugin manager. A raw npm install does not register the package with the DSH web profile; restart DSH after installing.
+- Enable **Custom plugin indexes** under **Plugins → Experimental plugins**, open **Plugins → Discover**, add `https://dsh.pyai.site/market/index.json` as an index source, then search for **Theme Tone** and install it from the card.
+- Restart DSH after installing; a browser refresh alone is not enough for the client bundle.
 
 ## Usage
 
@@ -48,9 +52,7 @@ The same selection is also saved in `$DSH_HOME/settings.yaml` under `dsh-theme-t
 * Appearance only: it never blocks the UI or changes how anything works; menus and dialogs keep the official material (docked cards, model-picker group headings and the @ / slash suggestion list get the solid-surface treatment described above)
 * When the host or the browser is missing something it needs, the plugin steps aside: the UI opens normally and it draws nothing (it also logs a user-facing warning)
 
-## Screenshots
-
-![Dark theme on the new-session page](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-theme-tone-dark.png)
+## Light theme
 
 ![Light theme on the new-session page](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-theme-tone-light.png)
 

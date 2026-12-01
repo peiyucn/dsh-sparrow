@@ -1,4 +1,4 @@
-# dsh-codebuddy-credits
+# CodeBuddy Credits
 
 English | [简体中文](README.zh-CN.md) | [GitHub](https://github.com/peiyucn/dsh-sparrow)
 
@@ -8,6 +8,8 @@ CodeBuddy provides the model inference your credits pay for, while tools,
 permissions and context stay with DSH.
 
 The plugin adds a `CodeBuddy Credits` provider to the DSH model picker.
+
+![Credits entry and quota panel on the session page](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-codebuddy-credits.png)
 
 ## Why
 
@@ -23,9 +25,8 @@ browser logins or installing the CodeBuddy CLI.
 
 ## Install
 
-Open **Plugins → Add plugin**, enter `@dsh-sparrow/dsh-codebuddy-credits`, and enable it. Or use the shared market-index flow described in the [root README](../../README.md). Restart DSH afterwards.
-
-Install through the DSH plugin manager rather than a raw npm install: the package must be registered in the DSH web profile, not just downloaded into a `node_modules`.
+- Enable **Custom plugin indexes** under **Plugins → Experimental plugins**, open **Plugins → Discover**, add `https://dsh.pyai.site/market/index.json` as an index source, then search for **CodeBuddy Credits** and install it from the card.
+- Restart DSH after installing; a browser refresh alone is not enough for the client bundle.
 
 ## Get an API key
 
@@ -51,11 +52,9 @@ Open **Settings → Models** and paste your key on the **CodeBuddy Credits** row
   provider). The plugin does not customize the picker; credit rate and context
   window are shown on the settings card and in the session header panel.
 - The plugin renders the model-row label so it can show that read-only credit
-  rate / context info for its own models. That label slot is single-occupant,
-  so the plugin also mirrors the official `1017` version badge on DeepSeek
-  Flash and keeps other providers' labels looking like the official ones.
-  If the official picker changes again, the label may fall back to plain names
-  until the plugin is updated.
+  rate / context info for its own models, while keeping the official version
+  badge and other providers' labels. If the official picker changes, the label
+  may fall back to plain names until the plugin is updated.
 - Without a key the plugin makes no network requests at all and the provider
   does not appear in the model picker.
 - Removing the key deactivates the provider.
@@ -93,8 +92,6 @@ they survive a DSH restart and stay correct when you reopen an older session;
 the quota panel always reads the latest number from the server.
 
 ## Screenshots
-
-![Credits entry and quota panel on the session page](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-codebuddy-credits.png)
 
 ![CodeBuddy Credits configuration card in Settings → Models](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-codebuddy-credits-settings.png)
 

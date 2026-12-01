@@ -1,16 +1,20 @@
-# dsh-theme-tone
+# 质感色调（Theme Tone）
 
 简体中文 | [English](README.md) | [GitHub](https://github.com/peiyucn/dsh-sparrow)
 
 给 DSH 内置的深浅两套主题加上色调皮肤 —— DeepSeek Harness（DSH）Web 插件（dsh-sparrow 合集成员）。
 
+![新建会话页的深色主题](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-theme-tone-dark.png)
+
+## 环境要求
+
+- DSH >=0.2.2-rc.3 <0.2.3（0.2.2 线；构建与验证基于 0.2.2-rc.5）
+- Node.js 24.9 或更新，与 DSH 宿主要求一致
+
 ## 安装
 
-打开 **插件 → 添加插件**，输入 `@dsh-sparrow/dsh-theme-tone` 并启用。也可以走 [根 README](../../README.zh-CN.md) 里的共享市场索引流程。
-
-适配 DSH >=0.2.2-rc.3 <0.2.3（0.2.2 线；构建与验证基于 0.2.2-rc.5）。
-
-> 请通过 DSH 插件管理器安装。直接用 npm 安装不会注册进 DSH 的 web profile；安装后重启 DSH。
+- 在 **插件 → 实验性插件** 开启 **自定义插件索引**，再打开 **插件 → 发现**，添加索引源 `https://dsh.pyai.site/market/index.json`，搜索 **质感色调** 并从卡片安装。
+- 安装后重启 DSH；只刷新浏览器不够，客户端 bundle 由宿主启动时读入。
 
 ## 用法
 
@@ -48,9 +52,7 @@
 * 只改外观：不会让界面卡住，也不改任何功能；菜单 / 弹窗的材质保持官方原样（停靠卡、模型选择分组标题、@ / 斜杠 候选菜单按上面的说明统一了材质与提示方式）
 * 宿主或浏览器缺东西时它会自己让位：界面照常开、它什么都不画（另记一条面向用户的告警）
 
-## 截图
-
-![新建会话页的深色主题](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-theme-tone-dark.png)
+## 浅色主题
 
 ![新建会话页的浅色主题](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-theme-tone-light.png)
 

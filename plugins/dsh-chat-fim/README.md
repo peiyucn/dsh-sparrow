@@ -1,4 +1,4 @@
-# dsh-chat-fim
+# Chat FIM
 
 English | [简体中文](README.zh-CN.md) | [GitHub](https://github.com/peiyucn/dsh-sparrow)
 
@@ -6,13 +6,17 @@ Chat input suggestions — a DeepSeek Harness (DSH) Web plugin (part of the dsh-
 
 After a short typing pause, a suggestion card appears above the input — **Tab** adopts the text, **Esc** dismisses it. Powered by DeepSeek FIM completion (Beta); the continuation picks up in your own voice.
 
+![Fill-in-the-middle (FIM) suggestion card](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-chat-fim.png)
+
+## Requirements
+
+- DSH >=0.2.2-rc.3 <0.2.3 (the 0.2.2 line; built and verified against 0.2.2-rc.5; newer lines, pre-releases in particular, are not covered)
+- Node.js 24.9 or newer, matching the DSH host requirement
+
 ## Install
 
-Open **Plugins → Add plugin**, enter `@dsh-sparrow/dsh-chat-fim`, and enable it. Or use the shared market-index flow described in the [root README](../../README.md).
-
-Requires DSH >=0.2.2-rc.3 <0.2.3 — the 0.2.2 line; built and verified against 0.2.2-rc.5 (newer lines, pre-releases in particular, are not covered).
-
-> Install through the DSH plugin manager. A raw npm install does not register the package in the DSH web profile; restart DSH after installing.
+- Enable **Custom plugin indexes** under **Plugins → Experimental plugins**, open **Plugins → Discover**, add `https://dsh.pyai.site/market/index.json` as an index source, then search for **Chat FIM** and install it from the card.
+- Restart DSH after installing; a browser refresh alone is not enough for the client bundle.
 
 ## Usage
 
@@ -30,10 +34,6 @@ Requires DSH >=0.2.2-rc.3 <0.2.3 — the 0.2.2 line; built and verified against 
 * The whole switch is hidden when the current session's main model is not a DeepSeek model
 * **Limitation**: when dsh cannot decide whether the main model is supported (for example right after a cold start, before the session is activated), the switch falls back to visible after at most about 15.5s — a non-DeepSeek model can show the switch during that window
 * **Credentials**: Requests reuse the DeepSeek API key configured in dsh (FIM completion Beta) — no extra credentials, the key never reaches the browser; token usage bills to your DeepSeek account
-
-## Screenshots
-
-![Fill-in-the-middle (FIM) suggestion card](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-chat-fim.png)
 
 ## Uninstall & Residue
 

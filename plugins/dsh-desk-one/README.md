@@ -24,13 +24,12 @@ English | [简体中文](README.zh-CN.md)
 
 ## Install
 
-* Open **Plugins → Add plugin**, enter `@dsh-sparrow/dsh-desk-one`, and follow the install / enable flow.
-* Or enable **Custom plugin indexes** under **Plugins → Experimental plugins**, open **Plugins → Discover**, add `https://dsh.pyai.site/market/index.json` as an index source, then search for **Desk One** and install it from the card.
+* Enable **Custom plugin indexes** under **Plugins → Experimental plugins**, open **Plugins → Discover**, add `https://dsh.pyai.site/market/index.json` as an index source, then search for **Desk One** and install it from the card.
 * Restart DSH after installing; a browser refresh alone is not enough for the client bundle.
 
 ## With harness
 
-Desk One is built for you and harness together. The same objects the panel writes are exposed to harness through a bundled skill and **19 agent tools**: ask in the conversation and harness edits the same objects the panel shows.
+Desk One is built for you and harness together. The same objects the panel writes are exposed to harness through a bundled skill and **20 agent tools**: ask in the conversation and harness edits the same objects the panel shows.
 
 * **The `desk-one` skill** (on by default, also listed in `/`) teaches the agent when to use a note, a task, a group, a schedule query or a notebook page, and the `list → revision → update` flow. It also keeps the notebook boundary: `desk_page_list` only searches the workspace currently linked in the panel; it never writes files.
 * **The 20 tools share the panel's storage and revision checks.** Note, task and group edits carry a revision check, so the agent and the panel cannot silently overwrite each other; a stale write fails with a conflict instead.
