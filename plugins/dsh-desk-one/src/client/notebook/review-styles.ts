@@ -89,12 +89,12 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
 .dsh-desk-review-session-mark-clear:hover {
   background: var(--dsw-alias-bg-layer-2, rgba(0, 0, 0, 0.05));
 }
-/* The document-preview header entry sits beside the preview's own tools, so each half wears that
-   row's control skin verbatim (ui-sidebar-documentpreview TextPreview.module.css tool button): a
-   transparent 28px box with a 15px glyph that takes the hover fill. The two halves are joined on
-   one shared edge instead of opening a menu, so the pair reads as one control. The names are
-   prefixed "entry"/"tool" so the pane-floor bar below (.dsh-desk-review-split) can never restyle
-   this row. */
+/* The document-preview header entry is the official compact split control (the preview's own
+   open-in-app button) with two Desk One destinations instead of a default plus a menu: 24px tall,
+   a hairline drawn INSIDE the box (inset shadow, no outer border), segments separated by the same
+   0.5px rule, glyphs 14px. Matching that geometry is what keeps the pair reading as one more
+   header control instead of a second, heavier widget beside it. The names are prefixed
+   "entry"/"tool" so the pane-floor bar below (.dsh-desk-review-split) can never restyle this row. */
 .dsh-desk-review-header-actions {
   display: inline-flex;
   flex: none;
@@ -103,11 +103,12 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
 }
 .dsh-desk-review-entry {
   display: inline-flex;
-  align-items: center;
+  align-items: stretch;
   box-sizing: border-box;
+  height: 24px;
   gap: 0;
-  border: 0.5px solid var(--dsw-alias-border-l3, #d0d3d8);
   border-radius: var(--dsw-radius-sm);
+  box-shadow: inset 0 0 0 0.5px var(--dsw-alias-border-l4, #4a4d52);
   overflow: hidden;
 }
 .dsh-desk-review-tool {
@@ -115,10 +116,11 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 6px;
-  color: var(--dsw-alias-label-primary, #1f2329);
+  box-sizing: border-box;
+  min-width: 26px;
+  height: 100%;
+  padding: 3px 5px;
+  color: inherit;
   line-height: 1;
   background: transparent;
   border: none;
@@ -126,12 +128,13 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
   cursor: pointer;
 }
 .dsh-desk-review-tool svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
+  display: block;
 }
 /* The joining rule between the two halves, drawn inside the shared frame. */
 .dsh-desk-review-tool-split {
-  border-left: 0.5px solid var(--dsw-alias-border-l3, #d0d3d8);
+  border-left: 0.5px solid var(--dsw-alias-border-l4, #4a4d52);
 }
 .dsh-desk-review-tool:disabled {
   cursor: default;

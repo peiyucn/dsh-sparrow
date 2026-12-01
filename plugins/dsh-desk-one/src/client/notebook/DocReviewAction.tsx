@@ -39,7 +39,7 @@ export function DocReviewAction(props: DocReviewActionProps): ReactNode {
   const workspace = findWorkspaceForPath(workspaceAccess.list(), absolutePath)
   if (workspace === undefined) return null
   const relativePath = relativeToWorkspace(absolutePath, workspace.path)
-  const label = failed ?? t('review.openInPreview')
+  const label = failed ?? t('review.annotateHere')
 
   const open = (mode: 'current' | 'new'): void => {
     setBusy(true)
@@ -63,7 +63,7 @@ export function DocReviewAction(props: DocReviewActionProps): ReactNode {
           <button
             type="button"
             className="dsh-desk-review-tool"
-            aria-label={t('review.openInPreview')}
+            aria-label={t('review.annotateHere')}
             disabled={busy}
             onClick={() => { open('current') }}
           >
