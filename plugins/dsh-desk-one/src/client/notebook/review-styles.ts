@@ -99,6 +99,7 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  margin-left: 6px;
 }
 .dsh-desk-review-new-icon {
   font-size: 16px;
