@@ -103,43 +103,18 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
 }
 .dsh-desk-review-split {
   display: inline-flex;
-  align-items: stretch;
-  box-sizing: border-box;
-  height: 24px;
-  border-radius: var(--dsw-radius-sm);
-  box-shadow: inset 0 0 0 0.5px var(--dsw-alias-border-l4);
-  overflow: hidden;
+  align-items: center;
 }
 .dsh-desk-review-split-main,
 .dsh-desk-review-split-arrow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  padding: 3px 5px;
-  border: 0;
-  background: none;
-  color: var(--dsw-alias-label-primary);
-  cursor: pointer;
+  padding-right: 6px;
+  padding-left: 6px;
 }
+.dsh-desk-review-split-main { border-radius: var(--dsw-radius-sm) 0 0 var(--dsw-radius-sm); }
 .dsh-desk-review-split-arrow {
-  padding: 3px 4px 3px 3px;
-  border-left: 0.5px solid var(--dsw-alias-border-l4);
-  color: var(--dsw-alias-label-secondary);
-}
-.dsh-desk-review-split-main:focus-visible,
-.dsh-desk-review-split-arrow:focus-visible {
-  background: var(--dsw-alias-interactive-bg-hover);
-}
-.dsh-desk-review-split-main:disabled,
-.dsh-desk-review-split-arrow:disabled {
-  cursor: default;
-}
-@media (hover: hover) {
-  .dsh-desk-review-split-main:hover:not(:disabled),
-  .dsh-desk-review-split-arrow:hover:not(:disabled) {
-    background: var(--dsw-alias-interactive-bg-hover);
-  }
+  margin-left: -0.5px;
+  border-left-color: var(--dsw-alias-border-l3);
+  border-radius: 0 var(--dsw-radius-sm) var(--dsw-radius-sm) 0;
 }
 
 /* Frontmatter block: quiet metadata card above the page content (raw frontmatter is stripped from body). */

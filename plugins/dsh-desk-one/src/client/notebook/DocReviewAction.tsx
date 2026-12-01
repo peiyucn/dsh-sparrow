@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
-import { IconChevronDownOutlineRegular, Menu, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconChevronDownOutlineRegular, Menu, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { LOCALE_NAMESPACE } from '../../constants.js'
 import { DeskGlyph } from '../brand.js'
@@ -71,25 +71,26 @@ export function DocReviewAction(props: DocReviewActionProps): ReactNode {
       autoFocus
       dense
       items={[
-        { id: 'current', label: t('review.openInPreview') },
-        { id: 'new', label: t('review.openInNewSession') },
+        { id: 'current', label: t('review.currentSession') },
+        { id: 'new', label: t('review.newSession') },
       ]}
       onSelect={(id) => { if (id === 'current' || id === 'new') open(id) }}
       anchor={(
         <span className="dsh-desk-review-split" role="group" aria-label={t('review.openInPreview')}>
           <Tooltip label={label} side="bottom" delayMs={500}>
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               className="dsh-desk-review-split-main"
               aria-label={t('review.openInPreview')}
               disabled={busy}
               onClick={() => { open('current') }}
-            >
-              <span className="dsh-desk-review-entry-icon"><DeskGlyph size={16} strokeWidth={2} /></span>
-            </button>
+              icon={<span className="dsh-desk-review-entry-icon"><DeskGlyph size={16} strokeWidth={2} /></span>}
+            />
           </Tooltip>
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             className="dsh-desk-review-split-arrow"
             aria-label={t('review.openInNewSession')}
             aria-haspopup="menu"
@@ -98,7 +99,7 @@ export function DocReviewAction(props: DocReviewActionProps): ReactNode {
             onClick={() => setMenuOpen(value => !value)}
           >
             <IconChevronDownOutlineRegular size={10} />
-          </button>
+          </Button>
         </span>
       )}
     />
