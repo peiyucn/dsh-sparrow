@@ -3,7 +3,9 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
-import { Button, IconChevronDownOutlineRegular, Menu, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import {
+  Button, IconChevronDownOutlineRegular, IconNewChatOutlineRegular, Menu, Tooltip,
+} from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { LOCALE_NAMESPACE } from '../../constants.js'
 import { DeskGlyph } from '../brand.js'
@@ -71,15 +73,24 @@ export function DocReviewAction(props: DocReviewActionProps): ReactNode {
       autoFocus
       dense
       items={[
-        { id: 'current', label: t('review.currentSession') },
-        { id: 'new', label: t('review.newSession') },
+        {
+          id: 'current',
+          icon: <span className="dsh-desk-review-entry-icon"><DeskGlyph size={16} strokeWidth={2} /></span>,
+          label: (
+            <span className="dsh-desk-review-menu-row">
+              <span>{t('review.currentSession')}</span>
+              <span className="dsh-desk-review-menu-default">{t('review.defaultMode')}</span>
+            </span>
+          ),
+        },
+        { id: 'new', icon: <IconNewChatOutlineRegular size={16} />, label: t('review.newSession') },
       ]}
       onSelect={(id) => { if (id === 'current' || id === 'new') open(id) }}
       anchor={(
         <span className="dsh-desk-review-entry" role="group" aria-label={t('review.openInPreview')}>
           <Tooltip label={label} side="bottom" delayMs={500}>
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               className="dsh-desk-review-entry-main"
               aria-label={t('review.openInPreview')}
@@ -89,7 +100,7 @@ export function DocReviewAction(props: DocReviewActionProps): ReactNode {
             />
           </Tooltip>
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             className="dsh-desk-review-entry-arrow"
             aria-label={t('review.openInNewSession')}
