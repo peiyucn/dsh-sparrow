@@ -97,14 +97,49 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
 }
 .dsh-desk-review-header-actions {
   display: inline-flex;
-  align-items: center;
-  gap: 2px;
+  flex: none;
+  align-self: center;
   margin-left: 6px;
 }
-.dsh-desk-review-new-icon {
-  font-size: 16px;
-  line-height: 1;
-  color: var(--dsw-alias-label-secondary, #6b7280);
+.dsh-desk-review-split {
+  display: inline-flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  height: 24px;
+  border-radius: var(--dsw-radius-sm);
+  box-shadow: inset 0 0 0 0.5px var(--dsw-alias-border-l4);
+  overflow: hidden;
+}
+.dsh-desk-review-split-main,
+.dsh-desk-review-split-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 3px 5px;
+  border: 0;
+  background: none;
+  color: var(--dsw-alias-label-primary);
+  cursor: pointer;
+}
+.dsh-desk-review-split-arrow {
+  padding: 3px 4px 3px 3px;
+  border-left: 0.5px solid var(--dsw-alias-border-l4);
+  color: var(--dsw-alias-label-secondary);
+}
+.dsh-desk-review-split-main:focus-visible,
+.dsh-desk-review-split-arrow:focus-visible {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+.dsh-desk-review-split-main:disabled,
+.dsh-desk-review-split-arrow:disabled {
+  cursor: default;
+}
+@media (hover: hover) {
+  .dsh-desk-review-split-main:hover:not(:disabled),
+  .dsh-desk-review-split-arrow:hover:not(:disabled) {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
 }
 
 /* Frontmatter block: quiet metadata card above the page content (raw frontmatter is stripped from body). */
