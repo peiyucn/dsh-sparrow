@@ -11,17 +11,10 @@ The plugin adds a `CodeBuddy Credits` provider to the DSH model picker.
 
 ![Credits entry and quota panel on the session page](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-codebuddy-credits.png)
 
-## Why
-
-Companies issue WorkBuddy/CodeBuddy credits that can only be spent inside the
-CodeBuddy ecosystem. If you prefer DSH as your agent harness, this plugin
-spends those credits where you want them — with an API key, without borrowing
-browser logins or installing the CodeBuddy CLI.
-
 ## Requirements
 
-- DSH >=0.2.2-rc.3 <0.2.3 (the 0.2.2 line; built and verified against 0.2.2-rc.5; newer lines, pre-releases in particular, are not covered)
-- Node.js >= 24.9.0
+- DSH >=0.2.2-rc.3 <0.2.3
+- Node.js ^24.22.3 || >=26.13.1, matching DSH 0.2.3
 
 ## Install
 
@@ -36,60 +29,9 @@ browser logins or installing the CodeBuddy CLI.
 2. Create a key. Enterprise keys are issued per account; model availability
    follows your account's permissions.
 
-## Configure (in the UI)
+## Usage
 
-Open **Settings → Models** and paste your key on the **CodeBuddy Credits** row:
-
-- Saving the key loads the models that key can use (they follow the key's
-  account permissions — e.g. the set your enterprise admin granted) and turns
-  the provider on. The list is kept in memory and refreshed on demand; it is
-  never written to settings.
-- Once configured, the card also lists the models the key can use (read-only:
-  plain name + `x0.00 · 1M` credit rate · context window) with a **Fetch
-  available models** button, so you can refresh after an administrator changes
-  the list. Refreshing only affects this provider.
-- The models then appear in the **official** model picker (grouped under this
-  provider). The plugin does not customize the picker; credit rate and context
-  window are shown on the settings card and in the session header panel.
-- The plugin renders the model-row label so it can show that read-only credit
-  rate / context info for its own models, while keeping the official version
-  badge and other providers' labels. If the official picker changes, the label
-  may fall back to plain names until the plugin is updated.
-- Without a key the plugin makes no network requests at all and the provider
-  does not appear in the model picker.
-- Removing the key deactivates the provider.
-
-The key lives only in the DSH credential vault, never in settings.yaml. The
-`CODEBUDDY_CREDITS_API_KEY` environment variable is also read at startup; the
-earlier `CODEBUDDY_API_KEY` spelling still resolves and is migrated
-automatically. Saving in the UI is the recommended path.
-
-## Credit visibility
-
-Once a key is configured, the plugin surfaces your CodeBuddy usage in the
-conversation UI:
-
-- **Header entry** (top-right of the conversation column, next to the
-  Session log button — shown on conversation pages and on the new-session
-  page alike): opens a panel with your account/enterprise, current-cycle
-  quota (used / limit / remaining, progress bar, reset date) and the selected
-  CodeBuddy model's credit rate, context window, description and capabilities.
-  When the conversation area gets narrow this entry automatically collapses to
-  the **icon-only, text-free** version;
-- **Session credits**: shown in the stats row under the composer, together
-  with the accumulated credits and call count for the current conversation;
-  clicking it opens the call count and the per-model breakdown.
-- **Per-turn credits**: credits spent for one assistant turn (at the end
-  of its action row), with a popup breaking the total down per call and per
-  model.
-- **Max mode**: a switch in the credits panel forces every reasoning model
-  from this provider to the `max` effort level, overriding the per-model
-  effort for as long as it is on. It never affects models from other
-  providers, and turning it off restores your per-model choices.
-
-Session and per-turn figures are kept from the session's own history, so
-they survive a DSH restart and stay correct when you reopen an older session;
-the quota panel always reads the latest number from the server.
+Open **Settings → Models**, paste your API key into **CodeBuddy Credits**, save, then choose its models in the DSH model picker. The session header shows your quota and usage; the key is stored in the DSH credential vault.
 
 ## Screenshots
 
