@@ -6,9 +6,11 @@
 
 ![新建会话页的深色主题](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-theme-tone-dark.png)
 
+![新建会话页的浅色主题](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-theme-tone-light.png)
+
 ## 环境要求
 
-- DSH >=0.2.2-rc.3 <0.2.3
+- DSH >=0.2.3-alpha.3 <0.2.4-0
 - Node.js ^24.22.3 || >=26.13.1，与 DSH 0.2.3 一致
 
 ## 安装
@@ -26,10 +28,6 @@
 | :--- | :--- | :--- |
 | lightTone | 浅色 | 默认 |
 | darkTone | 深色 | 深空 |
-
-## 浅色主题
-
-![新建会话页的浅色主题](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-theme-tone-light.png)
 
 ## 已知限制
 

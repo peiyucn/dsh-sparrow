@@ -90,7 +90,7 @@ describe('package 契约', () => {
     const peerRanges = dshPackageVersions(pkg.peerDependencies)
     assert.equal(peerRanges.length, 1, `peerDependencies 的 dsh 包必须写同一范围，实际：${peerRanges.join(' / ')}`)
     const peerRange = peerRanges[0]
-    assert.match(peerRange, /^>=\d+\.\d+\.\d+.*<\d+\.\d+\.\d+$/u, `dsh peer 必须是兼容范围：${peerRange}`)
+    assert.match(peerRange, /^>=\d+\.\d+\.\d+.*<\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u, `dsh peer 必须是兼容范围：${peerRange}`)
 
     const devPins = dshPackageVersions(pkg.devDependencies)
     assert.equal(devPins.length, 1, `devDependencies 的 dsh 包必须写同一精确版本，实际：${devPins.join(' / ')}`)

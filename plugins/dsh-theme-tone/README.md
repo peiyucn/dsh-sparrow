@@ -6,9 +6,11 @@ Tone skins for DSH's built-in light and dark themes — a DeepSeek Harness (DSH)
 
 ![Dark theme on the new-session page](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-theme-tone-dark.png)
 
+![Light theme on the new-session page](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-theme-tone-light.png)
+
 ## Requirements
 
-- DSH >=0.2.2-rc.3 <0.2.3
+- DSH >=0.2.3-alpha.3 <0.2.4-0
 - Node.js ^24.22.3 || >=26.13.1, matching DSH 0.2.3
 
 ## Install
@@ -26,10 +28,6 @@ Open **Settings → General → Tone** and choose a light or dark skin. Each ton
 | :--- | :--- | :--- |
 | lightTone | Light appearance | Default |
 | darkTone | Dark appearance | Space |
-
-## Light theme
-
-![Light theme on the new-session page](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-theme-tone-light.png)
 
 ## Known limitations
 
