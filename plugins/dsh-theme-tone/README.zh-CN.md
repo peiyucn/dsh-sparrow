@@ -20,6 +20,13 @@
 
 打开 **设置 → 常规 → 色调**，为浅色或深色外观选择一款皮肤。每款包含配套配色、环境光与玻璃效果；选择**默认**即恢复官方外观。
 
+## 设置
+
+| 键 | 作用外观 | 默认 |
+| :--- | :--- | :--- |
+| lightTone | 浅色 | 默认 |
+| darkTone | 深色 | 深空 |
+
 ## 浅色主题
 
 ![新建会话页的浅色主题](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-theme-tone-light.png)

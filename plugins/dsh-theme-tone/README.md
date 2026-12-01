@@ -20,6 +20,13 @@ Tone skins for DSH's built-in light and dark themes — a DeepSeek Harness (DSH)
 
 Open **Settings → General → Tone** and choose a light or dark skin. Each tone combines coordinated colors, ambient light and glass effects; **Default** restores the official look.
 
+## Settings
+
+| Key | Applies to | Default |
+| :--- | :--- | :--- |
+| lightTone | Light appearance | Default |
+| darkTone | Dark appearance | Space |
+
 ## Light theme
 
 ![Light theme on the new-session page](https://raw.githubusercontent.com/peiyucn/dsh-sparrow/main/resources/dsh-theme-tone-light.png)
