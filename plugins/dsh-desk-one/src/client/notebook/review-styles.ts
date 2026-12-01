@@ -89,14 +89,12 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
 .dsh-desk-review-session-mark-clear:hover {
   background: var(--dsw-alias-bg-layer-2, rgba(0, 0, 0, 0.05));
 }
-/* The document-preview header entry sits beside the preview's own tools, so it wears the same
-   official header-button skin: transparent 28px icon buttons that only fill on hover. The two
-   halves form one group through spacing alone, and the names are prefixed "entry" so the
-   pane-floor bar below (.dsh-desk-review-split) can never restyle this row. */
-.dsh-desk-review-entry-icon {
-  display: inline-flex;
-  color: var(--dsw-alias-state-business-primary, #4176e6);
-}
+/* The document-preview header entry sits beside the preview's own tools, so each half wears that
+   row's control skin verbatim (ui-sidebar-documentpreview TextPreview.module.css tool button): a
+   transparent 28px box with a 15px glyph that takes the hover fill. The two halves are joined on
+   one shared edge instead of opening a menu, so the pair reads as one control. The names are
+   prefixed "entry"/"tool" so the pane-floor bar below (.dsh-desk-review-split) can never restyle
+   this row. */
 .dsh-desk-review-header-actions {
   display: inline-flex;
   flex: none;
@@ -106,31 +104,47 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
 .dsh-desk-review-entry {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
   box-sizing: border-box;
+  gap: 0;
+  border: 0.5px solid var(--dsw-alias-border-l3, #d0d3d8);
+  border-radius: var(--dsw-radius-sm);
+  overflow: hidden;
 }
-/* The two halves read as one entry: the chevron sits tight against the glyph and both keep the
-   official 28px header-button box, so the pair never looks like two unrelated header buttons. */
-.dsh-desk-review-entry-main {
-  padding-right: 2px;
-  padding-left: 6px;
-}
-.dsh-desk-review-entry-arrow {
-  padding-right: 6px;
-  padding-left: 2px;
-}
-.dsh-desk-review-menu-row {
+.dsh-desk-review-tool {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  color: var(--dsw-alias-label-primary, #1f2329);
+  line-height: 1;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
 }
-.dsh-desk-review-menu-default {
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--dsw-alias-bg-layer-2, rgba(0, 0, 0, 0.05));
-  color: var(--dsw-alias-label-secondary, #6b7280);
-  font-size: 11px;
-  line-height: 16px;
+.dsh-desk-review-tool svg {
+  width: 15px;
+  height: 15px;
+}
+/* The joining rule between the two halves, drawn inside the shared frame. */
+.dsh-desk-review-tool-split {
+  border-left: 0.5px solid var(--dsw-alias-border-l3, #d0d3d8);
+}
+.dsh-desk-review-tool:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+@media (hover: hover) {
+  .dsh-desk-review-tool:hover:not(:disabled) {
+    background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.05));
+  }
+}
+.dsh-desk-review-tool:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4176e6));
+  outline-offset: -2px;
 }
 
 /* Frontmatter block: quiet metadata card above the page content (raw frontmatter is stripped from body). */

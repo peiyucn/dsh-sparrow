@@ -90,6 +90,7 @@ async function reviewSessionsGetRoute(route: DeskRouteContext, _req: IncomingMes
       sessionId: marker.sessionId,
       ...marker.workspaceId === undefined ? {} : { workspaceId: marker.workspaceId },
       ...marker.fileId === undefined ? {} : { fileId: marker.fileId },
+      ...marker.annotated === true ? { annotated: true } : {},
       updatedAt: marker.updatedAt,
     })),
   })
@@ -102,6 +103,7 @@ async function reviewSessionMarkRoute(route: DeskRouteContext, req: IncomingMess
     sessionId: body.sessionId,
     ...typeof body.workspaceId === 'string' && body.workspaceId !== '' ? { workspaceId: body.workspaceId } : {},
     ...typeof body.fileId === 'string' && body.fileId !== '' ? { fileId: body.fileId } : {},
+    ...body.annotated === true ? { annotated: true } : {},
   })
   sendJson(res, 200, { sessionId: marker.sessionId })
 }

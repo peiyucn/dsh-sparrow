@@ -5,6 +5,8 @@ import type { ReviewSessionInfo } from '../../../notebook-contract.js'
 
 const reviewSessionIds = new Set<string>()
 
+const annotatedSessionIds = new Set<string>()
+
 const markers = new Map<string, ReviewSessionInfo>()
 const listeners = new Set<() => void>()
 let hydrated = false
@@ -27,6 +29,7 @@ export function hydrateReviewSessions(notebook: NotebookApi): void {
       for (const info of payload.sessions ?? []) {
         markers.set(info.sessionId, info)
         rememberReviewSession(info.sessionId)
+        if (info.annotated === true) annotatedSessionIds.add(info.sessionId)
       }
       hydrated = true
     } catch {
@@ -47,6 +50,7 @@ export function persistReviewSession(notebook: NotebookApi, input: {
   readonly sessionId: string
   readonly workspaceId?: string
   readonly fileId?: string
+  readonly annotated?: boolean
 }): void {
   const previous = markers.get(input.sessionId)
   const workspaceId = input.workspaceId ?? previous?.workspaceId
@@ -54,12 +58,15 @@ export function persistReviewSession(notebook: NotebookApi, input: {
 
 
   const fileId = previous?.fileId ?? input.fileId
+  const annotated = input.annotated === true || previous?.annotated === true
   markers.set(input.sessionId, {
     sessionId: input.sessionId,
     updatedAt: new Date().toISOString(),
     ...workspaceId === undefined ? {} : { workspaceId },
     ...fileId === undefined ? {} : { fileId },
+    ...annotated ? { annotated: true } : {},
   })
+  if (annotated) annotatedSessionIds.add(input.sessionId)
   rememberReviewSession(input.sessionId)
   void notebook.markReviewSession(input).catch(() => {
 
@@ -70,6 +77,7 @@ export function persistReviewSession(notebook: NotebookApi, input: {
 export function forgetReviewSession(sessionId: string): void {
   const hadId = reviewSessionIds.delete(sessionId)
   const hadMarker = markers.delete(sessionId)
+  annotatedSessionIds.delete(sessionId)
   if (!hadId && !hadMarker) return
   for (const listener of listeners) listener()
 }
@@ -77,6 +85,10 @@ export function forgetReviewSession(sessionId: string): void {
 
 export function isReviewSession(sessionId: string): boolean {
   return reviewSessionIds.has(sessionId)
+}
+
+export function isAnnotatedReviewSession(sessionId: string): boolean {
+  return annotatedSessionIds.has(sessionId)
 }
 
 

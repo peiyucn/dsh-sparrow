@@ -1,14 +1,11 @@
 
-
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar-documentpreview/client'
-import {
-  Button, IconChevronDownOutlineRegular, IconNewChatOutlineRegular, Menu, Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { LOCALE_NAMESPACE } from '../../constants.js'
-import { DeskGlyph } from '../brand.js'
+import { DeskGlyph, DeskNewSessionGlyph } from '../brand.js'
 import { messageOf } from '../app/utils.js'
 import type { NotebookApi } from './api.js'
 import type { ReviewBridge } from './review-bridge.js'
@@ -35,7 +32,6 @@ export function DocReviewAction(props: DocReviewActionProps): ReactNode {
   const { absolutePath, notebook, review, workspaceAccess, t } = props
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
-  const [menuOpen, setMenuOpen] = useState(false)
 
   const lower = absolutePath.toLowerCase()
   if (!REVIEWABLE_SUFFIXES.some(suffix => lower.endsWith(suffix))) return null
@@ -46,12 +42,9 @@ export function DocReviewAction(props: DocReviewActionProps): ReactNode {
   const label = failed ?? t('review.openInPreview')
 
   const open = (mode: 'current' | 'new'): void => {
-    setMenuOpen(false)
     setBusy(true)
     setFailed(null)
     void notebook.open({ workspaceId: workspace.workspaceId, path: relativePath }).then(({ file }) => (
-
-
       review.open(
         { path: relativePath, fileId: file.id, workspaceId: workspace.workspaceId },
         mode === 'current' ? { mode: 'current' } : { mode: 'new' },
@@ -64,55 +57,31 @@ export function DocReviewAction(props: DocReviewActionProps): ReactNode {
   }
 
   return (
-    <Menu
-      className="dsh-desk-review-header-actions"
-      open={menuOpen && !busy}
-      onClose={() => setMenuOpen(false)}
-      align="end"
-      portal
-      autoFocus
-      dense
-      items={[
-        {
-          id: 'current',
-          icon: <span className="dsh-desk-review-entry-icon"><DeskGlyph size={16} strokeWidth={2} /></span>,
-          label: (
-            <span className="dsh-desk-review-menu-row">
-              <span>{t('review.currentSession')}</span>
-              <span className="dsh-desk-review-menu-default">{t('review.defaultMode')}</span>
-            </span>
-          ),
-        },
-        { id: 'new', icon: <IconNewChatOutlineRegular size={16} />, label: t('review.newSession') },
-      ]}
-      onSelect={(id) => { if (id === 'current' || id === 'new') open(id) }}
-      anchor={(
-        <span className="dsh-desk-review-entry" role="group" aria-label={t('review.openInPreview')}>
-          <Tooltip label={label} side="bottom" delayMs={500}>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="dsh-desk-review-entry-main"
-              aria-label={t('review.openInPreview')}
-              disabled={busy}
-              onClick={() => { open('current') }}
-              icon={<span className="dsh-desk-review-entry-icon"><DeskGlyph size={16} strokeWidth={2} /></span>}
-            />
-          </Tooltip>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="dsh-desk-review-entry-arrow"
-            aria-label={t('review.openInNewSession')}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen && !busy}
+    <span className="dsh-desk-review-header-actions">
+      <span className="dsh-desk-review-entry" role="group" aria-label={t('review.openInPreview')}>
+        <Tooltip label={label} side="bottom" delayMs={500}>
+          <button
+            type="button"
+            className="dsh-desk-review-tool"
+            aria-label={t('review.openInPreview')}
             disabled={busy}
-            onClick={() => setMenuOpen(value => !value)}
+            onClick={() => { open('current') }}
           >
-            <IconChevronDownOutlineRegular size={10} />
-          </Button>
-        </span>
-      )}
-    />
+            <DeskGlyph size={16} strokeWidth={2} tone="brand" />
+          </button>
+        </Tooltip>
+        <Tooltip label={t('review.newSession')} side="bottom" delayMs={500}>
+          <button
+            type="button"
+            className="dsh-desk-review-tool dsh-desk-review-tool-split"
+            aria-label={t('review.newSession')}
+            disabled={busy}
+            onClick={() => { open('new') }}
+          >
+            <DeskNewSessionGlyph size={15} />
+          </button>
+        </Tooltip>
+      </span>
+    </span>
   )
 }
