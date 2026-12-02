@@ -83,24 +83,23 @@ DSH（DeepSeek Harness）Web 插件合集。每个插件是独立 npm 包、独�
 
 ### DSH 插件契约（硬约束）
 
-- **入口契约**：模块 export `name` / `inject` / `apply`；`inject` 只声明硬依赖服务，缺失时插件不启动。
-- **生命周期**：一切副作用在 `apply` 内注册并配 `ctx.effect` 清理；不泄漏定时器 / watcher / 监听。
-- **宿主兼容自检**：`apply` 开头先跑本插件 `src/compat.ts` 的门，不通过即自停用——cordis 逐插件捕获 `apply` 异常并标为 inactive，dsh 与其余插件不受影响（`@deepseek-ai/cordis` 的 `lib/index.js:1349-1363`）。用户只升级 dsh、不升级插件时，插件必须自己让位。
-  - **能力门**：`assertCapabilities(ctx, name, [{ name, ok }])`——宿主服务 / 方法 / 导出、运行环境特性缺任一即停用；探针用命名空间访问或惰性 import，不产生链接期失败。
-  - **会话格式门**（读会话数据的插件）：常量探针 `assertHostCompatible(ctx, name)` + 宿主真值 `unsupportedStoredFormatReason(headers)`。常量探针在 `link:` / peer 副本场景会读到插件自己的旧版官方包，故以宿主给出的会话 `header.version` 为准。
-  - 判定逻辑纯函数化并补单测（含「不兼容 → 告警 + 抛错」接线用例）；停用文案统一为「已停用插件以免影响 dsh（升级本插件或运行环境后自动恢复）」。
-- **client half 另有硬约束**：DSH Web 的客户端 boot 审计把任一 client entry 非 active 当致命失败（`web boot: N entry did not activate`，宿主整页只渲染 "Failed to load plugins"）；entry 停在 `pending`（`inject` 里缺服务）同样算。故 client half：
-  - 门不许抛错：用 `warnMissingCapabilities`（告警 + 返回 false，调用方直接 `return`）做惰性停用；抛错版 `assertCapabilities` 只给 host half 用。
-  - `inject` 只放跨版本稳定存在的服务；易变面走 `ctx.inject([...], cb)` 起的可选依赖 fork：服务出现才装，没有就什么都不做；fork 是 entry 的子 fiber，不进审计的 entry 列表。
-  - 依据（实测）：dsh 0.1.7-alpha.1 `packages/client/web/src/boot-client.ts:63-82`。
+- **入口契约**：模块 export `name` / `inject` / `apply`；`inject` 只声明硬依赖服务。
+- **生命周期**：一切副作用在 `apply` 内注册并配 `ctx.effect` 清理。
+- **宿主兼容自检**：`apply` 开头跑本插件 `src/compat.ts` 的门，不通过即停用。
+  - **能力门**：`assertCapabilities(ctx, name, [{ name, ok }])`；探针用命名空间访问或惰性 import。
+  - **会话格式门**（读会话数据的插件）：`assertHostCompatible(ctx, name)` + `unsupportedStoredFormatReason(headers)`，以宿主给出的会话 `header.version` 为准。
+  - 判定逻辑纯函数化并补单测；停用文案统一为「已停用插件以免影响 dsh（升级本插件或运行环境后自动恢复）」。
+- **client half**：
+  - 门用 `warnMissingCapabilities`（告警 + 返回 false，调用方直接 `return`）；抛错版 `assertCapabilities` 只给 host half 用。
+  - `inject` 只放跨版本稳定存在的服务；易变面走 `ctx.inject([...], cb)` 起的可选依赖 fork。
 - **组合行**：`cordis.patch.yml` insert 按官方 bundle patch 规范——`id` 用短名，`name` 用 scoped 包名。
 
 ### 版本门
 
-- **声明位置**：包 manifest 不写 `engines.dsh`。官方 0.2.1-alpha.4 起，一旦声明 `engines.dsh`，安装 / 启动兼容性只按该 range 判定、`peerDependencies` 被忽略（`@deepseek-ai/dsh-app-boot` 的 `plugin-compatibility.ts`；`workspace:` 形式在该 range 里视为不兼容）。
-- **写范围还是精确版本**：`peerDependencies` 的 `@deepseek-ai/dsh*` 写**兼容范围**；`devDependencies` 与 `pnpm-workspace.yaml` 的 `overrides` / `minimumReleaseAgeExclude` 写**同一个精确版本**。三处必须自洽。
-- **数值的唯一真值**：具体版本号随官方发版变动，**不写进本文件**。范围与精确版本由 `scripts/check-dsh-pin.mjs` 的 `PEER_RANGE` 与各插件 manifest 共同表达，`npm run check:dsh-pin` 校验三处自洽。
-- **派生处**：`market/index.json` 的 `engines.dsh` 一律由 peer range 机械派生、不得手写；`check:market-index` 校验派生值。
+- 包 manifest 不写 `engines.dsh`。
+- `peerDependencies` 的 `@deepseek-ai/dsh*` 写兼容范围；`devDependencies` 与 `pnpm-workspace.yaml` 的 `overrides` / `minimumReleaseAgeExclude` 写同一个精确版本。三处自洽，`check:dsh-pin` 校验。
+- 版本号不写进本文件；真值见 `scripts/check-dsh-pin.mjs` 的 `PEER_RANGE` 与各插件 manifest。
+- `market/index.json` 的 `engines.dsh` 由 peer range 派生，不手写；`check:market-index` 校验。
 
 ### seam 纪律（三档）
 
@@ -142,11 +141,11 @@ DSH（DeepSeek Harness）Web 插件合集。每个插件是独立 npm 包、独�
 
 > 对外站点：<https://dsh.pyai.site/>（`market/landing.html` 双语说明页）；索引本体 <https://dsh.pyai.site/market/index.json>。
 
-- **发版后手控**：`Publish` 成功后不由 Actions 回写。npm 传播后由 owner / agent 运行 `pnpm run market:index`，把 `market/` 变更开 PR；合并后 `market.yml` 只在 `main` 的 `market/**` 变动或手动 `workflow_dispatch` 时部署已提交索引。
+- **发版后手控**：`Publish` 成功后不等 Actions 回写。npm 传播后由 owner / agent 运行 `pnpm run market:index`，把 `market/` 变更开 PR；合并后 `market.yml` 只在 `main` 的 `market/**` 变动或手动 `workflow_dispatch` 时部署已提交索引。
 - **真值在仓库里**：`market/index.json` + `market/peer-snapshot.json` 由同一次 `pnpm run market:index` 产出、随同一次提交落地，不手改；`market/.gitattributes` 固定 LF。
-- **数据只来自 npm registry 的 packument**：只读、不下载 tarball、不执行插件代码；版本清单 = 该包所有声明了 `dsh.bundle.patch` 的版本；从未发布的活跃插件跳过收录，首发成功后自动补上。
-- **必须等 npm 传播再生成**：`npm publish` 返回成功时 registry 上可能还查不到该版本。`market-index.mjs` 支持 `MARKET_INDEX_EXPECT` / `MARKET_INDEX_EXPECT_REPO_VERSION` / `MARKET_INDEX_EXPECT_WAIT_MS`；生成后再自检期待版本是否进索引，任一不满足即非零退出且不写文件。
-- **守卫 `check:market-index`**：① 包名集合 = `activePluginNames()`（退役不进、活跃不缺席；从未发布的活跃插件只告警不失败，防止首发被发布前 `check` 死锁）；② 中英双语描述、至少一个能力标签、中英 title 与 icon；③ 每版 `engines.dsh` = 该版 peer 派生值；④ 版本合法 SemVer、降序、且已发布的当前版本在列（以 `peer-snapshot.json` 为准）。
+- **数据源**：只读 npm registry 的 packument，不下载 tarball、不执行插件代码；版本清单 = 该包所有声明了 `dsh.bundle.patch` 的版本；从未发布的活跃插件跳过收录。
+- **等 npm 传播再生成**：用 `MARKET_INDEX_EXPECT` / `MARKET_INDEX_EXPECT_REPO_VERSION` / `MARKET_INDEX_EXPECT_WAIT_MS` 等待目标版本；生成后自检该版本是否进索引，不满足即非零退出且不写文件。
+- **守卫 `check:market-index`**：① 包名集合 = `activePluginNames()`（从未发布的活跃插件只告警不失败）；② 中英双语描述、至少一个能力标签、中英 title 与 icon；③ 每版 `engines.dsh` = 该版 peer 派生值；④ 版本合法 SemVer、降序、且已发布的当前版本在列（以 `peer-snapshot.json` 为准）。
 - **CI 不写仓库**：market 索引只通过 PR 进入 `main`；`market.yml` 不 commit / push，只部署已提交索引。
 - **新鲜度**：PR 合并并部署后约 1 分钟；叠加 Pages `max-age=600` 与 DSH `cacheTtlMs`，终端用户最坏约 20 分钟看到新版本。
 - **`title` 口径**：索引标题中英都是 `dsh-sparrow`。
