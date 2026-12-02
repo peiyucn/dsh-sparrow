@@ -99,8 +99,7 @@ DSH（DeepSeek Harness）Web 插件合集。每个插件是独立 npm 包、独�
 
 - **声明位置**：包 manifest 不写 `engines.dsh`。官方 0.2.1-alpha.4 起，一旦声明 `engines.dsh`，安装 / 启动兼容性只按该 range 判定、`peerDependencies` 被忽略（`@deepseek-ai/dsh-app-boot` 的 `plugin-compatibility.ts`；`workspace:` 形式在该 range 里视为不兼容）。
 - **写范围还是精确版本**：`peerDependencies` 的 `@deepseek-ai/dsh*` 写**兼容范围**；`devDependencies` 与 `pnpm-workspace.yaml` 的 `overrides` / `minimumReleaseAgeExclude` 写**同一个精确版本**。三处必须自洽。
-- **数值的唯一真值**：具体版本号是会随官方发版变动的运行态数据，**不写进本文件**。范围与精确版本由 `scripts/check-dsh-pin.mjs` 的 `PEER_RANGE` 与各插件 manifest 共同表达，`npm run check:dsh-pin` 校验「peer 单一范围 / dev 与 overrides 单一精确版本 / 精确版本落在范围内 / README 环境行写同一范围」。
-- **发版应对**：官方发新 rc 时 bump devDeps 与 overrides 再跑 `verify`；绿则不必然发版，红才适配并调整范围或下限。
+- **数值的唯一真值**：具体版本号随官方发版变动，**不写进本文件**。范围与精确版本由 `scripts/check-dsh-pin.mjs` 的 `PEER_RANGE` 与各插件 manifest 共同表达，`npm run check:dsh-pin` 校验三处自洽。
 - **派生处**：`market/index.json` 的 `engines.dsh` 一律由 peer range 机械派生、不得手写；`check:market-index` 校验派生值。
 
 ### seam 纪律（三档）
