@@ -53,11 +53,17 @@
   "plugins": [
     {
       "name": "@dsh-sparrow/dsh-chat-fim",
+      "title": {
+        "en": "Chat FIM",
+        "zh": "输入续写"
+      },
       "description": {
         "en": "Chat input suggestions via DeepSeek FIM completion (Beta) — a card suggests what you may type next, Tab adopts, Esc dismisses; trigger sensitivity adjustable (high/medium/low)",
         "zh": "输入框续写联想：停顿后浮现建议卡，Tab 采纳、Esc 关闭；触发灵敏度三档可调"
       },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzYiIGhlaWdodD0iMzYiIHZpZXdCb3g9IjAgMCAzNiAzNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cGF0aCBkPSJNMTIuNSA4LjVWMjcuNSIgc3Ryb2tlPSIjNjc5RUZFIiBzdHJva2Utd2lkdGg9IjMuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTTE3LjUgMTJIMjgiIHN0cm9rZT0iIzhGOThBQSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMTcuNSAxOUgyNC41IiBzdHJva2U9IiM2NzlFRkUiIHN0cm9rZS13aWR0aD0iMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTTI3IDIyLjZMMjggMjQuNkwzMCAyNS42TDI4IDI2LjZMMjcgMjguNkwyNiAyNi42TDI0IDI1LjZMMjYgMjQuNkwyNyAyMi42WiIgZmlsbD0iIzY3OUVGRSIgZmlsbC1vcGFjaXR5PSIwLjg1Ii8+Cjwvc3ZnPgo=",
       "author": "peiyucn",
+      "homepage": "https://dsh.pyai.site",
       "repository": {
         "url": "https://github.com/peiyucn/dsh-sparrow",
         "directory": "plugins/dsh-chat-fim"
@@ -235,11 +241,17 @@
     },
     {
       "name": "@dsh-sparrow/dsh-codebuddy-credits",
+      "title": {
+        "en": "CodeBuddy Credits",
+        "zh": "CodeBuddy 额度"
+      },
       "description": {
         "en": "Company CodeBuddy credits as a DeepSeek Harness LLM provider — official API key, models only, no agent harness",
         "zh": "CodeBuddy 额度 LLM provider：用官方 API Key 直连，在 DSH 里选用 CodeBuddy 的模型额度"
       },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzYiIGhlaWdodD0iMzYiIHZpZXdCb3g9IjAgMCAzNiAzNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iY2MtZ2F1Z2UiIHgxPSIzIiB5MT0iNiIgeDI9IjMzIiB5Mj0iMzAiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4KICAgICAgPHN0b3Agc3RvcC1jb2xvcj0iIzY3QzdGRSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzhCNUNGNiIvPgogICAgPC9saW5lYXJHcmFkaWVudD4KICA8L2RlZnM+CiAgPHBhdGggZD0iTTUuMDEgMjUuNUExNSAxNSAwIDEgMSAzMC45OSAyNS41IiBzdHJva2U9InVybCgjY2MtZ2F1Z2UpIiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHN2ZyB4PSIxMCIgeT0iMTAiIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDI0IDI0Ij48dGl0bGU+Q29kZUJ1ZGR5PC90aXRsZT48ZGVmcz48cmFkaWFsR3JhZGllbnQgY3g9IjAiIGN5PSIwIiBncmFkaWVudFRyYW5zZm9ybT0ibWF0cml4KC05LjAwMDA5IC0xNiAxNiAtOS4wMDAwOSAyMSAyNC41KSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIGlkPSJjY2ItbG9nby1zcXVhcmUtZ3JhZGllbnQiIHI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiMyRUE5OUQiPjwvc3RvcD48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM2QzRERkYiPjwvc3RvcD48L3JhZGlhbEdyYWRpZW50PjwvZGVmcz48cGF0aCBkPSJNMTguODIxIDBINS4xOEE1LjE3OSA1LjE3OSAwIDAwMCA1LjE3OVYxOC44MkE1LjE3OSA1LjE3OSAwIDAwNS4xNzkgMjRIMTguODJBNS4xNzkgNS4xNzkgMCAwMDI0IDE4LjgyMVY1LjE4QTUuMTc5IDUuMTc5IDAgMDAxOC44MjEgMHoiIGZpbGw9InVybCgjY2NiLWxvZ28tc3F1YXJlLWdyYWRpZW50KSI+PC9wYXRoPjxwYXRoIGQ9Ik0xOC43NzcgMS42NDdjLjI4LS4wMi41MzYuMTE0Ljk3Mi41MSAxLjAxOC45MjYgMi40MzcgMi44MjggMy4zMTggNC40NTJsLjM0LjYzMS40ODIuMjQuMTEuMDZ2My42MzhhNS4yMDYgNS4yMDYgMCAwMC01LjMyLTEuMjNjLS40OTEuMTY2LTEuMDIxLjQ3MS0yLjA4IDEuMDgybC02LjA5IDMuNTE2Yy0xLjA1Ny42MS0xLjU4Ni45MTYtMS45NzUgMS4yNTlhNS4yMDggNS4yMDggMCAwMC0xLjQ5MyA1LjU3MmMuMTY1LjQ5LjQ3MSAxLjAyIDEuMDgyIDIuMDhsLjMxNS41NDNoLTMuMjZjLS42ODUgMC0xLjM0LS4xMzUtMS45MzktLjM3Ny0uMTY5LS45NTYtLjAwOS0xLjc4OS40NjktMi4zMzUuMTU4LS4xOC4xNjQtLjE4OS4xMy0uNDkzYTExLjg0NiAxMS44NDYgMCAwMS0uMDU3LTEuNzExbC4wMi0uNDQ0LS42NjctMS4xOEMyLjEgMTUuNjIyIDEuNDQ1IDE0LjA3OCAxLjE5MiAxMi45Yy0uMTMzLS42NDctLjEyNS0uOTM0LjA0LTEuMTQ2LjEtLjEyOC40MjctLjI2MS44MjItLjMzNC45OTQtLjE3NSAzLjE2Mi0uMDE3IDUuNTc1LjQxbC4yNS4wNDMuNTUxLS40ODdjLjkxNS0uODEgMS41MjItMS4yNjQgMi42NDEtMS45NjIgMS4xNjctLjczIDIuNDg0LTEuMzMxIDMuOTY3LTEuODA3bC40NzYtLjE1Mi4yNjEtLjY4OGMuOTM3LTIuNDcxIDEuODk2LTQuMjkzIDIuNTgtNC45LjIzNS0uMjEuMjUtLjIyLjQyMi0uMjN6IiBmaWxsPSIjZmZmIj48L3BhdGg+PHBhdGggZD0iTTEyLjEzOSAxOC4yYTEuMjAzIDEuMjAzIDAgMDExLjY0Mi40NGwxLjI5NiAyLjI0M2ExLjIwNCAxLjIwNCAwIDAxLTIuMDgzIDEuMjAzbC0xLjI5Ni0yLjI0M2ExLjIwMyAxLjIwMyAwIDAxLjQ0LTEuNjQ0ek0xOC42MjkgMTQuNDUyYTEuMjAzIDEuMjAzIDAgMDExLjY0Mi40NGwxLjI5NSAyLjI0NGExLjIwMyAxLjIwMyAwIDExLTIuMDgzIDEuMjAzbC0xLjI5NS0yLjI0M2ExLjIwMyAxLjIwMyAwIDAxLjQ0LTEuNjQ0eiIgZmlsbD0iI2ZmZiI+PC9wYXRoPjwvc3ZnPgo8L3N2Zz4K",
       "author": "peiyucn",
+      "homepage": "https://dsh.pyai.site",
       "repository": {
         "url": "https://github.com/peiyucn/dsh-sparrow",
         "directory": "plugins/dsh-codebuddy-credits"
@@ -433,9 +445,9 @@
       },
       "description": {
         "en": "Desk One — a shared desk for you and your DSH harness: notes, tasks, a read-only calendar and annotations on workspace files in one panel.",
-        "zh": "同桌（Desk One）：和 DSH 共用的一张办公桌——便签、任务、只读日程，以及 AI 写、你审的笔记，都在一个面板里"
+        "zh": "和 DSH 共用的一张办公桌：便签墙、任务板、日程聚合、笔记批注、会话管理。"
       },
-      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJ4PSIxMTIiIGZpbGw9IiMxNzE4MUMiLz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg1My40NCA1My40NCkgc2NhbGUoMTYuODgpIj4KICAgIDxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGRkZGRiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+CiAgICAgIDxwYXRoIGQ9Ik0yLjYgMTZWMi42SDkiLz4KICAgICAgPHBhdGggZD0iTTIxLjQgOFYyMS40SDE1Ii8+CiAgICA8L2c+CiAgICA8cGF0aCBmaWxsPSIjRkZGRkZGIiBkPSJNMTIgNC40QzEyLjU1IDkuMiAxNC44IDExLjQ1IDE5LjYgMTJDMTQuOCAxMi41NSAxMi41NSAxNC44IDEyIDE5LjZDMTEuNDUgMTQuOCA5LjIgMTIuNTUgNC40IDEyQzkuMiAxMS40NSAxMS40NSA5LjIgMTIgNC40WiIvPgogIDwvZz4KPC9zdmc+Cg==",
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJkZXNrLXN0YXIiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjNjdDN0ZFIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjOEI1Q0Y2Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CiAgCiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTMuNDQgNTMuNDQpIHNjYWxlKDE2Ljg4KSI+CiAgICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiM2NzlFRkUiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgICA8cGF0aCBkPSJNMi42IDE2VjIuNkg5Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMS40IDhWMjEuNEgxNSIvPgogICAgPC9nPgogICAgPHBhdGggZmlsbD0idXJsKCNkZXNrLXN0YXIpIiBkPSJNMTIgNC40QzEyLjU1IDkuMiAxNC44IDExLjQ1IDE5LjYgMTJDMTQuOCAxMi41NSAxMi41NSAxNC44IDEyIDE5LjZDMTEuNDUgMTQuOCA5LjIgMTIuNTUgNC40IDEyQzkuMiAxMS40NSAxMS40NSA5LjIgMTIgNC40WiIvPgogIDwvZz4KPC9zdmc+Cg==",
       "author": "peiyucn",
       "homepage": "https://dsh.pyai.site",
       "repository": {
@@ -494,11 +506,17 @@
     },
     {
       "name": "@dsh-sparrow/dsh-theme-tone",
+      "title": {
+        "en": "Theme Tone",
+        "zh": "质感色调"
+      },
       "description": {
         "en": "Tone skins for the official light and dark themes: token colors, ground light, and liquid glass on the conversation header, composer and right sidebar",
-        "zh": "明暗主题之下的色调层与对话区布局优化：每轴一款「官方默认」加若干色调，含顶栏与输入框玻璃效果"
+        "zh": "提供四种高级质感的主题色调。"
       },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzYiIGhlaWdodD0iMzYiIHZpZXdCb3g9IjAgMCAzNiAzNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0idG9uZS1kcm9wIiB4MT0iMTQiIHkxPSI2IiB4Mj0iMjQiIHkyPSIzMCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPgogICAgICA8c3RvcCBzdG9wLWNvbG9yPSIjNjdDN0ZFIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjOEI1Q0Y2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogIDwvZGVmcz4KICA8cGF0aCBkPSJNMTggNi41QzE4IDYuNSA5LjUgMTYgOS41IDIyYTguNSA4LjUgMCAwIDAgMTcgMEMyNi41IDE2IDE4IDYuNSAxOCA2LjVaIiBmaWxsPSJ1cmwoI3RvbmUtZHJvcCkiLz4KICA8Y2lyY2xlIGN4PSIxNSIgY3k9IjIzIiByPSI0LjIiIGZpbGw9IiNGRkZGRkYiIGZpbGwtb3BhY2l0eT0iMC40NSIvPgogIDxjaXJjbGUgY3g9IjI3LjUiIGN5PSIxMCIgcj0iMyIgZmlsbD0iIzhCNUNGNiIgZmlsbC1vcGFjaXR5PSIwLjU1Ii8+Cjwvc3ZnPgo=",
       "author": "peiyucn",
+      "homepage": "https://dsh.pyai.site",
       "repository": {
         "url": "https://github.com/peiyucn/dsh-sparrow",
         "directory": "plugins/dsh-theme-tone"

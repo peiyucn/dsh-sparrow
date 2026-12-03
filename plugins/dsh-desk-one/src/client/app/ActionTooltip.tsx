@@ -1,6 +1,6 @@
 
 
-import type { ReactElement } from 'react'
+import type { ComponentProps, ReactElement } from 'react'
 import { Tooltip, type TooltipSide } from '@deepseek-ai/dsh-client-ui-primitives'
 
 
@@ -13,7 +13,7 @@ export function ActionTooltip({ label, side = 'bottom', children }: {
 }): ReactElement {
   return (
     <Tooltip label={label} side={side} delayMs={TOOLTIP_DELAY_MS} portal>
-      {children}
+      {children as ComponentProps<typeof Tooltip>['children']}
     </Tooltip>
   )
 }

@@ -64,7 +64,8 @@ export function installProvider(ctx: Context, config: Config, deps: ProviderDeps
       try {
         const request = await ctx.attachments.readImageRequest(ref, {
           ...requestImageDimensions(ref.width, ref.height, IMAGE_REQUEST_POLICY.maxPixels),
-          maxBytes: IMAGE_REQUEST_POLICY.maxBytes,
+          maxImageBytes: IMAGE_REQUEST_POLICY.maxBytes,
+          imageTargetBytes: IMAGE_REQUEST_POLICY.maxBytes,
         }, signal)
         return { mediaType: request.mediaType, data: request.data }
       } catch {

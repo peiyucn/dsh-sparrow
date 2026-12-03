@@ -171,7 +171,7 @@ export function useReviewInteraction(input: {
       ? [...annotations, next]
       : annotations.map(item => item.id === composer.editingId ? next : item))
     if (target !== undefined) {
-      persistReviewSession(notebook, { sessionId, workspaceId: target.workspaceId, fileId: target.fileId })
+      persistReviewSession(notebook, { sessionId, workspaceId: target.workspaceId, fileId: target.fileId, annotated: true })
     }
     setComposer(null)
     setComment('')
@@ -187,7 +187,7 @@ export function useReviewInteraction(input: {
       setNotice(t('review.submitFailed'))
       return
     }
-    persistReviewSession(notebook, { sessionId, workspaceId: target.workspaceId, fileId: target.fileId })
+    persistReviewSession(notebook, { sessionId, workspaceId: target.workspaceId, fileId: target.fileId, annotated: true })
     void notebook.recordReview({
       sessionId,
       workspaceId: target.workspaceId,

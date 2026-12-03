@@ -145,7 +145,7 @@ jobs:
           version: 11.22.0
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 24.22.3
           registry-url: https://registry.npmjs.org
           cache: pnpm
 
@@ -243,7 +243,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 24.22.3
           registry-url: https://registry.npmjs.org
 
 

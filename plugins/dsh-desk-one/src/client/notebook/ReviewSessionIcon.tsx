@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import { LOCALE_NAMESPACE } from '../../constants.js'
 import { DeskGlyph } from '../brand.js'
-import { forgetReviewSession, hydrateReviewSessions, isReviewSession, subscribeReviewSessions } from './review/sessions.js'
+import { forgetReviewSession, hydrateReviewSessions, isAnnotatedReviewSession, subscribeReviewSessions } from './review/sessions.js'
 import type { NotebookApi } from './api.js'
 
 interface ReviewSessionIconProps extends InjectFace<{ readonly notebook: NotebookApi }>, PropsLocale<typeof LOCALE_NAMESPACE> {
@@ -15,7 +15,7 @@ export function ReviewSessionIcon({ sessionId, notebook, t }: ReviewSessionIconP
   const [, setVersion] = useState(0)
   useEffect(() => subscribeReviewSessions(() => { setVersion(value => value + 1) }), [])
   useEffect(() => { hydrateReviewSessions(notebook) }, [notebook])
-  if (!isReviewSession(sessionId)) return null
+  if (!isAnnotatedReviewSession(sessionId)) return null
   const clear = (): void => {
     void notebook.unmarkReviewSession(sessionId).then(() => {
       forgetReviewSession(sessionId)

@@ -2,7 +2,7 @@
 
 > 只登记**当前仍欠官方的债**。公开服务 / 槽位 / 事件 / data 属性的正常使用不记；历史查 git log。
 > 新增条目须 owner 认可，官方补齐公开能力后删条目。
-> 跟版复核：dsh `0.2.2-rc.3`（2026-11-14，tag `38a6a5c9`）。明细见 [`docs/upstream/0.2.2-rc.3.md`](upstream/0.2.2-rc.3.md)。
+> 跟版复核：dsh `0.2.3-alpha.3`（2026-11-29，tag `841f76d3`）。明细见 `docs/upstream/0.2.3-alpha.3.md`（评估文档先于本分支入库时再补链接）。
 
 ## A. 私有 seam（官方无公开能力）
 
@@ -26,9 +26,9 @@
    官方 label 阶梯，让悬停卡跟随主题。
 2. **`dsh-theme-tone` — 其他浮层材料修正**：`src/surfaces.ts` 停靠卡（todo / goal / queue）换不透明
    抬升面；菜单分组标题补不透明底；输入框触发菜单的官方色块提示改成列表内容渐隐。
-3. **`dsh-theme-tone` — 轮次导航恒显 + 内容宽度钳制**：`src/nav-pin.ts` 把官方 900px 隐藏改成 700px
-   才停显（hover / focus 淡入）；没有官方用户宽度偏好时内容宽度钳到「每侧 ≥120px、地板 640px」，
-   有偏好时原样交还官方。
+3. **`dsh-theme-tone` — 轮次导航恒显**：`src/nav-pin.ts` 把官方 900px 隐藏改成 700px 才停显
+   （hover / focus 淡入）。内容宽度自 0.2.3-alpha.3 起完全交回官方（自适应 680–880 + 持久化偏好 +
+   拖拽手柄），theme-tone 不再覆盖宽度轴。
 
 ## C. 静默失效风险（官方改名 / 改结构即失效，没有门能拦）
 
@@ -36,3 +36,11 @@
    在捕获阶段拦截官方行头的「编辑」按钮（阻断官方编辑器、展开本插件编辑器），并把保存提示插到 section 顶部。
    官方改行头结构即静默降级：拦截不到 → 本卡不再展开（官方编辑器按原行为打开）；提示插不进 → 只是不显示
    「已保存」，Key 的保存 / 清空不受影响。
+2. **`dsh-theme-tone` 时间线 dock 材质与衔接 seam**：`src/surfaces.ts` 按实验插件 timeline 的全局类名
+   `.timeline-dock-bar` 给新停靠栏补不透明材质；`src/glass.ts` 的补缝带照 goal 的层级挂在父层
+   `.timeline-dock`（挂在条本身会盖住下半截，实测双层观感）。队列卡上接时间线 dock 时，官方队列卡靠
+   `margin-bottom: calc(0 - gap - 3px)` 与「下一块」拼成一体，故 `src/surfaces.ts` 用
+   `[data-slot-item]:has([data-queue-dock]) + [data-slot-item]:has(.timeline-dock)` 把时间线 dock 的顶边圆角
+   压平，才与队列卡的方底对齐。依赖三类官方/实验插件 DOM：`[data-slot-item]` 列表项包装、队列卡
+   `[data-queue-dock]`、时间线 `.timeline-dock`。任一处改名即静默失效：停靠栏退回官方菜单玻璃 / 圆角接缝
+   重现，不崩。

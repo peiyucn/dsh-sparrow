@@ -89,21 +89,73 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
 .dsh-desk-review-session-mark-clear:hover {
   background: var(--dsw-alias-bg-layer-2, rgba(0, 0, 0, 0.05));
 }
-/* The document-preview header action wears the same blue, so both review entry points read as one
-   feature. Tint the glyph wrapper, not the button, to leave the official hover fill untouched. */
-.dsh-desk-review-entry-icon {
-  display: inline-flex;
-  color: var(--dsw-alias-state-business-primary, #4176e6);
-}
+/* The document-preview header entry is the official compact split control (the preview's own
+   open-in-app button): one dominant action plus a chevron that opens the remaining destination,
+   24px tall, a hairline drawn INSIDE the box (inset shadow, no outer border), segments separated by
+   the same 0.5px rule, glyphs 14px. Matching that geometry is what keeps the pair reading as one
+   more header control instead of a second, heavier widget beside it. The names are prefixed
+   "entry"/"tool" so the pane-floor bar below (.dsh-desk-review-split) can never restyle this row. */
 .dsh-desk-review-header-actions {
   display: inline-flex;
-  align-items: center;
-  gap: 2px;
+  flex: none;
+  align-self: center;
+  margin-left: 6px;
 }
-.dsh-desk-review-new-icon {
-  font-size: 16px;
+.dsh-desk-review-entry {
+  display: inline-flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  height: 24px;
+  gap: 0;
+  border-radius: var(--dsw-radius-sm);
+  box-shadow: inset 0 0 0 0.5px var(--dsw-alias-border-l4, #4a4d52);
+  overflow: hidden;
+}
+.dsh-desk-review-tool {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 26px;
+  height: 100%;
+  padding: 3px 5px;
+  color: inherit;
   line-height: 1;
-  color: var(--dsw-alias-label-secondary, #6b7280);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
+}
+.dsh-desk-review-tool svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+/* The joining rule between the main action and the chevron, drawn inside the shared frame. */
+.dsh-desk-review-tool-split {
+  border-left: 0.5px solid var(--dsw-alias-border-l4, #4a4d52);
+}
+/* The chevron is a disclosure, not a second action: it keeps the official narrower arrow box and
+   the secondary ink, so the star stays the only dominant target in the pair. */
+.dsh-desk-review-tool-arrow {
+  min-width: 22px;
+  padding-right: 4px;
+  padding-left: 3px;
+  color: var(--dsw-alias-label-secondary, #9aa1ad);
+}
+.dsh-desk-review-tool:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+@media (hover: hover) {
+  .dsh-desk-review-tool:hover:not(:disabled) {
+    background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.05));
+  }
+}
+.dsh-desk-review-tool:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4176e6));
+  outline-offset: -2px;
 }
 
 /* Frontmatter block: quiet metadata card above the page content (raw frontmatter is stripped from body). */

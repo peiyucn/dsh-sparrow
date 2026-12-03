@@ -14,6 +14,7 @@ import {
 } from './archive.js'
 import type { ArchiveTreeNode, ListResponse, StraySessionItem, StraysResponse } from '../../session-admin.js'
 import { readArchivedIds, workspaceIndexFor } from './archive-set.js'
+import { isChildOrigin } from './session-tree.js'
 import { sortByRecentActivity, sortTreeByRecentActivity } from './activity-order.js'
 import { treeHeaderOf, treeIds, type HeaderFacts } from './headers.js'
 import { readStrayBlankness, sessionFacts } from './projection.js'
@@ -39,7 +40,7 @@ export async function archiveTreePayload(
     .filter((header): header is SessionHeader => header !== undefined)
   const titles = await titlesFor(ctx, treeHeaders, header => header.id)
 
-  const childHeaders = treeHeaders.filter(header => header.origin === 'subagent')
+  const childHeaders = treeHeaders.filter(header => isChildOrigin(header.origin))
   const childLabels = childHeaders.length > 0
     ? await subagentLabels(ctx, childHeaders)
     : new Map<string, string>()
@@ -65,7 +66,7 @@ export async function archiveTreePayload(
       running: agent?.status === 'running',
       backendSupported: sessionDirectoryFromFacts(stored, node.header.id) !== undefined,
       workspaceIds: header === undefined ? [] : workspaceIds.get(String(sessionId)) ?? [],
-      orphan: header !== undefined && header.origin === 'subagent'
+      orphan: header !== undefined && isChildOrigin(header.origin)
         && header.parentSession !== undefined && !byId.has(String(header.parentSession)),
       children: node.children.map(nodeOf),
     }
@@ -94,7 +95,7 @@ export async function strayItemsPayload(
   const strayIdSet = new Set(strayIds)
   const strayHeaders = headers.filter(header => strayIdSet.has(String(header.id)))
   const titles = await titlesFor(ctx, strayHeaders, header => header.id)
-  const labelHeaders = strayHeaders.filter(header => header.origin === 'subagent')
+  const labelHeaders = strayHeaders.filter(header => isChildOrigin(header.origin))
   const childLabels = labelHeaders.length > 0
     ? await subagentLabels(ctx, labelHeaders)
     : new Map<string, string>()
@@ -113,7 +114,7 @@ export async function strayItemsPayload(
       lastActiveAt: facts?.lastPromptAt,
       sizeBytes: sizes.get(String(header.id)),
       blank: readStrayBlankness(ctx, String(sessionId)),
-      orphan: header.origin === 'subagent',
+      orphan: isChildOrigin(header.origin),
       live: ctx.sessions.get(sessionId) !== undefined,
       running: ctx.agents.get(sessionId)?.status === 'running',
       backendSupported,

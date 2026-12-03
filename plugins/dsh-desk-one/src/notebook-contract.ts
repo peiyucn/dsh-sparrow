@@ -215,6 +215,7 @@ export interface ReviewSessionMarker {
   readonly sessionId: string
   readonly workspaceId?: string
   readonly fileId?: string
+  readonly annotated?: boolean
   readonly createdAt: string
   readonly updatedAt: string
   readonly revision: number
@@ -224,6 +225,7 @@ export interface MarkReviewSessionRequest {
   readonly sessionId: string
   readonly workspaceId?: string
   readonly fileId?: string
+  readonly annotated?: boolean
 }
 
 export interface ReviewSessionListResponse {
@@ -237,6 +239,7 @@ export interface ReviewSessionInfo {
   readonly sessionId: string
   readonly workspaceId?: string
   readonly fileId?: string
+  readonly annotated?: boolean
   readonly updatedAt: string
 }
 

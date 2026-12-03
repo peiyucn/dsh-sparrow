@@ -8,9 +8,11 @@ import type { DeskTask, TaskPatchRequest } from '../../../contract.js'
 import { ActionTooltip } from '../../app/ActionTooltip.js'
 import type { DeskTranslator } from '../../app/types.js'
 import type { SessionChipInfo } from '../../sessions/contract.js'
+import type { JobsLinkApi } from '../../sessions/jobs.js'
 import { useAnchoredPanel } from '../hooks/useAnchoredPanel.js'
 import { readTaskCardUi, writeTaskCardUi } from '../taskCardState.js'
 import type { TaskCardUiState } from '../taskCardState.js'
+import { SessionActivityPopover } from './SessionActivityPopover.js'
 import { TaskSessionChip, sessionStatusText } from './TaskSessionChip.js'
 import { autoGrow, daysUntil, hasRunningSession } from './taskCardUtils.js'
 
@@ -32,13 +34,14 @@ interface TaskCardProps {
   readonly onOpenSession: (sessionId: string) => void
 
   readonly onInspectSession: (sessionId: string) => Promise<void>
+  readonly jobsLink: JobsLinkApi
 }
 
 type EditableField = 'title' | 'body'
 
 export function TaskCard({
   task, dragging, t, onStartDrag, onPatch, onArchive, onDelete,
-  sessionEnabled, sessionOptions, sessionChips, onLinkSessions, onOpenSession, onInspectSession,
+  sessionEnabled, sessionOptions, sessionChips, onLinkSessions, onOpenSession, onInspectSession, jobsLink,
 }: TaskCardProps): ReactElement {
   const titleRef = useRef<HTMLTextAreaElement | null>(null)
   const bodyRef = useRef<HTMLTextAreaElement | null>(null)
@@ -59,11 +62,18 @@ export function TaskCard({
     anchorRef: sessionAnchorRef,
     panelRef: sessionPanelRef,
   })
-  const [previewId, setPreviewId] = useState<string | null>(null)
-  const [previewLoading, setPreviewLoading] = useState(false)
-  const previewChip = previewId === null
+  const [activityId, setActivityId] = useState<string | null>(null)
+  const activityAnchorRef = useRef<HTMLElement | null>(null)
+  const activityPanelRef = useRef<HTMLDivElement | null>(null)
+  const activityPanelStyle = useAnchoredPanel({
+    open: activityId !== null,
+    anchorRef: activityAnchorRef,
+    panelRef: activityPanelRef,
+    maxWidth: 320,
+  })
+  const activityChip = activityId === null
     ? undefined
-    : sessionChips.find(chip => chip.id === previewId) ?? sessionOptions.find(chip => chip.id === previewId)
+    : sessionChips.find(chip => chip.id === activityId) ?? sessionOptions.find(chip => chip.id === activityId)
 
   const remaining = task.due === undefined ? undefined : daysUntil(task.due.date)
   const overdue = remaining !== undefined && remaining < 0
@@ -82,7 +92,7 @@ export function TaskCard({
   const toggleCard = (): void => {
     setPaletteOpen(false)
     setSessionPickerOpen(false)
-    setPreviewId(null)
+    setActivityId(null)
     updateUi({ card: cardCollapsed ? undefined : 'collapsed' })
   }
 
@@ -142,20 +152,14 @@ export function TaskCard({
 
 
   useEffect(() => {
-    if (previewChip?.turns !== undefined || previewChip?.steps !== undefined) setPreviewLoading(false)
-  }, [previewChip?.steps, previewChip?.turns])
-
-
-  useEffect(() => {
-    if (previewId === null) return
+    if (activityId === null) return
     const onPointerDown = (event: PointerEvent): void => {
       const target = event.target
-      if (target instanceof Element
-        && (target.closest('[data-session-expanded="true"]') !== null || target.closest('.dsh-task-session-preview') !== null)) return
-      setPreviewId(null)
+      if (target instanceof Element && target.closest('.dsh-task-activity-pop') !== null) return
+      setActivityId(null)
     }
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setPreviewId(null)
+      if (event.key === 'Escape') setActivityId(null)
     }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKey)
@@ -163,17 +167,17 @@ export function TaskCard({
       document.removeEventListener('pointerdown', onPointerDown)
       document.removeEventListener('keydown', onKey)
     }
-  }, [previewId])
+  }, [activityId])
 
 
-  const togglePreview = (chip: SessionChipInfo): void => {
-    if (previewId === chip.id) {
-      setPreviewId(null)
+  const openActivity = (chip: SessionChipInfo, anchor: HTMLElement): void => {
+    if (activityId === chip.id) {
+      setActivityId(null)
       return
     }
-    setPreviewId(chip.id)
-    setPreviewLoading(chip.turns === undefined && chip.steps === undefined && chip.llmMs === undefined)
-    void onInspectSession(chip.id).finally(() => setPreviewLoading(false))
+    activityAnchorRef.current = anchor
+    setActivityId(chip.id)
+    void onInspectSession(chip.id)
   }
 
   const toggleSession = (chip: SessionChipInfo): void => {
@@ -398,13 +402,7 @@ export function TaskCard({
                           key={chip.id}
                           chip={chip}
                           t={t}
-                          expanded={previewId === chip.id}
-                          loading={previewLoading}
-                          onToggle={() => togglePreview(chip)}
-                          onOpen={() => {
-                            onOpenSession(chip.id)
-                            setPreviewId(null)
-                          }}
+                          onActivity={(anchor) => { openActivity(chip, anchor) }}
                           onUnlink={() => onLinkSessions(task.sessionIds.filter(id => id !== chip.id))}
                         />
                       ))}
@@ -479,6 +477,21 @@ export function TaskCard({
                     </ul>
                   )}
             </div>,
+            document.body,
+          )
+        : null}
+      {!cardCollapsed && activityChip !== undefined
+        ? createPortal(
+            <SessionActivityPopover
+              t={t}
+              chip={activityChip}
+              sessions={sessionOptions}
+              jobsLink={jobsLink}
+              style={activityPanelStyle ?? { visibility: 'hidden' }}
+              panelRef={activityPanelRef}
+              onOpenSession={(sessionId) => { onOpenSession(sessionId); setActivityId(null) }}
+              onClose={() => setActivityId(null)}
+            />,
             document.body,
           )
         : null}

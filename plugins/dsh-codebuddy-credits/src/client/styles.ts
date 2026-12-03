@@ -66,8 +66,12 @@ export const CCB_CLASS = Object.freeze({
   turnLabel: 'ccb-turn-credit-label',
 
   modelLabel: 'ccb-model-label',
+  modelLabelWide: 'ccb-model-label-wide',
   modelLabelName: 'ccb-model-labelName',
   modelLabelFacts: 'ccb-model-labelFacts',
+  factTag: 'ccb-fact-tag',
+  factCredits: 'ccb-fact-credits',
+  factCapacity: 'ccb-fact-capacity',
 
   dialog: 'ccb-credit-dialog',
   dialogTitle: 'ccb-credit-dialog-title',
@@ -214,9 +218,9 @@ export function buildCardCss(): string {
 .ccb-card-notice { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-state-success-primary); }
 .ccb-card-models { display: flex; flex-direction: column; gap: 6px; }
 .ccb-card-models-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ccb-card-model-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12px; line-height: 18px; }
+.ccb-card-model-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; line-height: 18px; }
 .ccb-card-model-name { color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ccb-card-model-fact { flex: none; color: var(--dsw-alias-label-tertiary); }
+.ccb-card-model-fact { flex: none; display: grid; grid-template-columns: 48px 44px; column-gap: 6px; justify-content: end; align-items: center; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
 .ccb-card-actions { display: flex; justify-content: flex-end; gap: 8px; }
 /* 官方 footer 按钮：胶囊 */
 .ccb-card-button {
@@ -300,8 +304,13 @@ export function buildTurnCreditCss(): string {
 export function buildModelLabelCss(): string {
   return `/* 模型行只读事实（倍率 · 上下文） */
 .ccb-model-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.ccb-model-label-wide { display: flex; width: 100%; }
+.ccb-model-label-wide .ccb-model-labelName { flex: 1 1 auto; }
 .ccb-model-labelName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ccb-model-labelFacts { flex: none; color: var(--dsw-alias-label-caption); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.ccb-model-labelFacts { flex: none; display: grid; grid-template-columns: 48px 44px; column-gap: 6px; justify-content: end; align-items: center; color: var(--dsw-alias-label-caption); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.ccb-fact-tag { box-sizing: border-box; justify-content: center; width: 100%; }
+.ccb-fact-credits { grid-column: 1; }
+.ccb-fact-capacity { grid-column: 2; }
 `
 }
 

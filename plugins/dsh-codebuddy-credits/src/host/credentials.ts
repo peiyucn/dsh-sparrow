@@ -3,7 +3,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import { launchEnvironmentOf } from '@deepseek-ai/dsh-launch-environment'
-import { assertUsableApiKey, LlmError } from '@deepseek-ai/dsh-llm'
+import { LlmError } from '@deepseek-ai/dsh-llm'
 import { fetchCodeBuddyModels } from '../catalog.js'
 import { keyRefs } from '../config.js'
 import type { Config } from '../config.js'
@@ -11,6 +11,25 @@ import { SETTINGS_NAMESPACE } from '../constants.js'
 import type { AccountStore } from './account.js'
 import type { ModelFactsStore } from './models.js'
 import type { ProviderRoutes } from './provider.js'
+
+const LEGAL_API_KEY = /^[\x21-\x7E]+$/
+
+function usableApiKey(raw: string, pkg: string, ref: string): string {
+  const value = raw.trim()
+  if (value.length === 0) {
+    throw new LlmError(
+      `${pkg}: the API key resolved from ${ref} is blank; set ${ref} to the raw key (the web Models page writes it) or export it in the launching environment`,
+      'INVALID_CREDENTIAL',
+    )
+  }
+  if (!LEGAL_API_KEY.test(value)) {
+    throw new LlmError(
+      `${pkg}: the API key resolved from ${ref} contains characters no HTTP header can carry; set ${ref} to the raw key alone (the web Models page writes it)`,
+      'INVALID_CREDENTIAL',
+    )
+  }
+  return value
+}
 
 export interface CredentialDeps {
   account: AccountStore
@@ -53,7 +72,7 @@ export function createCredentials(ctx: Context, name: string, config: Config): C
       const hit = credentials !== undefined
         ? (await credentials.resolve(credentialRef(ref)))?.value
         : launchEnvironmentOf(ctx).get(credentialRef(ref))?.value
-      if (hit !== undefined && hit.length > 0) return assertUsableApiKey(hit, name, credentialRef(ref))
+      if (hit !== undefined && hit.length > 0) return usableApiKey(hit, name, credentialRef(ref))
     }
     throw new LlmError(
       `${name}: 没有可用的 API Key（${refs.join(' / ')}）；请在设置页的 CodeBuddy Credits 卡片里保存 Key`,

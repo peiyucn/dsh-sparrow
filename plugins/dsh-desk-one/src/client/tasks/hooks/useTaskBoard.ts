@@ -178,13 +178,26 @@ export function useTaskBoard({
     const trimmed = title.trim()
     if (trimmed === '') return
     if (target.groupId === undefined) {
-
-      void addTask({ title: trimmed, status: target.status, order: blocksFor(target.status).length })
+      const laneBlocks = blocksFor(target.status)
+      const topOrder = laneBlocks.reduce(
+        (min, block) => Math.min(min, block.kind === 'group' ? block.group.order : block.task.order),
+        Number.POSITIVE_INFINITY,
+      )
+      void addTask({
+        title: trimmed,
+        status: target.status,
+        order: Number.isFinite(topOrder) ? topOrder - 1 : 0,
+      })
       return
     }
     const sameContainer = tasks.filter(task => task.status === target.status && task.groupId === target.groupId)
-    const order = sameContainer.reduce((max, task) => Math.max(max, task.order), -1) + 1
-    void addTask({ title: trimmed, status: target.status, order, groupId: target.groupId })
+    const topOrder = sameContainer.reduce((min, task) => Math.min(min, task.order), Number.POSITIVE_INFINITY)
+    void addTask({
+      title: trimmed,
+      status: target.status,
+      order: Number.isFinite(topOrder) ? topOrder - 1 : 0,
+      groupId: target.groupId,
+    })
   }, [addTask, blocksFor, draft, tasks])
 
   const archiveTask = useCallback((task: DeskTask): void => {
@@ -217,7 +230,16 @@ export function useTaskBoard({
   const createGroupAction = useCallback((status: TaskStatus, name: string): Promise<DeskTaskGroup | null> => {
     const trimmed = name.trim()
     if (trimmed === '') return Promise.resolve(null)
-    return createGroup({ name: trimmed, status, order: blocksFor(status).length })
+    const laneBlocks = blocksFor(status)
+    const topOrder = laneBlocks.reduce(
+      (min, block) => Math.min(min, block.kind === 'group' ? block.group.order : block.task.order),
+      Number.POSITIVE_INFINITY,
+    )
+    return createGroup({
+      name: trimmed,
+      status,
+      order: Number.isFinite(topOrder) ? topOrder - 1 : 0,
+    })
   }, [blocksFor, createGroup])
 
   const removeGroupAction = useCallback((group: DeskTaskGroup): void => {

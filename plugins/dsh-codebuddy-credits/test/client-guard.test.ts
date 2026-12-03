@@ -83,7 +83,7 @@ describe('client half：缺服务 → 不注册且不抛', () => {
 
   it('服务齐备 应该 注入一次样式、注册 6 个槽位，并在卸载时移除样式', async () => {
     await withDocument((style) => {
-      const registrations: Array<{ name: string }> = []
+      const registrations: Array<{ name: string; order?: number }> = []
       const effects: Array<{ label: string; dispose: () => unknown }> = []
       const ctx = {
         logger: { warn: () => {} },
@@ -109,6 +109,9 @@ describe('client half：缺服务 → 不注册且不抛', () => {
         'conversation.session.header.utilities',
         'settings.models.provider-card',
       ])
+      const header = registrations.find((entry) => entry.name === 'conversation.session.header.utilities')
+      assert.ok(header?.order !== undefined && header.order < -10,
+        '头部额度入口必须排在官方工具组（session-panel 为 -10）左侧，不能插进官方按钮中间')
       const styleEffect = effects.find((entry) => entry.label.includes('styles'))
       assert.ok(styleEffect !== undefined, '样式表必须登记卸载清理 effect')
       assert.equal(style.removed, false)

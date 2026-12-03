@@ -12,7 +12,7 @@ import type { NoteDrag } from './hooks/useNoteDrag.js'
 export function NotesWall(props: {
   readonly t: DeskTranslator
   readonly setWallRef: (node: HTMLDivElement | null) => void
-  readonly canvasRef: RefObject<HTMLDivElement>
+  readonly canvasRef: RefObject<HTMLDivElement | null>
   readonly placed: readonly PlacedNote[]
   readonly loading: boolean
   readonly empty: boolean

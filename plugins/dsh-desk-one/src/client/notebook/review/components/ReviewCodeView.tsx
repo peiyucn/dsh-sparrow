@@ -11,7 +11,7 @@ import { AnnotationCard } from './AnnotationCard.js'
 
 export function ReviewCodeView(props: {
   readonly t: DeskTranslator
-  readonly codeRef: RefObject<HTMLDivElement>
+  readonly codeRef: RefObject<HTMLDivElement | null>
   readonly lines: readonly string[]
   readonly changedLines: ReadonlySet<number>
   readonly annotationsByLine: ReadonlyMap<number, readonly DraftAnnotation[]>

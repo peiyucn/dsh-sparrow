@@ -11,6 +11,7 @@ import { DocReviewAction } from './notebook/DocReviewAction.js'
 import { mountNoteReviewTab } from './notebook/register.js'
 import { createWorkspaceAccess } from './notebook/workspaces.js'
 import { createSessionLinkBridge, type SessionServices } from './sessions/bridge.js'
+import { createJobsLink, type JobsServiceLike } from './sessions/jobs.js'
 import { scheduleApi } from './schedule/api.js'
 import { sessionsArchiveApi } from './sessions/archiveApi.js'
 import { LOCALE_DICTS } from './i18n.js'
@@ -38,6 +39,12 @@ export function apply(ctx: ClientContext): void {
   ctx.inject(['sessions', 'workspaces', 'uiWorkspace'], (sessionCtx) => {
     const detach = sessionLink.attach(sessionCtx as unknown as SessionServices)
     sessionCtx.effect(() => detach, `${PACKAGE_NAME}: session link`)
+  })
+
+  const jobsLink = createJobsLink()
+  ctx.inject(['jobs'], (jobsCtx) => {
+    const detach = jobsLink.attach(jobsCtx.get('jobs') as unknown as JobsServiceLike)
+    jobsCtx.effect(() => detach, `${PACKAGE_NAME}: background jobs`)
   })
 
 
@@ -118,6 +125,7 @@ export function apply(ctx: ClientContext): void {
       archiveGroup: taskApi.archiveGroup,
       deleteGroup: taskApi.deleteGroup,
       sessionLink: sessionLink.api,
+      jobsLink: jobsLink.api,
       sessionsArchive: sessionsArchiveApi,
       schedule: scheduleApi,
     },

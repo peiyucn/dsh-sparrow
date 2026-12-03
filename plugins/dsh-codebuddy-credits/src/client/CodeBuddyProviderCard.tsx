@@ -1,7 +1,8 @@
 
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { formatModelFacts } from './format.js'
+import { Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { modelFactsParts } from './format.js'
 import { BusyDot } from './BusyDot.js'
 import { CLIENT_ACTION_TIMEOUT_MS, fetchLocal } from './fetch-timeout.js'
 import { syncModelFacts, type ModelFactView } from './model-facts.js'
@@ -316,13 +317,18 @@ export function CodeBuddyProviderCard({ t, keyConfigured: ownerKeyConfigured }: 
               ? <BusyDot label={t('picker.trigger.loading')} className={CCB_CLASS.cardHint} />
               : models.length === 0
                 ? <p className={CCB_CLASS.cardHint}>{t('models.empty')}</p>
-                : models.map(model => (
-
-                <div key={model.id} className={CCB_CLASS.cardModelRow}>
-                  <span className={CCB_CLASS.cardModelName} title={model.id}>{model.name}</span>
-                  <span className={CCB_CLASS.cardModelFact}>{formatModelFacts(model)}</span>
-                </div>
-              ))}
+                : models.map(model => {
+                  const facts = modelFactsParts(model)
+                  return (
+                    <div key={model.id} className={CCB_CLASS.cardModelRow}>
+                      <span className={CCB_CLASS.cardModelName} title={model.id}>{model.name}</span>
+                      <span className={CCB_CLASS.cardModelFact}>
+                        {facts.credits === undefined ? null : <Tag tone="info" className={`${CCB_CLASS.factTag} ${CCB_CLASS.factCredits}`}>{facts.credits}</Tag>}
+                        {facts.capacity === undefined ? null : <Tag tone="neutral" className={`${CCB_CLASS.factTag} ${CCB_CLASS.factCapacity}`}>{facts.capacity}</Tag>}
+                      </span>
+                    </div>
+                  )
+                })}
             {refreshNote === undefined ? null : <p className={CCB_CLASS.cardHint}>{refreshNote}</p>}
             {refreshError === undefined ? null : <p className={CCB_CLASS.cardError}>{refreshError}</p>}
           </div>

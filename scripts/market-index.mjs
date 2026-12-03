@@ -104,15 +104,30 @@ const PLUGIN_LABELS = {
 const ZH_DESCRIPTIONS = {
   'dsh-chat-fim': '输入框续写联想：停顿后浮现建议卡，Tab 采纳、Esc 关闭；触发灵敏度三档可调',
   'dsh-codebuddy-credits': 'CodeBuddy 额度 LLM provider：用官方 API Key 直连，在 DSH 里选用 CodeBuddy 的模型额度',
-  'dsh-theme-tone': '明暗主题之下的色调层与对话区布局优化：每轴一款「官方默认」加若干色调，含顶栏与输入框玻璃效果',
-  'dsh-desk-one': '同桌（Desk One）：和 DSH 共用的一张办公桌——便签、任务、只读日程，以及 AI 写、你审的笔记，都在一个面板里',
+  'dsh-theme-tone': '提供四种高级质感的主题色调。',
+  'dsh-desk-one': '和 DSH 共用的一张办公桌：便签墙、任务板、日程聚合、笔记批注、会话管理。',
 }
 
 
 const BRANDING = {
+  'dsh-chat-fim': {
+    title: { en: 'Chat FIM', zh: '输入续写' },
+    icon: 'plugins/dsh-chat-fim/icon.svg',
+    homepage: 'https://dsh.pyai.site',
+  },
+  'dsh-codebuddy-credits': {
+    title: { en: 'CodeBuddy Credits', zh: 'CodeBuddy 额度' },
+    icon: 'plugins/dsh-codebuddy-credits/icon.svg',
+    homepage: 'https://dsh.pyai.site',
+  },
   'dsh-desk-one': {
     title: { en: 'Desk One', zh: '同桌' },
     icon: 'plugins/dsh-desk-one/icon.svg',
+    homepage: 'https://dsh.pyai.site',
+  },
+  'dsh-theme-tone': {
+    title: { en: 'Theme Tone', zh: '质感色调' },
+    icon: 'plugins/dsh-theme-tone/icon.svg',
     homepage: 'https://dsh.pyai.site',
   },
 }

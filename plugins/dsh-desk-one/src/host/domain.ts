@@ -267,6 +267,7 @@ const reviewSessionSchema = z.object({
   sessionId: z.string().min(1),
   workspaceId: z.string().min(1).optional(),
   fileId: z.string().min(1).optional(),
+  annotated: z.boolean().optional(),
   createdAt: z.string().min(1),
   updatedAt: z.string().min(1),
   revision: z.number().int().positive(),

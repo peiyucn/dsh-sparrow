@@ -9,6 +9,7 @@ import type { LaneView } from '../types.js'
 import type { TaskDraft } from '../hooks/useTaskBoard.js'
 import { LaneHeader } from './LaneHeader.js'
 import { TaskCard } from './TaskCard.js'
+import type { JobsLinkApi } from '../../sessions/jobs.js'
 import { TaskDraftCard } from './TaskDraftCard.js'
 import { TaskGroupBlock } from './TaskGroupBlock.js'
 
@@ -54,6 +55,7 @@ interface TaskColumnProps {
   readonly onRemoveGroup: (group: DeskTaskGroup) => void
   readonly onArchiveGroup: (group: DeskTaskGroup) => void
   readonly sessionEnabled: boolean
+  readonly jobsLink: JobsLinkApi
   readonly sessionOptions: readonly SessionChipInfo[]
   readonly sessionsFor: (ids: readonly string[]) => readonly SessionChipInfo[]
   readonly onLinkSessions: (task: DeskTask, sessionIds: readonly string[]) => void
@@ -67,8 +69,7 @@ export function TaskColumn({
   onAdd, onCommitDraft, onCancelDraft, onStartDrag, onGroupStartDrag,
   onPatch, onArchive, onDelete,
   isGroupCollapsed, onToggleGroup, onCreateGroup, onRenameGroup, onRemoveGroup, onArchiveGroup,
-  sessionEnabled, sessionOptions, sessionsFor, onLinkSessions, onOpenSession, onInspectSession,
-}: TaskColumnProps): ReactElement {
+  sessionEnabled, sessionOptions, sessionsFor, onLinkSessions, onOpenSession, onInspectSession, jobsLink }: TaskColumnProps): ReactElement {
   const [addingGroup, setAddingGroup] = useState(false)
   const laneOver = (dropTarget?.status === status && dropTarget.block === true)
     || groupDrop?.status === status
@@ -92,6 +93,7 @@ export function TaskColumn({
       onLinkSessions={(sessionIds) => onLinkSessions(task, sessionIds)}
       onOpenSession={onOpenSession}
       onInspectSession={onInspectSession}
+      jobsLink={jobsLink}
     />
   )
 
@@ -150,6 +152,29 @@ export function TaskColumn({
     >
       {header}
       <div className="dsh-task-list" onDoubleClick={handleDoubleClick}>
+        {addingGroup
+          ? (
+              <div className="dsh-task-group-new">
+                <input
+                  autoFocus
+                  className="dsh-task-group-input"
+                  placeholder={t('task.group.namePlaceholder')}
+                  onBlur={(event) => {
+                    setAddingGroup(false)
+                    onCreateGroup(status, event.currentTarget.value)
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur()
+                    if (event.key === 'Escape') {
+                      event.currentTarget.value = ''
+                      event.currentTarget.blur()
+                    }
+                  }}
+                />
+              </div>
+            )
+          : null}
+        {draftIn(undefined) ? <TaskDraftCard t={t} onCommit={onCommitDraft} onCancel={onCancelDraft} /> : null}
         {lane.blocks.map((block, index) => {
           const isDraggedGroup = block.kind === 'group' && groupDrag?.id === block.group.id
           const markerIndex = groupDrag !== null
@@ -194,33 +219,10 @@ export function TaskColumn({
             </div>
           )
         })}
-        {draftIn(undefined) ? <TaskDraftCard t={t} onCommit={onCommitDraft} onCancel={onCancelDraft} /> : null}
         <div
           className="dsh-task-block-dropend"
           data-active={insertIndex !== null && insertIndex === dropMarkIndex}
         />
-        {addingGroup
-          ? (
-              <div className="dsh-task-group-new">
-                <input
-                  autoFocus
-                  className="dsh-task-group-input"
-                  placeholder={t('task.group.namePlaceholder')}
-                  onBlur={(event) => {
-                    setAddingGroup(false)
-                    onCreateGroup(status, event.currentTarget.value)
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') event.currentTarget.blur()
-                    if (event.key === 'Escape') {
-                      event.currentTarget.value = ''
-                      event.currentTarget.blur()
-                    }
-                  }}
-                />
-              </div>
-            )
-          : null}
         {lane.blocks.length === 0 && draft === null && !addingGroup
           ? (
               <p className={status === 'todo' ? 'dsh-task-empty dsh-task-empty-guide' : 'dsh-task-empty'}>

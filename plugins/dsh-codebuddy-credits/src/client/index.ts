@@ -1,7 +1,7 @@
 
 
 import type { ReactNode } from 'react'
-import type { Context as ClientContext } from '@deepseek-ai/cordis'
+import { Context as ClientContext } from '@deepseek-ai/cordis'
 
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-api-session-controller/client'
@@ -180,7 +180,10 @@ export function apply(ctx: ClientContext): void {
   const directoryFor = (sessionId: string): DirectoryStoreLike | undefined => {
     try {
 
-      const resolver = ctx.root.get('modelDirectories') as unknown as {
+      const root = (ctx as unknown as Record<symbol, unknown>)[ClientContext.root] as {
+        get(name: string): unknown
+      } | undefined
+      const resolver = root?.get('modelDirectories') as unknown as {
         directoryFor(id: string): { store: DirectoryStoreLike } | undefined
       } | undefined
 
@@ -194,7 +197,7 @@ export function apply(ctx: ClientContext): void {
   ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
     name: 'conversation.session.header.utilities',
     id: 'codebuddy-credits',
-    order: -10,
+    order: -20,
     locale: LOCALE_NAMESPACE,
     inject: () => ({ directoryFor }),
   }, CodeBuddyCreditsIndicator as unknown as (props: object) => ReactNode))

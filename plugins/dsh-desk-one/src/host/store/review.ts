@@ -15,6 +15,7 @@ export interface MarkReviewSessionInput {
   readonly sessionId: string
   readonly workspaceId?: string
   readonly fileId?: string
+  readonly annotated?: boolean
 }
 
 
@@ -32,8 +33,14 @@ export class ReviewRepository {
 
 
   listReviewSessions(): ReviewSessionMarker[] {
+    const annotatedSessions = new Set(this.core.allNodes()
+      .filter((node): node is ReviewRecord => node.kind === 'review-record')
+      .map(record => record.sessionId))
     return this.core.allNodes()
       .filter((node): node is ReviewSessionMarker => node.kind === 'review-session')
+      .map(marker => marker.annotated === true || !annotatedSessions.has(marker.sessionId)
+        ? marker
+        : { ...marker, annotated: true })
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
       .slice(0, NOTEBOOK_MAX_REVIEW_SESSIONS)
   }
@@ -51,6 +58,7 @@ export class ReviewRepository {
             ...input.fileId === undefined || current.fileId !== undefined
               ? {}
               : { fileId: input.fileId },
+            ...input.annotated === true || current.annotated === true ? { annotated: true } : {},
             updatedAt: now,
             revision: current.revision + 1,
           }
@@ -63,6 +71,7 @@ export class ReviewRepository {
       sessionId: input.sessionId,
       ...input.workspaceId === undefined ? {} : { workspaceId: input.workspaceId },
       ...input.fileId === undefined ? {} : { fileId: input.fileId },
+      ...input.annotated === true ? { annotated: true } : {},
       createdAt: now,
       updatedAt: now,
       revision: 1,

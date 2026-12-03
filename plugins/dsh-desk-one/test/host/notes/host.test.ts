@@ -480,3 +480,30 @@ describe('host 装配（apply 接线）', () => {
     })
     assert.equal(invalid.status, 400)
   })
+
+  it('审阅会话的 annotated 应该 透传标记位，未被批注的会话不会自报已批注', async () => {
+    const { ctx, collected } = fakeHost()
+    await apply(ctx)
+    const handler = collected.routes[0].handler
+    const host = { host: '127.0.0.1:3080' }
+
+    await callRoute(handler, {
+      method: 'POST',
+      url: ROUTES.notebookReviewSessions,
+      body: JSON.stringify({ sessionId: 'session-idle' }),
+      headers: host,
+    })
+    await callRoute(handler, {
+      method: 'POST',
+      url: ROUTES.notebookReviewSessions,
+      body: JSON.stringify({ sessionId: 'session-done', annotated: true }),
+      headers: host,
+    })
+
+    const listed = await callRoute(handler, { method: 'GET', url: ROUTES.notebookReviewSessions, headers: host })
+    assert.equal(listed.status, 200)
+    const idle = listed.json.sessions.find(item => item.sessionId === 'session-idle')
+    const done = listed.json.sessions.find(item => item.sessionId === 'session-done')
+    assert.equal(idle.annotated, undefined, '只打开过 tab 的会话不得带 annotated')
+    assert.equal(done.annotated, true, '批注过的会话必须回 annotated: true')
+  })
