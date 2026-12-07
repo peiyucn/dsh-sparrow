@@ -611,6 +611,20 @@ describe('CodeBuddyAdapter 上游 HTTP 拒绝：失败码归类与上游说明',
     }
   }
 
+  it('429 空响应体 → RATE_LIMIT，消息写明上游未返回说明且不含凭据', async () => {
+    const { error, requests } = await upstreamFailure(() => new Response('', { status: 429 }))
+    assert.equal(error.code, 'RATE_LIMIT')
+    assert.equal(error.message, 'CodeBuddy 请求失败（HTTP 429）：上游未返回说明')
+    assert.ok(!error.message.includes(API_KEY), '错误消息不得包含凭据')
+    assert.equal(requests, 1, '429 不走 11128 降级阶梯')
+  })
+
+  it('429 非 JSON 响应体 → RATE_LIMIT，消息带上游摘录', async () => {
+    const { error } = await upstreamFailure(() => new Response('<html>too many\nrequests</html>', { status: 429 }))
+    assert.equal(error.code, 'RATE_LIMIT')
+    assert.equal(error.message, 'CodeBuddy 请求失败（HTTP 429）：<html>too many requests</html>')
+  })
+
   it('429 JSON { msg } → RATE_LIMIT，消息保持现有文案', async () => {
     const { error, status } = await upstreamFailure(() => new Response(JSON.stringify({ msg: 'rate limited' }), { status: 429 }))
     assert.equal(error.code, 'RATE_LIMIT')
