@@ -4,6 +4,14 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 All notable changes to `dsh-desk-one` are documented here. The format follows Keep a Changelog and the version numbers mirror the official DSH release line.
 
+## [0.2.2-rc.5.2] - 2026-12-07
+
+- Fixed: after a conversation was moved to the trash or permanently deleted, an error thrown by another plugin while it received the
+  notification made Desk One report an operation that had already succeeded as failed. The operation now succeeds and only a warning is
+  written to the log.
+- Adapted to the tool execution-environment declaration of official dsh 0.2.3-alpha.4: Desk One's tools stay callable, and are no
+  longer refused, after a conversation switches to a remote execution environment.
+
 ## [0.2.2-rc.5.1] - 2026-11-22
 
 - Task capture now treats project and code work as task work: when a request has a concrete outcome — files, code, config, data or documents changed, a deliverable, verification, or follow-up — Desk One asks once whether to create a task and link the conversation. It checks the first real work request and can ask once later if the work turns into a multi-step task; it still never creates or links silently.
