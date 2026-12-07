@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.2.2-rc.5.1] - 2026-12-07
+
+- The header of a file preview in the right sidebar no longer loses its glass effect: while a file is loading, and
+  during the transition to the file browser that official dsh 0.2.3-alpha.4 introduced, the header now keeps the
+  frosted-glass look instead of briefly falling back to the default solid background.
+
 ## [0.2.2-rc.5] - 2026-11-22
 
 - Fixed a macOS desktop issue where enabling a tone could lock the window: it could no longer be dragged, and

@@ -129,6 +129,7 @@ const PANEL_HEADERS = [
   `${P} ${RP} [data-files-page] > *:first-child`,
   `${P} ${RP} [data-textpreview-state='unsupported'] > *:first-child`,
   `${P} ${RP} [data-textpreview-state='directory'] > *:first-child`,
+  `${P} ${RP} [data-textpreview-state='loading'] > *:first-child`,
   `${P} ${RP} [data-textpreview-state='text'] > *:first-child:not([data-textpreview-changed]):not([data-textpreview-meta-failed])`,
   `${P} ${RP} [data-textpreview-state='text'] > [data-textpreview-changed] + *`,
   `${P} ${RP} [data-textpreview-state='text'] > [data-textpreview-meta-failed] + *`,
