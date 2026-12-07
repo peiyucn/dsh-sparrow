@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
 import { buildBackdropCss } from '../lib/backdrop.js'
-import { PLAIN_ATTR } from '../lib/constants.js'
+import { PLAIN_ATTR, RIGHT_PANEL_ATTR } from '../lib/constants.js'
 import {
   BAR_FILL_ALPHA,
   BAR_GOLD_PERCENT,
@@ -192,6 +192,20 @@ describe('glass: 右栏', () => {
     assert.ok(face.includes(`backdrop-filter: ${GLASS_BLUR}`), '与顶栏同款模糊')
     assert.ok(face.includes(`${BAR_GOLD_PERCENT}%`), '与顶栏同款金光')
     assert.ok(face.includes('border-radius: inherit'), '跟官方圆角')
+  })
+
+  it('预览头行锚点与玻璃面覆盖 unsupported / directory 两个静态状态（0.2.3-alpha.4 新增 directory 过渡帧）', () => {
+    const selectors = code.split('\n')
+      .map(line => line.trim().replace(/,$|\s*\{$/u, ''))
+      .filter(line => line.includes('[data-textpreview-state='))
+    const prefix = `body:not([${PLAIN_ATTR}]) [${RIGHT_PANEL_ATTR}][data-sidebar-right-open] [data-dockkit-pane]`
+    for (const pseudo of ['', '::before']) {
+      const part = pseudo === '' ? '锚点规则' : '玻璃面规则'
+      for (const state of ['unsupported', 'directory']) {
+        assert.ok(selectors.includes(`${prefix} [data-textpreview-state='${state}'] > *:first-child${pseudo}`),
+          `${state} 状态的头行必须进入${part}`)
+      }
+    }
   })
 
   it('设置弹窗按自身盒子缩放打光', () => {
