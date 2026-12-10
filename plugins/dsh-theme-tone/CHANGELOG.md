@@ -4,6 +4,8 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 ## [0.2.2-rc.5.1] - 2026-12-07
 
+- The seam patches around the composer no longer span the whole chat column: their width is capped at the input
+  card and centred, so no hard edge is left over a floating panel's shadow on either side.
 - The header of a file preview in the right sidebar no longer loses its glass effect: while a file is loading, and
   during the transition to the file browser that official dsh 0.2.3-alpha.4 introduced, the header now keeps the
   frosted-glass look instead of briefly falling back to the default solid background.
