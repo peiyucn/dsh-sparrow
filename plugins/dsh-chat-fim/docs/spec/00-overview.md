@@ -154,9 +154,11 @@ host half 不 import 浏览器 API，client half 不 import Node 模块（`parse
 * **环的层级依赖官方遮罩**：`z-index: 900` 必须低于官方遮罩（1000）才能随背景一起虚化；官方改遮罩层级时环会浮在弹窗之上。
 * **环圆角跟随官方 token**：卡片圆角取 `--dsw-radius-panel`（fallback 28px）+ 环厚；官方改这个 token 时环自动跟随，
   不再写死值。环仍是卡片外的独立测量层（300ms 轮询），输入框高度变化时最多滞后一拍。
-* **依赖三个官方 DOM 标记**：`[data-phase]`（会话根）、`[data-composer-card]`（卡片矩形与焦点判定）、
-  `[data-trigger-menu]`（官方 @/斜杠菜单）。失效降级：`data-phase` 缺失 ⇒ 退回全局首张卡片（可能画到别的会话）；
-  `data-composer-card` 缺失 ⇒ 无矩形、不画环；`data-trigger-menu` 改名 ⇒ 本菜单不再让位，Tab 与官方下钻冲突。
+* **依赖四个官方 DOM 标记**：`[data-conversation-content]`（本次对话的根，环只在这里找卡片；主会话与嵌入式
+  occurrence 都有）、`[data-phase]`（旧组合的会话根，作为兜底）、`[data-composer-card]`（卡片矩形与焦点判定）、
+  `[data-trigger-menu]`（官方 @/斜杠菜单）。失效降级：对话根与 `data-phase` 都缺失 ⇒ 退回全局首张卡片
+  （可能画到别的会话）；`data-composer-card` 缺失 ⇒ 无矩形、不画环；`data-trigger-menu` 改名 ⇒ 本菜单不再让位，
+  Tab 与官方下钻冲突。
 * **环是 300ms 轮询测量**：不订阅官方布局事件，靠周期测量 + resize/scroll（capture）自愈；矩形不变时不写状态。
 * **未知支持 fail-open ≤15.5s**：host 判不了时（冷启动会话未激活等）按有界补查，耗尽后显示；
   非 DeepSeek 模型在这段窗口里可能短暂看到开关。

@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.2.2-rc.5.1] - 2026-12-10
+
+- Fixed the suggestion ring occasionally drawing around another conversation's composer when several conversations
+  share the screen: the ring is now measured on its own conversation's composer, including embedded occurrences
+  such as side chats, review chats and subagent chats.
+
 ## [0.2.2-rc.5] - 2026-11-22
 
 - Adapted to official dsh 0.2.2-rc.5 (web and desktop); no user-perceivable changes.

@@ -8,7 +8,9 @@ export type RingRect = RectLike
 
 
 export function composerCardRect(anchor: HTMLElement | null): RingRect | undefined {
-  const root = anchor?.closest('[data-phase]') ?? document
+  const root = anchor?.closest('[data-conversation-content]')
+    ?? anchor?.closest('[data-phase]')
+    ?? document
   const card = root.querySelector<HTMLElement>('[data-composer-card]')
   if (card === null) return undefined
   const rect = card.getBoundingClientRect()
