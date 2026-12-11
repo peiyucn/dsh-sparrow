@@ -215,6 +215,21 @@ body:not([${PLAIN_ATTR}]):not([data-ds-dark-theme]) [data-composer-card]::before
    停靠卡的缝隙与卡底圆角另用卡片 ::after 从卡面底下补。
    补缝带宽度以输入框卡片为上限：正文列不宽于卡片，写满座位会在卡片外多出一条切掉浮层阴影的硬边。
    座位 will-change 被覆盖成 auto，补缝带用 background-attachment: fixed 让相位 = 视口。 */
+/* 座位顶端往上 36px 的渐隐带：正文/台账行滚到输入框区域时先淡出，再压到座位地面上；
+   官方座位也是 36px 蒙层，两页共用。 */
+${P} [data-phase='active'] [data-composer-seat]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -${SEAT_FADE_PX}px;
+  height: ${SEAT_FADE_PX}px;
+  z-index: -1;
+  pointer-events: none;
+${groundRepaint()}
+  mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 1) 100%);
+}
+
 ${P} [data-phase='active'] [data-composer-seat]::after {
   content: '';
   position: absolute;
@@ -228,6 +243,12 @@ ${P} [data-phase='active'] [data-composer-seat]::after {
   pointer-events: none;
 ${groundRepaint()}
   mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 1) ${SEAT_FADE_PX}px);
+}
+/* 轨迹等 composer overlay 视图下，座位两侧也会滚过台账行：座位地面铺满整条座位，
+   和官方座位铺满外壳底色的做法一致；对话页仍按卡片宽度，避免切掉浮层阴影。 */
+${P} [data-phase='active'] [data-conversation-scroll]:has([data-conversation-composer-overlay]) [data-composer-seat]::after {
+  width: auto;
+  margin-inline: 0;
 }
 ${P} [data-phase='active'] [data-composer-seat] ${DOCK_CARDS} {
   position: relative;

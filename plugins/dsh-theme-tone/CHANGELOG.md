@@ -11,8 +11,9 @@ English | [简体中文](CHANGELOG.zh-CN.md)
   frosted-glass look instead of briefly falling back to the default solid background.
 - The trajectory page now uses the same base colour and lighting as the conversation page: the page is no longer a
   lighter ledger panel, and the composer area no longer floats on it.
-- The composer area now paints the ground across the whole seat with a 36px fade at the top, so content scrolling up
-  fades out instead of showing through the gaps between the dock cards and the input card.
+- The composer area now paints the ground across the whole seat, with a 36px fade above it: content and trajectory rows
+  fade out before reaching the composer, nothing shows through beside the dock cards, and on the trajectory page the
+  seat ground spans the full seat width.
 - Adapted to official dsh 0.2.3-alpha.4 (web and desktop).
 
 ## [0.2.2-rc.5] - 2026-11-22
