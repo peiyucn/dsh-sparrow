@@ -30,9 +30,6 @@ export const COMPOSER_CORE_ALPHA_LIGHT = 0.05
 
 const P = `body:not([${PLAIN_ATTR}])`
 
-export const SEAT_BAND_PX = 48
-export const OVERLAY_FADE_PX = 48
-
 
 export const PANEL_BAND_PX = 38
 
@@ -110,6 +107,9 @@ function composerMaterial(): string {
 
 const OBJECT_FIT_LIGHT = viewportLight('0 0', '100% 100%')
 
+
+export const SEAT_BAND_PX = 48
+export const OVERLAY_FADE_PX = 48
 
 
 const STACK_GAP = 'var(--dsh-composer-stack-gap, 6px)'
@@ -210,11 +210,11 @@ body:not([${PLAIN_ATTR}]):not([data-ds-dark-theme]) [data-composer-card]::before
 
 
 
-/* ===== 输入框：卡片玻璃 + 座位内地面重画补缝 =====
+/* ===== 输入框：卡片玻璃 + 座位内地面重画补缝（上一版 0.2.1 的最终形态） =====
    座位透明（页面底光真实透出，正文从卡片玻璃下滚过），空白区用与地面层逐像素同源的
-   「底色 + 打光 + 抖动」补缝：座位底部 48px 带（卡片下沿圆角 / 统计行）+ 停靠卡整卡补缝。
-   补缝带宽度以输入框卡片为上限：正文列不宽于卡片，写满座位会在卡片外多出一条切掉浮层阴影的硬边。
-   座位 will-change 被覆盖成 auto，补缝带用 background-attachment: fixed 让相位 = 视口。 */
+   「底色 + 打光 + 抖动」补缝：① 座位底部 48px 带（卡片下沿圆角 / 统计行）；② 停靠卡缝隙与
+   卡底圆角。座位 will-change 被覆盖成 auto，补缝带用 background-attachment: fixed 让相位 = 视口，
+   与地面层逐像素同源。 */
 ${P} [data-phase='active'] [data-composer-seat]::after {
   content: '';
   position: absolute;
@@ -228,8 +228,6 @@ ${P} [data-phase='active'] [data-composer-seat]::after {
   pointer-events: none;
 ${groundRepaint()}
 }
-/* 轨迹等 composer overlay 视图下，座位两侧也会滚过台账行：座位地面铺满整条座位，
-   和官方座位铺满外壳底色的做法一致；对话页仍按卡片宽度，避免切掉浮层阴影。 */
 ${P} [data-phase='active'] [data-conversation-scroll]:has([data-conversation-composer-overlay]) [data-composer-seat]::before {
   content: '';
   position: absolute;
@@ -268,9 +266,6 @@ ${P} [data-phase='active'] [data-composer-seat] ${DOCK_CARDS}::after {
 ${groundRepaint()}
 }
 
-/* 轨迹等 composer overlay 视图自己刷了一层不透明的「台账」底（视图根和表格容器各刷一次），
-   地面在它后面透不出来。这里把这两层底让开（粘性工具条/表头各自的小底不动），
-   整页露出和对话页同一套地面与打光；座位再整块铺地面，顶部按官方座位的 36px 渐隐软化边界。 */
 ${P} [data-conversation-composer-overlay] {
   background: transparent;
 }
