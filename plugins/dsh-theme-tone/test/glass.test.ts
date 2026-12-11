@@ -121,14 +121,16 @@ describe('glass: 输入框', () => {
 })
 
 describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画带 fixed 相位）', () => {
-  it('座位底部补缝带：48px、地面层原地重画、与视口同相位', () => {
+  it('座位底部补缝带：48px、卡片宽度、不盖住卡片本体（保留输入框玻璃的模糊）', () => {
     const band = block(`\\[data-composer-seat\\]::after \\{([^}]*)\\}`)
-    assert.ok(band.includes(`height: ${SEAT_BAND_PX}px`), '带高 48px')
+    assert.ok(band.includes(`height: ${SEAT_BAND_PX}px`), '只补卡片下沿与统计行')
+    assert.ok(band.includes('bottom: 0') && !band.includes('top: 0'), '不铺满整个座位')
     assert.ok(
       band.includes('width: min(calc(100% - 2 * var(--dsh-composer-side-clearance)), var(--dsh-composer-card-max-width))'),
       '宽度只跟输入框卡片走，不铺满整个座位',
     )
     assert.ok(band.includes('margin-inline: auto'), '按卡片宽度居中')
+    assert.ok(!band.includes('mask-image'), '补缝带本身不做渐隐，圆角缝隙里不能透出正文')
     assert.ok(band.includes('background-color: var(--dsw-alias-bg-base)'), '先铺底色')
     assert.ok(band.includes('background-image: radial-gradient('), '重画地面打光，不是黑色实色条')
     assert.ok(band.includes('repeating-conic-gradient'), '带 1 LSB 抖动层，打散色带')
@@ -136,19 +138,35 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
     assert.ok(band.includes('z-index: -1'), '补缝层在座位内、卡片材质之下')
   })
 
+  it('composer overlay 视图的座位地面铺满整条座位（对话页仍按卡片宽度）', () => {
+    const start = code.indexOf(':has([data-conversation-composer-overlay]) [data-composer-seat]::after {')
+    assert.ok(start >= 0, '存在 overlay 视图下的座位铺满规则')
+    const rule = code.slice(start, code.indexOf('}', start))
+    assert.ok(rule.includes('width: auto') && rule.includes('margin-inline: 0'), '横向铺满座位')
+  })
+
   it('停靠卡缝隙 / 圆角缺口：统一用卡片 ::after 从卡面底下补，宽度不外扩', () => {
     assert.ok(code.includes("[data-testid='todo-panel'], [data-queue-dock], [data-goal-bar], .timeline-dock"), '停靠卡与时间线 dock 父层锚点')
     assert.match(code, /:is\(\[data-testid='todo-panel'\], \[data-queue-dock\], \[data-goal-bar\], \.timeline-dock\)::after \{/u,
       '补缝层统一挂在卡片 ::after 上')
     const patch = block(`\\[data-testid='todo-panel'\\], [^}]*?::after \\{([^}]*)\\}`)
-    assert.ok(patch.includes('top: calc(100% - 20px)'), '向上藏进卡面圆角')
-    assert.ok(patch.includes('height: calc(var(--dsh-composer-stack-gap, 6px) + 20px + 24px)'),
-      '向下盖满 stack 缝 + 24px')
+    assert.ok(patch.includes('top: calc(-1 * 20px)'), '向上兜住卡顶圆角缝隙')
+    assert.ok(patch.includes('height: calc(100% + 20px + var(--dsh-composer-stack-gap, 6px) + 24px)'),
+      '盖住整张停靠卡 + stack 缝 + 24px')
     assert.ok(patch.includes('width: min(100%, var(--dsh-composer-card-max-width))'),
       '停靠卡比输入框宽时，补缝带以输入框宽度为上限')
     assert.ok(patch.includes('margin-inline: auto'), '按输入框宽度居中')
     assert.ok(patch.includes('background-attachment: fixed'), '同样与地面层同源')
     assert.ok(code.includes('overflow: visible'), '放开停靠卡根裁剪，补缝层才画得出来')
+  })
+
+  it('轨迹等 composer overlay 视图：视图根与表格容器的台账底让开', () => {
+    const root = block(`\\[data-conversation-composer-overlay\\] \\{([^}]*)\\}`)
+    assert.ok(root.includes('background: transparent'), '视图根不再刷 layer-1')
+    assert.ok(code.includes(':has(> [data-trajectory-scroll])'), '表格容器（滚动表的父层）同样让开')
+    assert.ok(code.includes('[data-conversation-composer-overlay] table {'), '表格本体（自己刷了 layer-1）同样让开')
+    const bar = block(`\\[data-conversation-composer-overlay\\] \\[role='toolbar'\\] \\{([^}]*)\\}`)
+    assert.ok(bar.includes('background-attachment: fixed'), '粘性工具条改铺地面（不透明，仍能挡住滚过的行）')
   })
 
   it('相位前提：0.2.2 座位的 will-change 被覆盖成 auto（回到 0.2.1 合成条件）', () => {
@@ -158,30 +176,11 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
     assert.ok(backdrop.includes('background: transparent'), '座位透明：正文仍从玻璃下滚过、底光透出')
   })
 
-  it('只有与地面层同源的两条补缝带允许 fixed 背景', () => {
+  it('只有与地面层同源的面允许 fixed 背景', () => {
     assert.equal((code.match(/background-attachment: fixed;/gu) ?? []).length, 3,
-      '座位底带 + 停靠卡补缝带 + 轨迹页粘性工具条各一处')
+      '座位底部补缝带 + 停靠卡补缝带 + 轨迹页粘性工具条各一处')
     assert.equal((code.match(/background-attachment: fixed, fixed/gu) ?? []).length, 2,
       '顶栏材质（两处 = 顶栏 + 右栏头行）的金光也按视口坐标画')
-  })
-})
-
-describe('glass: 轨迹页跟随 tone 地面', () => {
-  it('视图根 / 表格容器 / 表格本体三层台账底让开，粘性工具条铺地面', () => {
-    assert.ok(code.includes('[data-conversation-composer-overlay] {'), '视图根')
-    const root = block(`\\[data-conversation-composer-overlay\\] \\{([^}]*)\\}`)
-    assert.ok(root.includes('background: transparent'), '视图根不再刷 layer-1')
-    assert.ok(code.includes(':has(> [data-trajectory-scroll])'), '表格容器（滚动表的父层）同样让开')
-    assert.ok(code.includes('[data-conversation-composer-overlay] table {'), '表格本体同样让开')
-    const bar = block(`\\[data-conversation-composer-overlay\\] \\[role='toolbar'\\] \\{([^}]*)\\}`)
-    assert.ok(bar.includes('background-attachment: fixed'), '工具条铺地面（不透明，仍能挡住滚过的行）')
-  })
-
-  it('overlay 视图下座位补缝带铺满整条座位', () => {
-    const start = code.indexOf(':has([data-conversation-composer-overlay]) [data-composer-seat]::after {')
-    assert.ok(start >= 0, '存在 overlay 视图下的座位铺满规则')
-    const rule = code.slice(start, code.indexOf('}', start))
-    assert.ok(rule.includes('width: auto') && rule.includes('margin-inline: 0'), '横向铺满座位')
   })
 })
 
