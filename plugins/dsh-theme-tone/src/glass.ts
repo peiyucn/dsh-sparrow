@@ -257,6 +257,9 @@ ${P} [data-conversation-composer-overlay] {
 ${P} [data-conversation-composer-overlay] :has(> [data-trajectory-scroll]) {
   background: transparent;
 }
+${P} [data-conversation-composer-overlay] [role='toolbar'] {
+${groundRepaint()}
+}
 ${P} [data-phase='active'] [data-conversation-scroll]:has([data-conversation-composer-overlay]) [data-composer-seat]::after {
   top: 0;
   height: auto;
