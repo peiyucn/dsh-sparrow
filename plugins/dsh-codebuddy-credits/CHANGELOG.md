@@ -3,12 +3,13 @@
 All notable user-facing changes are documented here.
 See [简体中文](./CHANGELOG.zh-CN.md).
 
-## [0.2.2-rc.5.1] - 2026-12-07
+## [0.2.3-alpha.4] - 2026-12-07
 
 - A request the upstream rate-limited (HTTP 429) or failed on its side (5xx) is now retried automatically under the official default
   policy instead of failing outright.
 - When the upstream rejects a request, the error now carries what the upstream said; when the upstream said nothing, the error says
   so explicitly instead of only reporting a failed request.
+- Adapted to official dsh 0.2.3-alpha.4 (web and desktop).
 
 ## [0.2.2-rc.5] - 2026-11-22
 
