@@ -143,6 +143,8 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
     assert.ok(start >= 0, '存在 overlay 视图下的座位铺满规则')
     const rule = code.slice(start, code.indexOf('}', start))
     assert.ok(rule.includes('width: auto') && rule.includes('margin-inline: 0'), '横向铺满座位')
+    assert.ok(rule.includes('top: 0') && rule.includes('bottom: 0') && rule.includes('height: auto'),
+      '纵向铺满整个座位，台账行不从停靠卡缝隙露出')
   })
 
   it('停靠卡缝隙 / 圆角缺口：统一用卡片 ::after 从卡面底下补，宽度不外扩', () => {
@@ -150,9 +152,9 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
     assert.match(code, /:is\(\[data-testid='todo-panel'\], \[data-queue-dock\], \[data-goal-bar\], \.timeline-dock\)::after \{/u,
       '补缝层统一挂在卡片 ::after 上')
     const patch = block(`\\[data-testid='todo-panel'\\], [^}]*?::after \\{([^}]*)\\}`)
-    assert.ok(patch.includes('top: calc(-1 * 20px)'), '向上兜住卡顶圆角缝隙')
-    assert.ok(patch.includes('height: calc(100% + 20px + var(--dsh-composer-stack-gap, 6px) + 24px)'),
-      '盖住整张停靠卡 + stack 缝 + 24px')
+    assert.ok(patch.includes('top: calc(100% - 20px)'), '向上藏进卡面圆角')
+    assert.ok(patch.includes('height: calc(var(--dsh-composer-stack-gap, 6px) + 20px + 24px)'),
+      '向下盖满 stack 缝 + 24px')
     assert.ok(patch.includes('width: min(100%, var(--dsh-composer-card-max-width))'),
       '停靠卡比输入框宽时，补缝带以输入框宽度为上限')
     assert.ok(patch.includes('margin-inline: auto'), '按输入框宽度居中')
