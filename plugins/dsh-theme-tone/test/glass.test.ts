@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
 import { buildBackdropCss } from '../lib/backdrop.js'
-import { PLAIN_ATTR } from '../lib/constants.js'
+import { PLAIN_ATTR, RIGHT_PANEL_ATTR } from '../lib/constants.js'
 import {
   BAR_FILL_ALPHA,
   BAR_GOLD_PERCENT,
@@ -124,6 +124,11 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
   it('座位底部补缝带：48px、地面层原地重画、与视口同相位', () => {
     const band = block(`\\[data-composer-seat\\]::after \\{([^}]*)\\}`)
     assert.ok(band.includes(`height: ${SEAT_BAND_PX}px`), '带高 48px')
+    assert.ok(
+      band.includes('width: min(calc(100% - 2 * var(--dsh-composer-side-clearance)), var(--dsh-composer-card-max-width))'),
+      '宽度只跟输入框卡片走，不铺满整个座位',
+    )
+    assert.ok(band.includes('margin-inline: auto'), '按卡片宽度居中')
     assert.ok(band.includes('background-color: var(--dsw-alias-bg-base)'), '先铺底色')
     assert.ok(band.includes('background-image: radial-gradient('), '重画地面打光，不是黑色实色条')
     assert.ok(band.includes('repeating-conic-gradient'), '带 1 LSB 抖动层，打散色带')
@@ -139,6 +144,9 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
     assert.ok(patch.includes('top: calc(100% - 20px)'), '向上藏进卡面圆角')
     assert.ok(patch.includes('height: calc(var(--dsh-composer-stack-gap, 6px) + 20px + 24px)'),
       '向下盖满 stack 缝 + 24px')
+    assert.ok(patch.includes('width: min(100%, var(--dsh-composer-card-max-width))'),
+      '停靠卡比输入框宽时，补缝带以输入框宽度为上限')
+    assert.ok(patch.includes('margin-inline: auto'), '按输入框宽度居中')
     assert.ok(patch.includes('background-attachment: fixed'), '同样与地面层同源')
     assert.ok(code.includes('overflow: visible'), '放开停靠卡根裁剪，补缝层才画得出来')
   })
@@ -192,6 +200,20 @@ describe('glass: 右栏', () => {
     assert.ok(face.includes(`backdrop-filter: ${GLASS_BLUR}`), '与顶栏同款模糊')
     assert.ok(face.includes(`${BAR_GOLD_PERCENT}%`), '与顶栏同款金光')
     assert.ok(face.includes('border-radius: inherit'), '跟官方圆角')
+  })
+
+  it('预览头行锚点与玻璃面覆盖 unsupported / directory / loading 三个无滚动正文的帧', () => {
+    const selectors = code.split('\n')
+      .map(line => line.trim().replace(/,$|\s*\{$/u, ''))
+      .filter(line => line.includes('[data-textpreview-state='))
+    const prefix = `body:not([${PLAIN_ATTR}]) [${RIGHT_PANEL_ATTR}][data-sidebar-right-open] [data-dockkit-pane]`
+    for (const pseudo of ['', '::before']) {
+      const part = pseudo === '' ? '锚点规则' : '玻璃面规则'
+      for (const state of ['unsupported', 'directory', 'loading']) {
+        assert.ok(selectors.includes(`${prefix} [data-textpreview-state='${state}'] > *:first-child${pseudo}`),
+          `${state} 状态的头行必须进入${part}`)
+      }
+    }
   })
 
   it('设置弹窗按自身盒子缩放打光', () => {
