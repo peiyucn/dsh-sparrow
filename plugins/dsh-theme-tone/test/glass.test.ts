@@ -136,6 +136,15 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
     assert.ok(band.includes('z-index: -1'), '补缝层在座位内、卡片材质之下')
   })
 
+  it('座位顶端 36px 渐隐：正文滚到输入框区域时淡入地面，而不是硬切', () => {
+    const fade = block(`\\[data-composer-seat\\]::before \\{([^}]*)\\}`)
+    assert.ok(fade.includes('top: -36px'), '从座位顶端往上 36px 开始')
+    assert.ok(fade.includes('height: 36px'))
+    assert.ok(fade.includes('mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 1) 100%)'),
+      '上透明下实，渐隐过渡')
+    assert.ok(fade.includes('background-attachment: fixed'), '与地面层同相位')
+  })
+
   it('停靠卡缝隙 / 圆角缺口：统一用卡片 ::after 从卡面底下补，宽度不外扩', () => {
     assert.ok(code.includes("[data-testid='todo-panel'], [data-queue-dock], [data-goal-bar], .timeline-dock"), '停靠卡与时间线 dock 父层锚点')
     assert.match(code, /:is\(\[data-testid='todo-panel'\], \[data-queue-dock\], \[data-goal-bar\], \.timeline-dock\)::after \{/u,
@@ -180,8 +189,8 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
   })
 
   it('只有与地面层同源的面允许 fixed 背景', () => {
-    assert.equal((code.match(/background-attachment: fixed;/gu) ?? []).length, 3,
-      '座位底带 + 停靠卡补缝带 + 轨迹页粘性工具条各一处')
+    assert.equal((code.match(/background-attachment: fixed;/gu) ?? []).length, 4,
+      '座位顶端渐隐 + 座位底带 + 停靠卡补缝带 + 轨迹页粘性工具条各一处')
     assert.equal((code.match(/background-attachment: fixed, fixed/gu) ?? []).length, 2,
       '顶栏材质（两处 = 顶栏 + 右栏头行）的金光也按视口坐标画')
   })

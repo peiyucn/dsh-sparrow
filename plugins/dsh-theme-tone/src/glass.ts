@@ -217,6 +217,21 @@ body:not([${PLAIN_ATTR}]):not([data-ds-dark-theme]) [data-composer-card]::before
    与地面层逐像素同源。
    两条补缝带的宽度都以输入框卡片为上限：正文列不宽于卡片，卡片两侧没有要盖的内容，
    写满座位 / 铺到比卡片更宽的停靠卡都会在卡片外多出一条会切掉浮层阴影的硬边。 */
+/* 座位顶端往上 36px 的渐隐带：正文滚到输入框区域时淡入地面，而不是被硬切一刀；
+   和官方座位的 36px 蒙层同高，对话页与轨迹页共用。 */
+${P} [data-phase='active'] [data-composer-seat]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -${OVERLAY_SEAT_FADE_PX}px;
+  height: ${OVERLAY_SEAT_FADE_PX}px;
+  z-index: -1;
+  pointer-events: none;
+${groundRepaint()}
+  mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 1) 100%);
+}
+
 ${P} [data-phase='active'] [data-composer-seat]::after {
   content: '';
   position: absolute;
