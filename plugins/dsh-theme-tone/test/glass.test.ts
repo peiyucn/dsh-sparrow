@@ -155,6 +155,7 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
     const root = block(`\\[data-conversation-composer-overlay\\] \\{([^}]*)\\}`)
     assert.ok(root.includes('background: transparent'), '视图根不再刷 layer-1')
     assert.ok(code.includes(':has(> [data-trajectory-scroll])'), '表格容器（滚动表的父层）同样让开')
+    assert.ok(code.includes('[data-conversation-composer-overlay] table {'), '表格本体（自己刷了 layer-1）同样让开')
     const bar = block(`\\[data-conversation-composer-overlay\\] \\[role='toolbar'\\] \\{([^}]*)\\}`)
     assert.ok(bar.includes('background-attachment: fixed'), '粘性工具条改铺地面（不透明，仍能挡住滚过的行）')
   })
