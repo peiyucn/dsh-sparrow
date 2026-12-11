@@ -30,7 +30,7 @@ export const COMPOSER_CORE_ALPHA_LIGHT = 0.05
 
 const P = `body:not([${PLAIN_ATTR}])`
 
-export const SEAT_FADE_PX = 36
+export const SEAT_FADE_PX = 80
 
 
 export const PANEL_BAND_PX = 38

@@ -141,8 +141,8 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
 
   it('座位顶端往上 36px 渐隐：正文/台账行先淡出，再压到座位地面上', () => {
     const fade = block(`\\[data-composer-seat\\]::before \\{([^}]*)\\}`)
-    assert.ok(fade.includes('top: -36px'), '从座位顶端往上 36px 开始')
-    assert.ok(fade.includes('height: 36px'))
+    assert.ok(fade.includes(`top: -${SEAT_FADE_PX}px`), '从座位顶端往上 80px 开始')
+    assert.ok(fade.includes(`height: ${SEAT_FADE_PX}px`))
     assert.ok(fade.includes('mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 1) 100%)'),
       '上透明下实，渐隐过渡')
     assert.ok(fade.includes('background-attachment: fixed'), '与地面层同相位')
