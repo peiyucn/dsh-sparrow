@@ -130,8 +130,7 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
       '宽度只跟输入框卡片走，不铺满整个座位',
     )
     assert.ok(band.includes('margin-inline: auto'), '按卡片宽度居中')
-    assert.ok(band.includes(`mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 1) ${SEAT_FADE_PX}px)`),
-      '顶端 36px 渐隐，和官方座位蒙层同高')
+    assert.ok(!band.includes('mask-image'), '座位地面整块不透明：圆角缝隙里不能透出正文')
     assert.ok(band.includes('background-color: var(--dsw-alias-bg-base)'), '先铺底色')
     assert.ok(band.includes('background-image: radial-gradient('), '重画地面打光，不是黑色实色条')
     assert.ok(band.includes('repeating-conic-gradient'), '带 1 LSB 抖动层，打散色带')
