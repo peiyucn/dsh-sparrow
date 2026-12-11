@@ -2,9 +2,11 @@
 
 > 只登记**当前仍欠官方的债**。公开服务 / 槽位 / 事件 / data 属性的正常使用不记；历史查 git log。
 > 新增条目须 owner 认可，官方补齐公开能力后删条目。
-> 跟版复核：dsh `0.2.3-alpha.3`（2026-11-29，tag `841f76d3`）。明细见 `docs/upstream/0.2.3-alpha.3.md`（评估文档先于本分支入库时再补链接）。
+> 跟版复核：dsh `0.2.3-alpha.4`（2026-12-06，tag `da0d984253`）。明细见 [`0.2.3-alpha.3.md`](upstream/0.2.3-alpha.3.md) 与 [`0.2.3-alpha.4.md`](upstream/0.2.3-alpha.4.md)。
 
 ## A. 私有 seam（官方无公开能力）
+
+2026-12-06 alpha.4 复核：`session_projcache` 域版本仍为 7、表 `sessions` 与 `cachedSnapshot` / `coldSnapshot` 签名未变；`WorkspaceRegistry` 的 `enqueueOperation` / `requireState` / `setState` 与归档方法均未变。
 
 1. **`dsh-desk-one` — WorkspaceRegistry 私有写通道**
    `src/host/sessions/archive-set.ts` 的 `mutateArchivedSet`（`enqueueOperation` + `requireState` +

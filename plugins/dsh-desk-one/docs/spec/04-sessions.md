@@ -69,7 +69,7 @@ DeskOne 的定位是"人与 agent 共享的工作台"，会话是工作台里的
 | 存储 | 不新增表、不写 `desk_one` 域；归档集在官方 workspace 域，回收站在磁盘 `trashRoot`，投影行在官方 `session_projcache` |
 | 私有 seam | 现仅剩 1 条私有面：WorkspaceRegistry 静默维护写通道（回收站 / 删除 / 还原 / 父子对齐；官方无「只改归档集」的公开原语）。`sessionPersistence.locate` 已改用公开 `snapshot.location`（2026-11-14）；投影缓存域已接入官方 `projectionCacheDomainSpec`，剩余 `session_projcache` 直读 / 删行 / 清扫属官方无 API 的遗留 |
 | 配置 | `apply(ctx, config)` 增加 `trashRoot`（默认 `$DSH_HOME/.sessions-trash`）；改过归档插件 `trashRoot` 的用户需把同一路径填到 desk-one |
-| 依赖 | `package.json` 的 sessions / agents / workspace / session-persistence / session-query / projection-cache 等官方包 peer + dev 统一精确 `0.2.2-rc.3`，并进 `inject`（与归档插件同口径） |
+| 依赖 | `package.json` 的 sessions / agents / workspace / session-persistence / session-query / projection-cache 等官方包 peer + dev 统一精确 `0.2.3-alpha.4`，并进 `inject`（与归档插件同口径）。alpha.4 起 `session-query` 冷观测另需组合挂载 `session-data-persisted` 提供 `ctx.sessionData`；标准 base / web 组合已带，缺失时标题与子会话标签降级、不崩 |
 | 备份定义 | 本插件没有独立「导出 / 打包」能力；spec 中的「备份」= 回收站（可逆移出 + sidecar 记账）。真正的导出/备份是新增功能，须另立项 |
 | 启动时机 | 扫描延迟 + 首次列表兜底；timer 在 `ctx.effect` 清理 |
 | 并发期 | 与归档插件并存时两边都扫描、共用默认回收站；Phase 2 无 UI，写路由仅供验证，界面操作留在 Phase 3 |

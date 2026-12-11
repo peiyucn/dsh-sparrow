@@ -22,6 +22,7 @@ function rangeOf(args: { readonly from?: string; readonly to?: string }): { from
 export function registerScheduleTools(ctx: Context, schedule: ScheduleHost): void {
   ctx.tools.register(defineTool({
     name: 'desk_schedule_list',
+    environment: 'independent',
     description: 'List mirrored schedule events in a UTC time range (default: now to +7 days). Read-only: events come from the connected external calendars.',
     parameters: {
       from: { type: 'string', description: 'Range start, ISO 8601 UTC (default now).' },
@@ -50,6 +51,7 @@ export function registerScheduleTools(ctx: Context, schedule: ScheduleHost): voi
 
   ctx.tools.register(defineTool({
     name: 'desk_schedule_sync',
+    environment: 'independent',
     description: 'Manually refresh every connected calendar source and return a per-source report.',
     parameters: {},
     output: textOutput,
@@ -61,6 +63,7 @@ export function registerScheduleTools(ctx: Context, schedule: ScheduleHost): voi
 
   ctx.tools.register(defineTool({
     name: 'desk_schedule_connections',
+    environment: 'independent',
     description: 'Show schedule connection status and calendars (never credential values).',
     parameters: {},
     output: textOutput,
