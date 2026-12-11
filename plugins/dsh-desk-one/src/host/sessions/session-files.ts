@@ -121,6 +121,15 @@ interface SessionDeleteAction {
 }
 
 
+function emitSessionRemoved(ctx: Context, sessionId: SessionId): void {
+  try {
+    ctx.emit('api-session/removed', sessionId)
+  } catch (error) {
+    ctx.logger.warn(`${PACKAGE_NAME}: api-session/removed 通知失败（${String(sessionId)}）：${error instanceof Error ? error.message : String(error)}`)
+  }
+}
+
+
 export async function moveSessionToTrash(
   ctx: Context,
   surface: RegistryMutationSurface,
@@ -239,9 +248,9 @@ export async function moveSessionToTrash(
 
 
 
-  ctx.emit('api-session/removed', sessionId)
+  emitSessionRemoved(ctx, sessionId)
   for (const child of subagents) {
-    ctx.emit('api-session/removed', child.sessionId)
+    emitSessionRemoved(ctx, child.sessionId)
   }
   return { ok: true, trashId, workspaceIds: action.workspaceIds, subagentIds }
 }
@@ -300,10 +309,10 @@ export async function deleteSessionTree(
     await invalidateProjectionCacheGuarded(ctx, String(child.sessionId))
   }
 
-  ctx.emit('api-session/removed', sessionId)
+  emitSessionRemoved(ctx, sessionId)
   for (const child of subagents) {
     if (!deletedSubagentIdSet.has(String(child.sessionId))) continue
-    ctx.emit('api-session/removed', child.sessionId)
+    emitSessionRemoved(ctx, child.sessionId)
   }
   return { ok: true, deleted: true, workspaceIds: action.workspaceIds, subagentIds: deletedSubagentIds }
 }
