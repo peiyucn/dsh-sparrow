@@ -30,6 +30,8 @@ export const COMPOSER_CORE_ALPHA_LIGHT = 0.05
 
 const P = `body:not([${PLAIN_ATTR}])`
 
+const OVERLAY_SEAT_FADE_PX = 36
+
 
 export const PANEL_BAND_PX = 38
 
@@ -246,11 +248,15 @@ ${P} [data-phase='active'] [data-composer-seat] ${DOCK_CARDS}::after {
 ${groundRepaint()}
 }
 
-/* 轨迹等 composer overlay 视图自带一层 layer-1 的「台账」底：它会在视图下沿把 tone 的地面截断，
-   透明的输入框座位跟着露出这层浅底，玻璃卡片也就和对话页不是一套底了。去掉这层底，
-   页面地面 / 打光 / 补缝带与输入框玻璃回到和对话页同一套。 */
-${P} [data-conversation-composer-overlay] {
-  background: transparent;
+/* 轨迹等 composer overlay 视图自己刷了一层不透明的「台账」底（视图根和表格各刷一次），
+   地面在它后面透不出来，座位透明就只剩这层浅底。这里让座位整块铺地面：
+   和对话页同一套遮挡带 + 玻璃卡片，顶部按官方座位的 36px 渐隐软化边界。 */
+${P} [data-phase='active'] [data-conversation-scroll]:has([data-conversation-composer-overlay]) [data-composer-seat]::after {
+  top: 0;
+  height: auto;
+  width: auto;
+  margin-inline: 0;
+  mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 1) ${OVERLAY_SEAT_FADE_PX}px);
 }
 
 /* ===== 右边栏：底色 + 打光（玻璃面不挂 pane 本体，避免采样到自己的子内容） ===== */

@@ -151,10 +151,16 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
     assert.ok(code.includes('overflow: visible'), '放开停靠卡根裁剪，补缝层才画得出来')
   })
 
-  it('轨迹等 composer overlay 视图露出 tone 地面（去掉视图自带的 layer-1 台账底）', () => {
-    const view = block(`\\[data-conversation-composer-overlay\\] \\{([^}]*)\\}`)
-    assert.ok(view.includes('background: transparent'),
-      '视图底透明，页面地面与打光才不会被视图下沿截断')
+  it('轨迹等 composer overlay 视图：座位整块铺地面，顶部 36px 渐隐', () => {
+    const anchor = ':has([data-conversation-composer-overlay]) [data-composer-seat]::after {'
+    const start = code.indexOf(anchor)
+    assert.ok(start >= 0, '存在 overlay 视图下的座位规则')
+    const seat = code.slice(start, code.indexOf('}', start))
+    assert.ok(seat.includes('top: 0'), '从座位顶部开始铺')
+    assert.ok(seat.includes('height: auto'), '铺满整个座位，不再只铺 48px')
+    assert.ok(seat.includes('width: auto') && seat.includes('margin-inline: 0'), '横向铺满座位')
+    assert.ok(seat.includes('mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 1) 36px)'),
+      '顶部 36px 渐隐，和官方座位蒙层同款')
   })
 
   it('相位前提：0.2.2 座位的 will-change 被覆盖成 auto（回到 0.2.1 合成条件）', () => {
