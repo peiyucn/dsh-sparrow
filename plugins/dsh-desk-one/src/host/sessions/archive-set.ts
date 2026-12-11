@@ -85,7 +85,7 @@ export async function unarchiveSession(
       emitSessionAdded(
         ctx,
         header,
-        readStrayBlankness(ctx, String(sessionId)),
+        readStrayBlankness(ctx, header),
         summaryBlockOf(ctx, cachedSnapshotOf(ctx, header)),
       )
     }

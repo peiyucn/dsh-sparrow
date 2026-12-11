@@ -76,14 +76,6 @@
    底部 / 顶部各 26px），由官方 `data-overflow-below` / `data-overflow-above` 属性驱动；滚到底时官方移除
    属性、渐隐自动消失，提示语义保留且更直观。
    注：MenuSurface 菜单材质 / 相位动画**交回官方**（不改填充、模糊、动画），保持官方半透明磨砂观感。
-10. **轮次导航功能（自 dsh-nav-pin 并入）**：纯 CSS、无锚点扫描。官方把 `display: none` 写在轮次导航
-   `<nav>` 上 ⇒ 用官方公开的滚动区属性定位（`[data-conversation-scroll] nav`，面包屑 nav 在标题行、不在
-   滚动区内）压过官方类名；≤700px 默认隐身、hover / 键盘 focus 淡入（只做 opacity）。会话内容宽度：官方 `.body` 的语义是
-   `--dsh-chat-content-width: var(--dsh-chat-user-width, clamp(680px, column×0.64, 920px))`，官方拖拽条只写
-   `--dsh-chat-user-width`（拖动中实时写、松手后写 localStorage 偏好）⇒ 本插件**只把钳制放进 var() 的兜底**
-   （无偏好时 `min(官方公式, max(640px, column−240px))`，即每侧至少留 120px / 地板 640px），滚动体与拖拽条
-   共用同一宽度轴、卡片宽度同步重算；**有用户偏好时原样交给官方**，不得覆盖（否则官方 0.2.1 的宽度拖拽失效）。
-   布局功能，不带色调门。
 10. **对话宽度拖拽条**：官方两条拖拽条 z-index 很低，被本插件抬到 81 的内容层盖掉 ⇒ 抬到 82；
     `[data-side]` 还挂在 Tooltip 的 placement 上，排除 `role=tooltip`。
 
@@ -104,7 +96,6 @@
 | `src/backdrop.ts` | 地面光层 CSS（含抖动层）、渲染计划、设置行色卡预览、CSS 特性门、层序不变式 |
 | `src/glass.ts` | 顶栏 / 右栏 / 输入框三处玻璃 + 输入框区补缝（`backdrop-filter` 的唯一来源） |
 | `src/surfaces.ts` | 官方材料修正（hover 卡 / 停靠卡 / 菜单分组标题 / 触发菜单提示），不带色调门；MenuSurface 菜单材质交回官方 |
-| `src/nav-pin.ts` | 轮次导航恒显 + 内容宽度钳制（纯 CSS，布局功能） |
 | `src/constants.ts` | 选择器锚点 / z-index / 标记属性 / 设置命名空间 |
 | `src/compat.ts` | 能力门（缺失即惰性停用，不抛错） |
 | `src/host.ts` + `src/settings-schema.ts` | host half：配置 schema、关掉自动配置页 |

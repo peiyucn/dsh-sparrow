@@ -12,7 +12,7 @@ import { assertRegistryMutationApi } from '../../../lib/host/sessions/gates.js'
 import { sessionDirectoryFor, sessionDirectoryFromFacts } from '../../../lib/host/sessions/session-files.js'
 import { subagentLabel, titlesFor } from '../../../lib/host/sessions/titles.js'
 import { resolveTrashDir } from '../../../lib/host/sessions/trash.js'
-import { cachedSnapshotOf, canWriteProjectionCache, coldSnapshotOf, sweepStaleProjectionCache } from '../../../lib/host/sessions/projection.js'
+import { cachedSnapshotOf, canWriteProjectionCache, seedColdProjections, sweepStaleProjectionCache } from '../../../lib/host/sessions/projection.js'
 
 
 
@@ -289,7 +289,7 @@ describe('archive-manage host 纯逻辑', () => {
     const titlesCtx = ({ readTitleSnapshots, cacheRow }: TitlesCtxSpec) => ({
       sessions: { get: () => undefined },
       sessionQuery: { readTitleSnapshots },
-      get: (name) => (name === 'sessionProjectionCache' ? { cachedSnapshot: () => cacheRow } : undefined),
+      get: (name) => (name === 'sessionProjections' ? { getProjectionsFromCache: () => cacheRow } : undefined),
       logger: { warn: () => {} },
     })
     const fulfilled = (id, title) => ({ sessionId: id, status: 'fulfilled', value: { title: { title } } })
@@ -334,47 +334,22 @@ describe('archive-manage host 纯逻辑', () => {
       assert.deepEqual(calls, [])
     })
 
-    it('⛔ 官方 cachedSnapshot 签名跨版本变化 —— 必须按形参个数自适应', async () => {
-
-
-
-
-
-
-
-
-
-
-
-
-
-      const cases = [
-        {
-          name: '0.1.7+（2 参）',
-
-          fn: function cachedSnapshot(meta, keys) { return Array.isArray(keys) ? { values: { title: 't-017' } } : undefined },
-          expect: 't-017',
-        },
-        {
-          name: '0.1.5/0.1.6（3 参）',
-          fn: function cachedSnapshot(meta, inheritedEventCount, keys) {
-            return typeof inheritedEventCount === 'number' && Array.isArray(keys) ? { values: { title: 't-015' } } : undefined
+    it('缓存命中应该走 getProjectionsFromCache（不再调用已删除的 cachedSnapshot）', async () => {
+      const received: unknown[] = []
+      const ctx = {
+        sessions: { get: () => undefined },
+        sessionQuery: { readTitleSnapshots: async () => { throw new Error('不应折叠') } },
+        get: (n) => (n === 'sessionProjections' ? {
+          getProjectionsFromCache: (meta, keys) => {
+            received.push({ meta, keys })
+            return { values: { title: 't-cache' } }
           },
-          expect: 't-015',
-        },
-      ]
-      for (const c of cases) {
-        const readCalls: string[][] = []
-        const ctx = {
-          sessions: { get: () => undefined },
-          sessionQuery: { readTitleSnapshots: async (ids) => { readCalls.push(ids.map(String)); return ids.map(id => fulfilled(String(id), 'folded')) } },
-          get: (n) => (n === 'sessionProjectionCache' ? { cachedSnapshot: c.fn } : undefined),
-          logger: { warn: () => {} },
-        }
-        const titles = await titlesFor(ctx, [titleHeader('a')], header => header.id)
-        assert.equal(titles.get('a'), c.expect, `${c.name}：应按形参个数传对参数，取到缓存标题`)
-        assert.deepEqual(readCalls, [], `${c.name}：命中缓存就不该进折叠批（进了就会慢到超时、退化成 id）`)
+        } : undefined),
+        logger: { warn: () => {} },
       }
+      const titles = await titlesFor(ctx, [titleHeader('a')], header => header.id)
+      assert.equal(titles.get('a'), 't-cache')
+      assert.deepEqual((received[0] as { keys: unknown }).keys, ['title'])
     })
 
     it('单条 rejected（会话已被移走）应该 只退化为该条的 fallback', async () => {
@@ -463,23 +438,21 @@ describe('archive-manage host 纯逻辑', () => {
     }
 
 
-    const cacheStub = (row, signature) => {
-      if (signature === 'legacy') {
-        return function cachedSnapshotLegacy(meta, inheritedEventCount, keys) { return viewWithKeys(row, keys) }
-      }
-      return function cachedSnapshotRc2(meta, keys) { return viewWithKeys(row, keys) }
+    const cacheStub = (row, throws = false) => (meta, keys) => {
+      void meta
+      if (throws) throw new Error('cache boom')
+      return viewWithKeys(row, keys)
     }
 
 
-    const labelCtx = ({ live, cacheRow, cacheThrows = false, cacheSignature = 'rc2', observe, observeThrows = false }: LabelCtxSpec) => ({
+    const labelCtx = ({ live, cacheRow, cacheThrows = false, observe, observeThrows = false }: LabelCtxSpec) => ({
       sessions: { get: () => live },
       get: (name) => {
         if (name === 'sessionProjections') {
-          return live === undefined ? undefined : { snapshot: () => ({ values: { subagent: { label: 'live-label', seq: 7 } } }) }
-        }
-        if (name === 'sessionProjectionCache') {
-          if (cacheThrows) return { cachedSnapshot: () => { throw new Error('cache boom') } }
-          return { cachedSnapshot: cacheStub(cacheRow, cacheSignature) }
+          return {
+            ...live === undefined ? {} : { getProjections: () => ({ values: { subagent: { label: 'live-label', seq: 7 } } }) },
+            getProjectionsFromCache: cacheStub(cacheRow, cacheThrows),
+          }
         }
         if (name === 'sessionQuery') {
           return { observeSession: observeThrows ? async () => { throw new Error('fold boom') } : observe }
@@ -500,7 +473,7 @@ describe('archive-manage host 纯逻辑', () => {
         sessions: { get: () => ({ isOwnSeq: () => false }) },
         get: (name) => {
           if (name === 'sessionProjections') {
-            return { snapshot: () => ({ values: { subagent: { mode: 'one-shot', label: '祖先标签', seq: 7 } } }) }
+            return { getProjections: () => ({ values: { subagent: { mode: 'one-shot', label: '祖先标签', seq: 7 } } }) }
           }
           return undefined
         },
@@ -514,7 +487,7 @@ describe('archive-manage host 纯逻辑', () => {
         sessions: { get: () => ({ isOwnSeq: () => true }) },
         get: (name) => {
           if (name === 'sessionProjections') {
-            return { snapshot: () => ({ values: { subagent: { mode: 'one-shot', label: 'x', seq: -1 } } }) }
+            return { getProjections: () => ({ values: { subagent: { mode: 'one-shot', label: 'x', seq: -1 } } }) }
           }
           return undefined
         },
@@ -529,7 +502,7 @@ describe('archive-manage host 纯逻辑', () => {
         sessions: { get: () => ({ live: true }) },
         get: (name) => {
           if (name === 'sessionProjections') {
-            return { snapshot: () => ({ values: { subagent: { mode: 'one-shot', label: 'x', seq: 7 } } }) }
+            return { getProjections: () => ({ values: { subagent: { mode: 'one-shot', label: 'x', seq: 7 } } }) }
           }
           return undefined
         },
@@ -544,56 +517,6 @@ describe('archive-manage host 纯逻辑', () => {
       assert.equal(await subagentLabel(ctx, labelHeader('cold-cache-1')), 'cached-label')
     })
 
-
-    it('⛔ 官方 2 参签名（rc.2）+ 冷会话 + 缓存有 label 应该 返回该 label（写死三参会静默 miss）', async () => {
-      const receivedKeys: unknown[] = []
-      const ctx = {
-        sessions: { get: () => undefined },
-        get: (name) => {
-          if (name !== 'sessionProjectionCache') return undefined
-          return {
-
-            cachedSnapshot: function cachedSnapshotRc2(meta, keys) {
-              receivedKeys.push(keys)
-              if (keys !== undefined && !Array.isArray(keys)) {
-                throw new TypeError(`Invalid value used in weak set: ${String(keys)}`)
-              }
-              const selected = keys === undefined ? undefined : new Set(keys)
-              return selected === undefined || selected.has('subagent')
-                ? { values: { subagent: { mode: 'one-shot', label: 'rc2-cached-label', seq: 5 } } }
-                : { values: {} }
-            },
-          }
-        },
-        logger: { warn: () => {} },
-      }
-      assert.equal(await subagentLabel(ctx, labelHeader('rc2-cache-1')), 'rc2-cached-label')
-
-      assert.deepEqual(receivedKeys, [['subagent']])
-    })
-
-    it('官方旧 3 参签名（0.1.5-rc.3 / 0.1.6-alpha.2）应该 仍取到缓存 label（形参自适应不得只认新签名）', async () => {
-      const receivedKeys: unknown[] = []
-      const ctx = {
-        sessions: { get: () => undefined },
-        get: (name) => {
-          if (name !== 'sessionProjectionCache') return undefined
-          return {
-
-            cachedSnapshot: function cachedSnapshotLegacy(meta, inheritedEventCount, keys) {
-              receivedKeys.push({ inheritedEventCount, keys })
-              const selected = keys === undefined ? undefined : new Set(keys)
-              return selected === undefined || selected.has('subagent')
-                ? { values: { subagent: { mode: 'one-shot', label: 'legacy-cached-label', seq: 5 } } }
-                : { values: {} }
-            },
-          }
-        },
-        logger: { warn: () => {} },
-      }
-      assert.equal(await subagentLabel(ctx, labelHeader('legacy-cache-1')), 'legacy-cached-label')
-      assert.deepEqual(receivedKeys, [{ inheritedEventCount: 0, keys: ['subagent'] }])
-    })
 
     it('缓存落空 + 未种子 应该 从日志折叠并释放租约', async () => {
       let disposed = 0
@@ -769,89 +692,89 @@ describe('archive-manage host 纯逻辑', () => {
     })
   })
 
-  describe('投影缓存服务面（cachedSnapshot 读 / coldSnapshot 写回）', () => {
+  describe('投影缓存服务面（公共读 / 公共写回）', () => {
     const projectionHeader = { id: 's1', createdAt: 1, isSeeded: false, version: 4 }
 
-    it('cachedSnapshotOf 应该 按形参个数自适应：2 参传 keys，3 参把 inheritedEventCount 放中间', () => {
+    it('cachedSnapshotOf 应该 走 sessionProjections.getProjectionsFromCache 并透传 keys', () => {
       const received: Array<Record<string, unknown>> = []
       const block = { asOfSeq: 7, values: { title: '缓存标题' } }
       const ctx = {
-        get: () => ({
-          cachedSnapshot: function cachedSnapshotTwo(meta, keys) { received.push({ argc: 2, meta, keys }); return block },
-        }),
+        get: (name) => (name === 'sessionProjections'
+          ? { getProjectionsFromCache: (meta, keys) => { received.push({ meta, keys }); return block } }
+          : undefined),
         logger: { warn: () => {} },
       }
-      const two = cachedSnapshotOf(ctx, projectionHeader, ['title'])
-      assert.equal(two?.values.title, '缓存标题')
+      assert.equal(cachedSnapshotOf(ctx, projectionHeader, ['title'])?.values.title, '缓存标题')
       assert.deepEqual(received[0].keys, ['title'])
-
-      const legacyReceived: unknown[] = []
-      const legacyCtx = {
-        get: () => ({
-          cachedSnapshot: function cachedSnapshotLegacy(meta, inheritedEventCount, keys) {
-            legacyReceived.push({ inheritedEventCount, keys })
-            return block
-          },
-        }),
-        logger: { warn: () => {} },
-      }
-      assert.equal(cachedSnapshotOf(legacyCtx, projectionHeader, ['title'])?.values.title, '缓存标题')
-      assert.deepEqual(legacyReceived, [{ inheritedEventCount: 0, keys: ['title'] }])
     })
 
     it('cachedSnapshotOf 形状异常 / 抛错 应该 返回 undefined 而不是抛穿', () => {
-      const badShape = { get: () => ({ cachedSnapshot: () => ({ values: null }) }), logger: { warn: () => {} } }
+      const badShape = { get: () => ({ getProjectionsFromCache: () => ({ values: null }) }), logger: { warn: () => {} } }
       assert.equal(cachedSnapshotOf(badShape, projectionHeader, undefined), undefined)
       const throws = {
-        get: () => ({ cachedSnapshot: () => { throw new Error('cache boom') } }),
+        get: () => ({ getProjectionsFromCache: () => { throw new Error('cache boom') } }),
         logger: { warn: () => {} },
       }
       assert.equal(cachedSnapshotOf(throws, projectionHeader, undefined), undefined)
     })
 
-    it('coldSnapshotOf 应该 只在 3 参签名下调用，2 参签名拒绝猜参数', () => {
-      const calls: unknown[] = []
+    it('seedColdProjections 应该 经 sessionData.open + sessions.prepare + cache.write 回填', async () => {
+      const calls: string[] = []
+      const block = { asOfSeq: 9, values: { title: '回填标题' } }
       const ctx = {
-        get: () => ({
-          coldSnapshot: function coldSnapshotThree(meta, inheritedEventCount, events) {
-            calls.push({ meta, inheritedEventCount, events })
-            return { asOfSeq: 9, values: { title: '回填标题' } }
-          },
-        }),
+        sessions: { prepare: () => { calls.push('prepare'); return { fake: true } } },
+        get: (name) => {
+          if (name === 'sessionData') {
+            return {
+              open: async () => {
+                calls.push('open')
+                return {
+                  flush: async () => { calls.push('flush') },
+                  close: async () => { calls.push('close') },
+                }
+              },
+            }
+          }
+          if (name === 'sessionProjectionCache') return { write: async () => { calls.push('write') } }
+          if (name === 'sessionProjections') return { getProjections: () => block, getProjectionsFromCache: () => block }
+          return undefined
+        },
         logger: { warn: () => {} },
       }
-      const events = [{ seq: 0 }]
-      const block = coldSnapshotOf(ctx, projectionHeader, 0, events)
-      assert.equal(block?.values.title, '回填标题')
-      assert.deepEqual(calls, [{ meta: projectionHeader, inheritedEventCount: 0, events }])
-
-      let unknownCalls = 0
-      const unknown = {
-        get: () => ({
-          coldSnapshot: function coldSnapshotTwo(meta, events) {
-            unknownCalls += 1
-            void meta
-            void events
-            return { asOfSeq: 1, values: { title: 'x' } }
-          },
-        }),
-        logger: { warn: () => {} },
-      }
-      assert.equal(coldSnapshotOf(unknown, projectionHeader, 0, events), undefined)
-      assert.equal(unknownCalls, 0, '形参不足时必须放弃回填，不能把 events 传成 inheritedEventCount')
+      assert.equal((await seedColdProjections(ctx, projectionHeader))?.values.title, '回填标题')
+      assert.deepEqual(calls, ['open', 'prepare', 'flush', 'write', 'close'])
     })
 
-    it('canWriteProjectionCache 应该 只在 coldSnapshot 3 参时返回 true', () => {
-      const three = {
-        get: () => ({ coldSnapshot: function coldSnapshotThree(meta, inheritedEventCount, events) { void meta; void inheritedEventCount; void events; return undefined } }),
+    it('seedColdProjections 打开失败 应该 返回 undefined 并告警', async () => {
+      const warnings: string[] = []
+      const ctx = {
+        sessions: { prepare: () => ({ fake: true }) },
+        get: (name) => {
+          if (name === 'sessionData') return { open: async () => { throw new Error('open boom') } }
+          if (name === 'sessionProjectionCache') return { write: async () => {} }
+          if (name === 'sessionProjections') return { getProjections: () => ({ values: {} }) }
+          return undefined
+        },
+        logger: { warn: (message) => { warnings.push(message) } },
+      }
+      assert.equal(await seedColdProjections(ctx, projectionHeader), undefined)
+      assert.ok(warnings.some(message => message.includes('open boom')))
+    })
+
+    it('canWriteProjectionCache 应该 要求四个公共能力齐备', () => {
+      const full = {
+        sessions: { prepare: () => ({}) },
+        get: (name) => {
+          if (name === 'sessionData') return { open: async () => ({}) }
+          if (name === 'sessionProjectionCache') return { write: async () => {} }
+          if (name === 'sessionProjections') return { getProjections: () => ({ values: {} }) }
+          return undefined
+        },
         logger: { warn: () => {} },
       }
-      assert.equal(canWriteProjectionCache(three), true)
-      const two = {
-        get: () => ({ coldSnapshot: function coldSnapshotTwo(meta, events) { void meta; void events; return undefined } }),
-        logger: { warn: () => {} },
-      }
-      assert.equal(canWriteProjectionCache(two), false)
+      assert.equal(canWriteProjectionCache(full), true)
+      const missingCache = { ...full, get: (name) => name === 'sessionData' ? { open: async () => ({}) } : name === 'sessionProjections' ? { getProjections: () => ({ values: {} }) } : undefined }
+      assert.equal(canWriteProjectionCache(missingCache), false)
       assert.equal(canWriteProjectionCache({ get: () => undefined, logger: { warn: () => {} } }), false)
     })
   })

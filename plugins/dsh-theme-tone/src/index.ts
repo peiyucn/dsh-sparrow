@@ -38,7 +38,6 @@ export {
   GLASS_BLUR,
   HEADER_HEIGHT_PX,
 } from './glass.js'
-export { HOVER_HIDE_BREAKPOINT_PX, NAV_SELECTOR, buildNavPinCss } from './nav-pin.js'
 export { buildSurfaceCss } from './surfaces.js'
 export {
   DARK_TONE_IDS,

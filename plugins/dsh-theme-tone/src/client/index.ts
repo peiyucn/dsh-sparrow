@@ -1,6 +1,5 @@
 import { buildBackdropCss, backdropPlan, bootHandoffPending, ensureBackdropLayer, REQUIRED_CSS_FEATURES, STYLE_SELECTOR } from '../backdrop.js'
 import { buildGlassCss } from '../glass.js'
-import { buildNavPinCss } from '../nav-pin.js'
 import { buildSurfaceCss } from '../surfaces.js'
 import {
   BOOT_RELOCATE_ATTEMPTS,
@@ -41,7 +40,7 @@ interface Scope {
   set(field: string, value: unknown): Promise<boolean>
 }
 
-const DEBUG_GROUPS = ['backdrop', 'glass', 'navpin', 'surfaces'] as const
+const DEBUG_GROUPS = ['backdrop', 'glass', 'surfaces'] as const
 type DebugGroup = typeof DEBUG_GROUPS[number]
 
 interface ThemeFace {
@@ -115,7 +114,6 @@ function install(ctx: ClientContext): void {
     style.textContent = [
       part('backdrop', buildBackdropCss),
       part('glass', buildGlassCss),
-      part('navpin', buildNavPinCss),
       part('surfaces', buildSurfaceCss),
       buildRowCss(),
     ].join('\n')
