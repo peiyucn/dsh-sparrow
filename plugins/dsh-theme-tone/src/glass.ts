@@ -31,6 +31,7 @@ export const COMPOSER_CORE_ALPHA_LIGHT = 0.05
 const P = `body:not([${PLAIN_ATTR}])`
 
 export const SEAT_BAND_PX = 48
+export const OVERLAY_FADE_PX = 48
 
 
 export const PANEL_BAND_PX = 38
@@ -229,6 +230,19 @@ ${groundRepaint()}
 }
 /* 轨迹等 composer overlay 视图下，座位两侧也会滚过台账行：座位地面铺满整条座位，
    和官方座位铺满外壳底色的做法一致；对话页仍按卡片宽度，避免切掉浮层阴影。 */
+${P} [data-phase='active'] [data-conversation-scroll]:has([data-conversation-composer-overlay]) [data-composer-seat]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -${OVERLAY_FADE_PX}px;
+  height: ${OVERLAY_FADE_PX}px;
+  z-index: -1;
+  pointer-events: none;
+${groundRepaint()}
+  mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 1) 100%);
+}
+
 ${P} [data-phase='active'] [data-conversation-scroll]:has([data-conversation-composer-overlay]) [data-composer-seat]::after {
   top: 0;
   bottom: 0;

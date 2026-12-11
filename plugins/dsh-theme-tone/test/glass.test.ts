@@ -145,6 +145,11 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
     assert.ok(rule.includes('width: auto') && rule.includes('margin-inline: 0'), '横向铺满座位')
     assert.ok(rule.includes('top: 0') && rule.includes('bottom: 0') && rule.includes('height: auto'),
       '纵向铺满整个座位，台账行不从停靠卡缝隙露出')
+    const fade = block(`\\[data-conversation-scroll\\]:has\\(\\[data-conversation-composer-overlay\\]\\) \\[data-composer-seat\\]::before \\{([^}]*)\\}`)
+    assert.ok(fade.includes('top: -48px') && fade.includes('height: 48px'), '座位上方 48px 渐隐')
+    assert.ok(fade.includes('mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 1) 100%)'),
+      '上透明下实')
+    assert.ok(fade.includes('background-attachment: fixed'), '与地面层同相位')
   })
 
   it('停靠卡缝隙 / 圆角缺口：统一用卡片 ::after 从卡面底下补，宽度不外扩', () => {
@@ -179,8 +184,8 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
   })
 
   it('只有与地面层同源的面允许 fixed 背景', () => {
-    assert.equal((code.match(/background-attachment: fixed;/gu) ?? []).length, 3,
-      '座位底部补缝带 + 停靠卡补缝带 + 轨迹页粘性工具条各一处')
+    assert.equal((code.match(/background-attachment: fixed;/gu) ?? []).length, 4,
+      '座位底部补缝带 + 停靠卡补缝带 + 轨迹页粘性工具条 + 轨迹页座位上方渐隐各一处')
     assert.equal((code.match(/background-attachment: fixed, fixed/gu) ?? []).length, 2,
       '顶栏材质（两处 = 顶栏 + 右栏头行）的金光也按视口坐标画')
   })
