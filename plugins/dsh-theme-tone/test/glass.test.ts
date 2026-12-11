@@ -151,6 +151,12 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
     assert.ok(code.includes('overflow: visible'), '放开停靠卡根裁剪，补缝层才画得出来')
   })
 
+  it('轨迹等 composer overlay 视图：视图根与表格容器的台账底让开', () => {
+    const root = block(`\\[data-conversation-composer-overlay\\] \\{([^}]*)\\}`)
+    assert.ok(root.includes('background: transparent'), '视图根不再刷 layer-1')
+    assert.ok(code.includes(':has(> [data-trajectory-scroll])'), '表格容器（滚动表的父层）同样让开')
+  })
+
   it('轨迹等 composer overlay 视图：座位整块铺地面，顶部 36px 渐隐', () => {
     const anchor = ':has([data-conversation-composer-overlay]) [data-composer-seat]::after {'
     const start = code.indexOf(anchor)

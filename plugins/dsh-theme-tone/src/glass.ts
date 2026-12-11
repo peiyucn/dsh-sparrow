@@ -248,9 +248,15 @@ ${P} [data-phase='active'] [data-composer-seat] ${DOCK_CARDS}::after {
 ${groundRepaint()}
 }
 
-/* 轨迹等 composer overlay 视图自己刷了一层不透明的「台账」底（视图根和表格各刷一次），
-   地面在它后面透不出来，座位透明就只剩这层浅底。这里让座位整块铺地面：
-   和对话页同一套遮挡带 + 玻璃卡片，顶部按官方座位的 36px 渐隐软化边界。 */
+/* 轨迹等 composer overlay 视图自己刷了一层不透明的「台账」底（视图根和表格容器各刷一次），
+   地面在它后面透不出来。这里把这两层底让开（粘性工具条/表头各自的小底不动），
+   整页露出和对话页同一套地面与打光；座位再整块铺地面，顶部按官方座位的 36px 渐隐软化边界。 */
+${P} [data-conversation-composer-overlay] {
+  background: transparent;
+}
+${P} [data-conversation-composer-overlay] :has(> [data-trajectory-scroll]) {
+  background: transparent;
+}
 ${P} [data-phase='active'] [data-conversation-scroll]:has([data-conversation-composer-overlay]) [data-composer-seat]::after {
   top: 0;
   height: auto;
