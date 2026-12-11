@@ -10,6 +10,7 @@ import type { DeskStore } from '../store.js'
 export function registerDeskTools(ctx: Context, store: DeskStore): void {
   ctx.tools.register(defineTool({
     name: 'desk_note_add',
+    environment: 'independent',
     description: 'Add a note to the user\'s DSH desk (the notes wall). Use it for quick captures, ideas and reminders that are not tasks yet. Title is optional; when omitted it is derived from the first body line.',
     parameters: {
       title: { type: 'string', description: 'Short note title (at most 200 characters). Optional when body is given.' },
@@ -29,6 +30,7 @@ export function registerDeskTools(ctx: Context, store: DeskStore): void {
 
   ctx.tools.register(defineTool({
     name: 'desk_note_list',
+    environment: 'independent',
     description: 'List the user\'s desk notes, pinned first and newest first within the same pin state. Optionally filter by a case-insensitive keyword over title and body.',
     parameters: {
       query: { type: 'string', description: 'Case-insensitive keyword to match against title and body.' },
@@ -51,6 +53,7 @@ export function registerDeskTools(ctx: Context, store: DeskStore): void {
 
   ctx.tools.register(defineTool({
     name: 'desk_note_update',
+    environment: 'independent',
     description: 'Update one desk note. Use desk_note_list first to obtain the current revision; revision mismatch is rejected so concurrent edits never overwrite each other.',
     parameters: {
       id: { type: 'string', required: true, description: 'Note id from desk_note_list.' },
@@ -80,6 +83,7 @@ export function registerDeskTools(ctx: Context, store: DeskStore): void {
 
   ctx.tools.register(defineTool({
     name: 'desk_note_delete',
+    environment: 'independent',
     description: 'Delete one desk note permanently. There is no undo, so only call it when the user asked to delete that note.',
     parameters: {
       id: { type: 'string', required: true, description: 'Note id from desk_note_list.' },
