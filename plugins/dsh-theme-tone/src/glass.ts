@@ -246,6 +246,30 @@ ${P} [data-phase='active'] [data-composer-seat] ${DOCK_CARDS}::after {
 ${groundRepaint()}
 }
 
+/* 轨迹等 composer overlay 视图自带不透明的「台账」底（视图根、表格容器、表格本体各刷一层），
+   地面透不出来。这里把这三层底让开、粘性工具条改铺地面，整页露出和对话页同一套地面与打光；
+   座位补缝带在 overlay 视图下横向铺满（台账行会从座位两侧滚过）。 */
+${P} [data-conversation-composer-overlay] {
+  background: transparent;
+}
+
+${P} [data-conversation-composer-overlay] :has(> [data-trajectory-scroll]) {
+  background: transparent;
+}
+
+${P} [data-conversation-composer-overlay] table {
+  background: transparent;
+}
+
+${P} [data-conversation-composer-overlay] [role='toolbar'] {
+${groundRepaint()}
+}
+
+${P} [data-phase='active'] [data-conversation-scroll]:has([data-conversation-composer-overlay]) [data-composer-seat]::after {
+  width: auto;
+  margin-inline: 0;
+}
+
 /* ===== 右边栏：底色 + 打光（玻璃面不挂 pane 本体，避免采样到自己的子内容） ===== */
 ${P} ${RP} {
   background-color: var(--dsw-alias-bg-base);
