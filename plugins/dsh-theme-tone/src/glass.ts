@@ -246,6 +246,13 @@ ${P} [data-phase='active'] [data-composer-seat] ${DOCK_CARDS}::after {
 ${groundRepaint()}
 }
 
+/* 轨迹等 composer overlay 视图自带一层 layer-1 的「台账」底：它会在视图下沿把 tone 的地面截断，
+   透明的输入框座位跟着露出这层浅底，玻璃卡片也就和对话页不是一套底了。去掉这层底，
+   页面地面 / 打光 / 补缝带与输入框玻璃回到和对话页同一套。 */
+${P} [data-conversation-composer-overlay] {
+  background: transparent;
+}
+
 /* ===== 右边栏：底色 + 打光（玻璃面不挂 pane 本体，避免采样到自己的子内容） ===== */
 ${P} ${RP} {
   background-color: var(--dsw-alias-bg-base);

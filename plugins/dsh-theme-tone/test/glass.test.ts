@@ -151,6 +151,12 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
     assert.ok(code.includes('overflow: visible'), '放开停靠卡根裁剪，补缝层才画得出来')
   })
 
+  it('轨迹等 composer overlay 视图露出 tone 地面（去掉视图自带的 layer-1 台账底）', () => {
+    const view = block(`\\[data-conversation-composer-overlay\\] \\{([^}]*)\\}`)
+    assert.ok(view.includes('background: transparent'),
+      '视图底透明，页面地面与打光才不会被视图下沿截断')
+  })
+
   it('相位前提：0.2.2 座位的 will-change 被覆盖成 auto（回到 0.2.1 合成条件）', () => {
     const backdrop = readFileSync(new URL('../src/backdrop.ts', import.meta.url), 'utf8')
     assert.ok(backdrop.includes('will-change: auto'),
