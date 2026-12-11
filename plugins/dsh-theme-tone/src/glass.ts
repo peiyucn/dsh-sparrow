@@ -109,6 +109,8 @@ const OBJECT_FIT_LIGHT = viewportLight('0 0', '100% 100%')
 
 
 export const SEAT_BAND_PX = 48
+export const OVERLAY_FADE_PX = 48
+
 
 const STACK_GAP = 'var(--dsh-composer-stack-gap, 6px)'
 
@@ -212,9 +214,7 @@ body:not([${PLAIN_ATTR}]):not([data-ds-dark-theme]) [data-composer-card]::before
    座位透明（页面底光真实透出，正文从卡片玻璃下滚过），空白区用与地面层逐像素同源的
    「底色 + 打光 + 抖动」补缝：① 座位底部 48px 带（卡片下沿圆角 / 统计行）；② 停靠卡缝隙与
    卡底圆角。座位 will-change 被覆盖成 auto，补缝带用 background-attachment: fixed 让相位 = 视口，
-   与地面层逐像素同源。
-   两条补缝带的宽度都以输入框卡片为上限：正文列不宽于卡片，卡片两侧没有要盖的内容，
-   写满座位 / 铺到比卡片更宽的停靠卡都会在卡片外多出一条会切掉浮层阴影的硬边。 */
+   与地面层逐像素同源。 */
 ${P} [data-phase='active'] [data-composer-seat]::after {
   content: '';
   position: absolute;
@@ -227,6 +227,26 @@ ${P} [data-phase='active'] [data-composer-seat]::after {
   z-index: -1;
   pointer-events: none;
 ${groundRepaint()}
+}
+${P} [data-phase='active'] [data-conversation-scroll]:has([data-conversation-composer-overlay]) [data-composer-seat]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -${OVERLAY_FADE_PX}px;
+  height: ${OVERLAY_FADE_PX}px;
+  z-index: -1;
+  pointer-events: none;
+${groundRepaint()}
+  mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 1) 100%);
+}
+
+${P} [data-phase='active'] [data-conversation-scroll]:has([data-conversation-composer-overlay]) [data-composer-seat]::after {
+  top: 0;
+  bottom: 0;
+  height: auto;
+  width: auto;
+  margin-inline: 0;
 }
 ${P} [data-phase='active'] [data-composer-seat] ${DOCK_CARDS} {
   position: relative;
@@ -243,6 +263,19 @@ ${P} [data-phase='active'] [data-composer-seat] ${DOCK_CARDS}::after {
   height: calc(${STACK_GAP} + 20px + 24px);
   z-index: -1;
   pointer-events: none;
+${groundRepaint()}
+}
+
+${P} [data-conversation-composer-overlay] {
+  background: transparent;
+}
+${P} [data-conversation-composer-overlay] :has(> [data-trajectory-scroll]) {
+  background: transparent;
+}
+${P} [data-conversation-composer-overlay] table {
+  background: transparent;
+}
+${P} [data-conversation-composer-overlay] [role='toolbar'] {
 ${groundRepaint()}
 }
 

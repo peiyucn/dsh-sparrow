@@ -9,6 +9,11 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 - The header of a file preview in the right sidebar no longer loses its glass effect: while a file is loading, and
   during the transition to the file browser that official dsh 0.2.3-alpha.4 introduced, the header now keeps the
   frosted-glass look instead of briefly falling back to the default solid background.
+- The trajectory page now uses the same base colour and lighting as the conversation page: the page is no longer a
+  lighter ledger panel, and the composer area no longer floats on it.
+- On the trajectory page the seat ground now covers the whole seat, so ledger rows scrolling under the composer are
+  hidden instead of showing through the gaps between the dock cards and the input card; a 48px fade above the seat
+  softens the boundary.
 - Adapted to official dsh 0.2.3-alpha.4 (web and desktop).
 
 ## [0.2.2-rc.5] - 2026-11-22
