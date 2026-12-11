@@ -10,6 +10,7 @@ import type { DeskStore } from '../store.js'
 export function registerGroupTools(ctx: Context, store: DeskStore): void {
   ctx.tools.register(defineTool({
     name: 'desk_group_add',
+    environment: 'independent',
     description: 'Create a one-level task group inside a lane (todo / doing / done). Groups can be empty and are addressable by id.',
     parameters: {
       name: { type: 'string', required: true, description: 'Group name, unique within its lane (at most 80 characters).' },
@@ -29,6 +30,7 @@ export function registerGroupTools(ctx: Context, store: DeskStore): void {
 
   ctx.tools.register(defineTool({
     name: 'desk_group_list',
+    environment: 'independent',
     description: 'List desk task groups (all lanes by default), including empty ones, in board order. Archived groups are excluded unless include_archived is set.',
     parameters: {
       status: { type: 'string', enum: TASK_STATUSES, description: 'Only groups in this lane.' },
@@ -54,6 +56,7 @@ export function registerGroupTools(ctx: Context, store: DeskStore): void {
 
   ctx.tools.register(defineTool({
     name: 'desk_group_update',
+    environment: 'independent',
     description: 'Rename or reorder one task group. Use desk_group_list to get the current revision first.',
     parameters: {
       id: { type: 'string', required: true, description: 'Group id from desk_group_list.' },
@@ -77,6 +80,7 @@ export function registerGroupTools(ctx: Context, store: DeskStore): void {
 
   ctx.tools.register(defineTool({
     name: 'desk_group_move',
+    environment: 'independent',
     description: 'Move a whole group to a lane / position. Moving it to another lane also moves every card in the group to that lane.',
     parameters: {
       id: { type: 'string', required: true, description: 'Group id from desk_group_list.' },
@@ -103,6 +107,7 @@ export function registerGroupTools(ctx: Context, store: DeskStore): void {
 
   ctx.tools.register(defineTool({
     name: 'desk_group_archive',
+    environment: 'independent',
     description: 'Archive or restore a whole group. Only groups in the done lane can be archived; archiving also archives every card in the group. Deleting an archived group permanently removes its cards.',
     parameters: {
       id: { type: 'string', required: true, description: 'Group id from desk_group_list.' },
@@ -129,6 +134,7 @@ export function registerGroupTools(ctx: Context, store: DeskStore): void {
 
   ctx.tools.register(defineTool({
     name: 'desk_group_delete',
+    environment: 'independent',
     description: 'Delete one group permanently. Cards in an active group are kept and become ungrouped; deleting an archived group also deletes its archived cards.',
     parameters: {
       id: { type: 'string', required: true, description: 'Group id from desk_group_list.' },
