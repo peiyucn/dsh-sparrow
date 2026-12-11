@@ -15,7 +15,7 @@ import {
   GLASS_BLUR,
   HEADER_HEIGHT_PX,
   PANEL_BAND_PX,
-  SEAT_FADE_PX,
+  SEAT_BAND_PX,
   buildGlassCss,
 } from '../lib/glass.js'
 
@@ -121,30 +121,21 @@ describe('glass: 输入框', () => {
 })
 
 describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画带 fixed 相位）', () => {
-  it('座位整块铺地面：顶端 36px 渐隐，正文滚上来被盖住而不是硬切', () => {
+  it('座位底部补缝带：48px、卡片宽度、不盖住卡片本体（保留输入框玻璃的模糊）', () => {
     const band = block(`\\[data-composer-seat\\]::after \\{([^}]*)\\}`)
-    assert.ok(band.includes('top: 0') && band.includes('bottom: 0'), '铺满整个座位')
-    assert.ok(!band.includes('height: 48px'), '不再是底部 48px 的一条')
+    assert.ok(band.includes(`height: ${SEAT_BAND_PX}px`), '只补卡片下沿与统计行')
+    assert.ok(band.includes('bottom: 0') && !band.includes('top: 0'), '不铺满整个座位')
     assert.ok(
       band.includes('width: min(calc(100% - 2 * var(--dsh-composer-side-clearance)), var(--dsh-composer-card-max-width))'),
       '宽度只跟输入框卡片走，不铺满整个座位',
     )
     assert.ok(band.includes('margin-inline: auto'), '按卡片宽度居中')
-    assert.ok(!band.includes('mask-image'), '座位地面整块不透明：圆角缝隙里不能透出正文')
+    assert.ok(!band.includes('mask-image'), '补缝带本身不做渐隐，圆角缝隙里不能透出正文')
     assert.ok(band.includes('background-color: var(--dsw-alias-bg-base)'), '先铺底色')
     assert.ok(band.includes('background-image: radial-gradient('), '重画地面打光，不是黑色实色条')
     assert.ok(band.includes('repeating-conic-gradient'), '带 1 LSB 抖动层，打散色带')
     assert.ok(band.includes('background-attachment: fixed'), 'fixed = 定位区视口，与地面层逐像素同源')
     assert.ok(band.includes('z-index: -1'), '补缝层在座位内、卡片材质之下')
-  })
-
-  it('座位顶端往上 36px 渐隐：正文/台账行先淡出，再压到座位地面上', () => {
-    const fade = block(`\\[data-composer-seat\\]::before \\{([^}]*)\\}`)
-    assert.ok(fade.includes(`top: -${SEAT_FADE_PX}px`), '从座位顶端往上 80px 开始')
-    assert.ok(fade.includes(`height: ${SEAT_FADE_PX}px`))
-    assert.ok(fade.includes('mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 1) 100%)'),
-      '上透明下实，渐隐过渡')
-    assert.ok(fade.includes('background-attachment: fixed'), '与地面层同相位')
   })
 
   it('composer overlay 视图的座位地面铺满整条座位（对话页仍按卡片宽度）', () => {
@@ -159,9 +150,9 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
     assert.match(code, /:is\(\[data-testid='todo-panel'\], \[data-queue-dock\], \[data-goal-bar\], \.timeline-dock\)::after \{/u,
       '补缝层统一挂在卡片 ::after 上')
     const patch = block(`\\[data-testid='todo-panel'\\], [^}]*?::after \\{([^}]*)\\}`)
-    assert.ok(patch.includes('top: calc(100% - 20px)'), '向上藏进卡面圆角')
-    assert.ok(patch.includes('height: calc(var(--dsh-composer-stack-gap, 6px) + 20px + 24px)'),
-      '向下盖满 stack 缝 + 24px')
+    assert.ok(patch.includes('top: calc(-1 * 20px)'), '向上兜住卡顶圆角缝隙')
+    assert.ok(patch.includes('height: calc(100% + 20px + var(--dsh-composer-stack-gap, 6px) + 24px)'),
+      '盖住整张停靠卡 + stack 缝 + 24px')
     assert.ok(patch.includes('width: min(100%, var(--dsh-composer-card-max-width))'),
       '停靠卡比输入框宽时，补缝带以输入框宽度为上限')
     assert.ok(patch.includes('margin-inline: auto'), '按输入框宽度居中')
@@ -186,8 +177,8 @@ describe('glass: 输入框区补缝（0.2.1 方案：座位透明 + 地面重画
   })
 
   it('只有与地面层同源的面允许 fixed 背景', () => {
-    assert.equal((code.match(/background-attachment: fixed;/gu) ?? []).length, 4,
-      '座位顶端渐隐 + 座位整块地面 + 停靠卡补缝带 + 轨迹页粘性工具条各一处')
+    assert.equal((code.match(/background-attachment: fixed;/gu) ?? []).length, 3,
+      '座位底部补缝带 + 停靠卡补缝带 + 轨迹页粘性工具条各一处')
     assert.equal((code.match(/background-attachment: fixed, fixed/gu) ?? []).length, 2,
       '顶栏材质（两处 = 顶栏 + 右栏头行）的金光也按视口坐标画')
   })

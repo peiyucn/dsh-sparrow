@@ -30,7 +30,8 @@ export const COMPOSER_CORE_ALPHA_LIGHT = 0.05
 
 const P = `body:not([${PLAIN_ATTR}])`
 
-export const SEAT_FADE_PX = 80
+export const SEAT_BAND_PX = 48
+const DOCK_TOP_PAD_PX = 20
 
 
 export const PANEL_BAND_PX = 38
@@ -209,36 +210,20 @@ body:not([${PLAIN_ATTR}]):not([data-ds-dark-theme]) [data-composer-card]::before
 
 
 
-/* ===== 输入框：卡片玻璃 + 座位内地面重画（座位整块） =====
-   座位透明，整块座位用与地面层逐像素同源的「底色 + 打光 + 抖动」补齐：正文滚到座位上时
-   被地面盖住，只在顶端 36px 内渐隐过渡，和官方座位的蒙层同高。
-   停靠卡的缝隙与卡底圆角另用卡片 ::after 从卡面底下补。
+/* ===== 输入框：卡片玻璃 + 座位内地面重画补缝 =====
+   座位透明（页面底光真实透出，正文从卡片玻璃下滚过），空白区用与地面层逐像素同源的
+   「底色 + 打光 + 抖动」补缝：座位底部 48px 带（卡片下沿圆角 / 统计行）+ 停靠卡整卡补缝。
    补缝带宽度以输入框卡片为上限：正文列不宽于卡片，写满座位会在卡片外多出一条切掉浮层阴影的硬边。
    座位 will-change 被覆盖成 auto，补缝带用 background-attachment: fixed 让相位 = 视口。 */
-/* 座位顶端往上 36px 的渐隐带：正文/台账行滚到输入框区域时先淡出，再压到座位地面上；
-   官方座位也是 36px 蒙层，两页共用。 */
-${P} [data-phase='active'] [data-composer-seat]::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -${SEAT_FADE_PX}px;
-  height: ${SEAT_FADE_PX}px;
-  z-index: -1;
-  pointer-events: none;
-${groundRepaint()}
-  mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 1) 100%);
-}
-
 ${P} [data-phase='active'] [data-composer-seat]::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
-  top: 0;
-  bottom: 0;
   width: min(calc(100% - 2 * var(--dsh-composer-side-clearance)), var(--dsh-composer-card-max-width));
   margin-inline: auto;
+  bottom: 0;
+  height: ${SEAT_BAND_PX}px;
   z-index: -1;
   pointer-events: none;
 ${groundRepaint()}
@@ -256,12 +241,12 @@ ${P} [data-phase='active'] [data-composer-seat] ${DOCK_CARDS} {
 ${P} [data-phase='active'] [data-composer-seat] ${DOCK_CARDS}::after {
   content: '';
   position: absolute;
-  top: calc(100% - 20px);
+  top: calc(-1 * ${DOCK_TOP_PAD_PX}px);
   left: 0;
   right: 0;
   width: min(100%, var(--dsh-composer-card-max-width));
   margin-inline: auto;
-  height: calc(${STACK_GAP} + 20px + 24px);
+  height: calc(100% + ${DOCK_TOP_PAD_PX}px + ${STACK_GAP} + 24px);
   z-index: -1;
   pointer-events: none;
 ${groundRepaint()}
