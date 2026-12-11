@@ -1,6 +1,7 @@
 
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { isHarnessError, LlmError } from '@deepseek-ai/dsh-llm'
 import type { StreamChunk } from '@deepseek-ai/dsh-llm'
 import { CodeBuddyAdapter, ADAPTIVE_RUNGS, effectiveReasoningEffort, mapFinish, mapUsage, parseSseLine, toWireMessages, toWireTools } from '../lib/adapter.js'
 import { BASE_URL } from '../lib/constants.js'
@@ -519,7 +520,12 @@ describe('CodeBuddyAdapter「自适应 API 拦截」阶梯（11128 有界降级�
   it('非 11128 错误不重试（IP 白名单等原样透传）', async () => {
     const bodies = stubFetch([otherError, ok])
     try {
-      await assert.rejects(drain(makeAdapter()), /ip not in whitelist/u)
+      await assert.rejects(drain(makeAdapter()), (error) => {
+        assert.ok(isHarnessError(error))
+        assert.equal(error.code, 'PROVIDER')
+        assert.match(error.message, /ip not in whitelist/u)
+        return true
+      })
       assert.equal(bodies.length, 1)
     } finally {
       globalThis.fetch = originalFetch
@@ -529,7 +535,13 @@ describe('CodeBuddyAdapter「自适应 API 拦截」阶梯（11128 有界降级�
   it('阶梯用尽：四格全拒后报明确错误（不无限重试）', async () => {
     const bodies = stubFetch([reject])
     try {
-      await assert.rejects(drain(makeAdapter()), /已尝试自动降级/u)
+      await assert.rejects(drain(makeAdapter()), (error) => {
+        assert.ok(isHarnessError(error))
+        assert.equal(error.code, 'PROVIDER', '降级用尽仍抛 PROVIDER，不进入 DSH 自动重试')
+        assert.match(error.message, /Illegal API invocation/u)
+        assert.match(error.message, /已尝试自动降级/u)
+        return true
+      })
       assert.equal(bodies.length, ADAPTIVE_RUNGS.length)
     } finally {
       globalThis.fetch = originalFetch
@@ -554,9 +566,10 @@ describe('CodeBuddyAdapter「自适应 API 拦截」阶梯（11128 有界降级�
     const bodies = stubFetch([reject, ok])
     try {
       await assert.rejects(drain(makeAdapter({ autoAdapt: () => false })), (error) => {
-        const message = error instanceof Error ? error.message : String(error)
-        assert.match(message, /Illegal API invocation/u)
-        assert.ok(!message.includes('已尝试自动降级'))
+        assert.ok(isHarnessError(error))
+        assert.equal(error.code, 'PROVIDER')
+        assert.match(error.message, /Illegal API invocation/u)
+        assert.ok(!error.message.includes('已尝试自动降级'))
         return true
       })
       assert.equal(bodies.length, 1)
@@ -564,6 +577,76 @@ describe('CodeBuddyAdapter「自适应 API 拦截」阶梯（11128 有界降级�
       globalThis.fetch = originalFetch
     }
   })
+})
+
+describe('CodeBuddyAdapter 上游 HTTP 拒绝：失败码归类与上游说明', () => {
+  const SYSTEM = 'You are an AI agent powered by DeepSeek Harness.'
+  const API_KEY = 'test-key'
+
+  function makeAdapter() {
+    return new CodeBuddyAdapter({
+      models: () => [],
+      resolveApiKey: async () => API_KEY,
+      account: () => undefined,
+      streamIdleTimeoutMs: 10_000,
+    })
+  }
+
+  async function upstreamFailure(body: () => Response) {
+    let requests = 0
+    globalThis.fetch = async () => {
+      requests += 1
+      return body()
+    }
+    try {
+      try {
+        for await (const chunk of makeAdapter().stream({ provider: 'codebuddy-credits', model: 'hy4-preview', system: SYSTEM, messages: [] })) void chunk
+      } catch (error) {
+        assert.ok(error instanceof LlmError)
+        return { error, requests, status: error.failure.status }
+      }
+      throw new Error('应当被上游拒绝')
+    } finally {
+      globalThis.fetch = originalFetch
+    }
+  }
+
+  it('429 空响应体 → RATE_LIMIT，消息写明上游未返回说明且不含凭据', async () => {
+    const { error, requests } = await upstreamFailure(() => new Response('', { status: 429 }))
+    assert.equal(error.code, 'RATE_LIMIT')
+    assert.equal(error.message, 'CodeBuddy 请求失败（HTTP 429）：上游未返回说明')
+    assert.ok(!error.message.includes(API_KEY), '错误消息不得包含凭据')
+    assert.equal(requests, 1, '429 不走 11128 降级阶梯')
+  })
+
+  it('429 非 JSON 响应体 → RATE_LIMIT，消息带上游摘录', async () => {
+    const { error } = await upstreamFailure(() => new Response('<html>too many\nrequests</html>', { status: 429 }))
+    assert.equal(error.code, 'RATE_LIMIT')
+    assert.equal(error.message, 'CodeBuddy 请求失败（HTTP 429）：<html>too many requests</html>')
+  })
+
+  it('429 JSON { msg } → RATE_LIMIT，消息保持现有文案', async () => {
+    const { error, status } = await upstreamFailure(() => new Response(JSON.stringify({ msg: 'rate limited' }), { status: 429 }))
+    assert.equal(error.code, 'RATE_LIMIT')
+    assert.equal(status, 429)
+    assert.equal(error.message, 'CodeBuddy 请求被拒（HTTP 429）：rate limited')
+  })
+
+  for (const status of [500, 502, 503]) {
+    it(`${status} → SERVER`, async () => {
+      const { error, requests } = await upstreamFailure(() => new Response('', { status }))
+      assert.equal(error.code, 'SERVER')
+      assert.equal(requests, 1)
+    })
+  }
+
+  for (const status of [400, 401, 403]) {
+    it(`${status} → 仍是 PROVIDER`, async () => {
+      const { error, requests } = await upstreamFailure(() => new Response('', { status }))
+      assert.equal(error.code, 'PROVIDER')
+      assert.equal(requests, 1)
+    })
+  }
 })
 
 describe('CodeBuddyAdapter 图片能力预检与上游错误文案', () => {
