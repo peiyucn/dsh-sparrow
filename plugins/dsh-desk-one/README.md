@@ -18,7 +18,7 @@ English | [简体中文](README.zh-CN.md)
 
 ## Requirements
 
-* DSH >=0.3.0-alpha.1 <0.3.1-0 (plugin version 0.3.0-alpha.1)
+* DSH >=0.3.0-alpha.1 <0.3.1-0 (plugin version 0.3.0-rc.1)
 * Node.js ^24.22.3 || >=26.13.1, matching DSH 0.3
 * Notes, tasks and session management need no network or account setup. **Schedule aggregation** needs at least one source configured in the panel (WeCom CalDAV sync password, iCloud app-specific password, or personal Outlook via Microsoft Graph); public ICS subscriptions are added from the same settings page.
 
