@@ -1,8 +1,9 @@
 
 
 import { nestTree } from '../../tree.js'
+import type { SessionOrigin } from '@deepseek-ai/dsh-session'
 
-export type SessionOrigin = 'subagent' | 'side'
+export type { SessionOrigin }
 
 export interface SessionTreeHeader {
   readonly id: string
@@ -11,7 +12,7 @@ export interface SessionTreeHeader {
   readonly origin?: SessionOrigin
 }
 
-export function isChildOrigin(origin: SessionOrigin | undefined): boolean {
+export function isChildOrigin(origin: SessionOrigin | undefined): origin is 'subagent' | 'side' {
   return origin === 'subagent' || origin === 'side'
 }
 

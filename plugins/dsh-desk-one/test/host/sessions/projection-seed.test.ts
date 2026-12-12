@@ -6,7 +6,7 @@ import {
   finalizeRestoredSessions, healMissingSessionProjections, seedSessionProjections,
 } from '../../../lib/host/sessions/projection-seed.js'
 
-type ProjectionBlock = { kind: string, asOfSeq: number, values: Record<string, unknown> }
+type ProjectionBlock = { kind?: string, asOfSeq: number, values: Record<string, unknown> }
 type SessionPayload = {
   sessionId?: string,
   projections?: ProjectionBlock,
@@ -15,11 +15,11 @@ type SessionPayload = {
   agentAvailable?: boolean,
 }
 type SeedOptions = {
-  headers?: Array<{ id: string }>,
+  headers?: Array<{ id: string, origin?: string, parentSession?: string }>,
   rows?: Map<string, { values: Record<string, unknown> }>,
   coldValues?: (header: { id: string }) => Record<string, unknown>,
-  cacheAvailable?: boolean,
-  coldSignature?: number,
+  writeAvailable?: boolean,
+  writeThrows?: boolean,
   summaryKeys?: string[],
   live?: (id: string) => boolean,
   statThrows?: Set<string>,
@@ -30,102 +30,116 @@ type SeedOptions = {
 function makeCtx(options: SeedOptions = {}) {
   const {
     headers = [], rows = new Map(), coldValues = () => ({ title: '冷标题', sessionStats: { turns: 3 } }),
-    cacheAvailable = true, coldSignature = 3, summaryKeys, live = () => false,
+    writeAvailable = true, writeThrows = false, summaryKeys, live = () => false,
     statThrows = new Set(), openThrows = new Set(),
   } = options
   const emitted: Array<{ event: string, payload: SessionPayload }> = []
   const warnings: string[] = []
   const headerById = new Map(headers.map(header => [String(header.id), header] as const))
-  let coldCalls = 0
   let openCalls = 0
+  let prepareCalls = 0
+  let writeCalls = 0
 
-  const cache = {
+  const select = (values: Record<string, unknown>, keys?: readonly string[]) => {
+    if (keys === undefined) return values
+    const selected = Object.fromEntries(keys.filter(key => Object.hasOwn(values, key)).map(key => [key, values[key]]))
+    return Object.keys(selected).length === 0 ? undefined : selected
+  }
 
-    cachedSnapshot(meta, keys) {
+  const projections = {
+    getProjectionsFromCache(meta: { id: unknown }, keys?: readonly string[]) {
       const row = rows.get(String(meta.id))
       if (row === undefined) return undefined
-      const selected = keys === undefined
-        ? row.values
-        : Object.fromEntries(keys.filter(key => Object.hasOwn(row.values, key)).map(key => [key, row.values[key]]))
-      if (Object.keys(selected).length === 0) return undefined
-      return { asOfSeq: 7, values: selected }
+      const values = select(row.values, keys)
+      return values === undefined ? undefined : { asOfSeq: 7, values }
     },
-
-    coldSnapshot(meta, inheritedEventCount, events) {
-      coldCalls += 1
-      assert.equal(typeof inheritedEventCount, 'number')
-      assert.ok(Array.isArray(events))
-      const values = coldValues(meta)
-      rows.set(String(meta.id), { values })
-      return { asOfSeq: 9, values }
+    getProjections(session: { id?: unknown, header?: { id: unknown } }, keys?: readonly string[]) {
+      const id = String(session.id ?? session.header?.id)
+      const header = headerById.get(id)
+      if (header === undefined) return undefined
+      const values = select(coldValues(header), keys)
+      return values === undefined ? undefined : { asOfSeq: 9, values }
     },
+    ...summaryKeys === undefined ? {} : { summaryKeys: () => summaryKeys },
   }
-  if (coldSignature === 2) {
 
-    cache.coldSnapshot = function coldSnapshotTwo(meta) {
-      coldCalls += 1
-      return { asOfSeq: 1, values: { title: String(meta.id) } }
-    }
-  }
+  const dataService = writeAvailable
+    ? {
+        async open(id: unknown) {
+          openCalls += 1
+          if (openThrows.has(String(id))) throw new Error('open boom')
+          const header = headerById.get(String(id))
+          if (header === undefined) throw new Error('not found')
+          return { header, flush: async () => {}, close: async () => {} }
+        },
+      }
+    : undefined
+
+  const cache = writeAvailable
+    ? {
+        async write(session: { id: string }) {
+          writeCalls += 1
+          if (writeThrows) throw new Error('write boom')
+          const header = headerById.get(String(session.id))
+          if (header === undefined) throw new Error('not found')
+          rows.set(String(session.id), { values: coldValues(header) })
+        },
+      }
+    : undefined
 
   const ctx = {
     sessionPersistence: {
-      stat: async (id) => {
+      stat: async (id: unknown) => {
         if (statThrows.has(String(id))) throw new Error('stat boom')
         const header = headerById.get(String(id))
         return header === undefined ? undefined : { header, revision: 1 }
       },
-      open: async (id) => {
-        openCalls += 1
-        if (openThrows.has(String(id))) throw new Error('open boom')
-        const header = headerById.get(String(id))
-        if (header === undefined) throw new Error('not found')
-        return {
-          header,
-          inheritedEventCount: 0,
-          read: async () => ({ eventState: {}, events: [] }),
-          close: async () => {},
-        }
+    },
+    sessions: {
+      get: (id: unknown) => live(String(id)) ? { id } : undefined,
+      prepare: (data: { header: { id: unknown } }) => {
+        prepareCalls += 1
+        return { id: String(data.header.id) }
       },
     },
-    sessions: { get: (id) => live(String(id)) ? { id } : undefined },
     agents: { get: () => undefined },
-    get: (name) => {
-      if (name === 'sessionProjectionCache') return cacheAvailable ? cache : undefined
-      if (name === 'sessionProjections' && summaryKeys !== undefined) return { summaryKeys: () => summaryKeys }
+    get: (name: string) => {
+      if (name === 'sessionProjections') return projections
+      if (name === 'sessionData') return dataService
+      if (name === 'sessionProjectionCache') return cache
       return undefined
     },
-    logger: { warn: (message) => { warnings.push(message) }, info: (message) => { warnings.push(message) } },
-    emit: (event, payload) => { emitted.push({ event, payload }) },
+    logger: { warn: (message: string) => { warnings.push(message) }, info: (message: string) => { warnings.push(message) } },
+    emit: (event: string, payload: SessionPayload) => { emitted.push({ event, payload }) },
   }
-  return { ctx, emitted, warnings, rows, calls: () => ({ coldCalls, openCalls }) }
+  return {
+    ctx, emitted, warnings, rows,
+    calls: () => ({ openCalls, prepareCalls, writeCalls }),
+  }
 }
 
 
-const header = (id, extra = {}) => ({ id, createdAt: 1, isSeeded: false, cwd: 'C:\\w', ...extra })
+const header = (id: string, extra: Record<string, unknown> = {}) => ({ id, createdAt: 1, isSeeded: false, cwd: 'C:\\w', ...extra })
 
 describe('projection-seed：还原 / 启动修复的投影行回填', () => {
-  it('缓存行缺失 应该 读一次冷日志并走 coldSnapshot 写回（带 cached 投影块）', async () => {
+  it('缓存行缺失 应该 经 sessionData.open + sessions.prepare + cache.write 回填并补 cached 投影块', async () => {
     const { ctx, rows, calls } = makeCtx({ headers: [header('s1')] })
     const facts = await seedSessionProjections(ctx, ['s1'])
-    assert.equal(calls().openCalls, 1, '缺行必须读完整冷日志')
-    assert.equal(calls().coldCalls, 1, '必须调用官方 coldSnapshot 写回')
+    assert.deepEqual(calls(), { openCalls: 1, prepareCalls: 1, writeCalls: 1 })
     const entry = facts.get('s1')
     assert.ok(entry !== undefined)
     assert.equal(entry.projections?.asOfSeq, 9)
     assert.equal(entry.projections?.values.title, '冷标题')
-
     assert.equal(rows.get('s1')?.values.title, '冷标题')
   })
 
-  it('行已可用 应该 零日志读取（stat + cachedSnapshot 即可）', async () => {
+  it('行已可用 应该 零日志读取（stat + getProjectionsFromCache 即可）', async () => {
     const { ctx, calls } = makeCtx({
       headers: [header('s1')],
       rows: new Map([['s1', { values: { title: '缓存标题', sessionStats: { turns: 5 } } }]]),
     })
     const facts = await seedSessionProjections(ctx, ['s1'])
-    assert.equal(calls().openCalls, 0, '行可用时不得再折日志')
-    assert.equal(calls().coldCalls, 0)
+    assert.deepEqual(calls(), { openCalls: 0, prepareCalls: 0, writeCalls: 0 })
     const entry = facts.get('s1')
     assert.equal(entry?.projections?.values.title, '缓存标题')
     assert.equal(entry?.blank, false)
@@ -140,40 +154,40 @@ describe('projection-seed：还原 / 启动修复的投影行回填', () => {
     assert.equal(facts.get('empty')?.blank, true)
   })
 
-  it('子会话 行有 title 但缺 subagent 单元 应该 重新折叠（composer displayTitle 依赖它）', async () => {
+  it('子会话 行有 title 但缺 subagent 单元 应该 重新回填（composer displayTitle 依赖它）', async () => {
     const { ctx, calls } = makeCtx({
       headers: [header('c1', { origin: 'subagent', parentSession: 'p' })],
       rows: new Map([['c1', { values: { title: '子会话标题' } }]]),
       coldValues: () => ({ title: '子会话标题', subagent: { mode: 'one-shot', label: '审查代码' } }),
     })
     const facts = await seedSessionProjections(ctx, ['c1'])
-    assert.equal(calls().coldCalls, 1, '缺 subagent 单元必须回填（否则 composer 显示裸 id）')
+    assert.equal(calls().writeCalls, 1, '缺 subagent 单元必须回填（否则 composer 显示裸 id）')
     assert.equal(facts.get('c1')?.projections?.values.subagent?.label, '审查代码')
   })
 
-  it('缓存服务不可用 应该 仍返回 header 事实（added 只补条目）且不抛错', async () => {
-    const { ctx, warnings } = makeCtx({ headers: [header('s1')], cacheAvailable: false })
+  it('宿主没有公共写回面 应该 仍返回 header 事实且不抛错', async () => {
+    const { ctx, warnings } = makeCtx({ headers: [header('s1')], writeAvailable: false })
     const facts = await seedSessionProjections(ctx, ['s1'])
     assert.equal(facts.get('s1')?.projections, undefined)
     assert.equal(facts.get('s1')?.header.id, 's1')
-    assert.ok(warnings.some(message => message.includes('coldSnapshot')), `应有降级告警，实际：${JSON.stringify(warnings)}`)
+    assert.ok(warnings.some(message => message.includes('跳过投影行回填')), `应有降级告警，实际：${JSON.stringify(warnings)}`)
   })
 
-  it('官方 coldSnapshot 签名不认识（形参不足 3）应该 拒绝调用并降级', async () => {
-    const { ctx, calls, warnings } = makeCtx({ headers: [header('s1')], coldSignature: 2 })
-    const facts = await seedSessionProjections(ctx, ['s1'])
-    assert.equal(calls().coldCalls, 0, '形参不足时不得猜着调用')
-    assert.equal(facts.get('s1')?.projections, undefined)
-    assert.ok(warnings.some(message => message.includes('coldSnapshot')))
+  it('写回抛错 应该 只告警并降级（不中断整批）', async () => {
+    const { ctx, warnings } = makeCtx({ headers: [header('bad'), header('good')], writeThrows: true })
+    const facts = await seedSessionProjections(ctx, ['bad', 'good'])
+    assert.equal(facts.has('bad'), true)
+    assert.equal(facts.get('bad')?.projections, undefined)
+    assert.ok(warnings.some(message => message.includes('write boom')))
   })
 
-  it('读冷日志失败 应该 只告警并继续下一条（不中断整批）', async () => {
+  it('打开会话数据失败 应该 只告警并继续下一条', async () => {
     const { ctx, warnings } = makeCtx({
       headers: [header('bad'), header('good')],
       openThrows: new Set(['bad']),
     })
     const facts = await seedSessionProjections(ctx, ['bad', 'good'])
-    assert.equal(facts.has('bad'), true, '拿得到 header 的条目仍要保留（added 补条目）')
+    assert.equal(facts.has('bad'), true)
     assert.equal(facts.get('bad')?.projections, undefined)
     assert.equal(facts.get('good')?.projections?.values.title, '冷标题')
     assert.ok(warnings.some(message => message.includes('bad')))
@@ -245,14 +259,14 @@ describe('projection-seed：还原 / 启动修复的投影行回填', () => {
     const store = createHeaderFactsStore(async () => ({ headers: [header('a')], sizes: new Map() }), 30_000, () => 0)
     await healMissingSessionProjections(ctx, store)
     assert.deepEqual(emitted, [])
-    assert.equal(calls().openCalls, 0)
+    assert.deepEqual(calls(), { openCalls: 0, prepareCalls: 0, writeCalls: 0 })
   })
 
-  it('宿主没有 coldSnapshot 写回面时 heal 应该 直接返回（不白读整机日志）', async () => {
-    const { ctx, emitted, calls } = makeCtx({ headers: [header('s1')], cacheAvailable: false })
+  it('宿主没有公共写回面时 heal 应该 直接返回（不白读整机日志）', async () => {
+    const { ctx, emitted, calls } = makeCtx({ headers: [header('s1')], writeAvailable: false })
     const store = createHeaderFactsStore(async () => ({ headers: [header('s1')], sizes: new Map() }), 30_000, () => 0)
     await healMissingSessionProjections(ctx, store)
     assert.deepEqual(emitted, [])
-    assert.equal(calls().openCalls, 0)
+    assert.deepEqual(calls(), { openCalls: 0, prepareCalls: 0, writeCalls: 0 })
   })
 })

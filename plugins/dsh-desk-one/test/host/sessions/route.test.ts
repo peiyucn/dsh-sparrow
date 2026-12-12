@@ -24,11 +24,9 @@ type TrashSpec = {
   subagents?: TrashSubagent[],
 }
 type ProjectionCache = {
-  cachedSnapshot: (meta: unknown, keys: unknown) => unknown,
-  coldSnapshot: (meta: unknown, inheritedEventCount: unknown, events: unknown[]) => {
-    asOfSeq: number,
-    values: Record<string, unknown>,
-  },
+  getProjectionsFromCache: (meta: unknown, keys?: unknown) => unknown,
+  getProjections: (session: unknown, keys?: unknown) => unknown,
+  write: (session: unknown) => Promise<void>,
 }
 type SessionPayload = {
   sessionId?: string,
@@ -128,18 +126,30 @@ async function makeTrashEntry(layout: { sessions: string, trash: string }, { tra
 
 
 function makeProjectionCache(titles: Map<string, string>) {
-  const coldCalls: Array<{ id: string, inheritedEventCount: unknown, eventCount: number }> = []
+  const coldCalls: Array<{ id: string }> = []
+  const rows = new Map<string, { asOfSeq: number, values: Record<string, unknown> }>()
+  const select = (row: { asOfSeq: number, values: Record<string, unknown> }, keys?: unknown) => {
+    if (keys === undefined) return row
+    const selected = Object.fromEntries((keys as readonly string[]).filter(key => Object.hasOwn(row.values, key)).map(key => [key, row.values[key]]))
+    return Object.keys(selected).length === 0 ? undefined : { asOfSeq: row.asOfSeq, values: selected }
+  }
+  const valuesFor = (id: string) => ({ title: titles.get(id) ?? id, sessionStats: { turns: 3 } })
   return {
     coldCalls,
     cache: {
-      cachedSnapshot(meta, keys) {
-        void meta
-        void keys
-        return undefined
+      getProjectionsFromCache(meta, keys) {
+        const row = rows.get(String((meta as { id: string }).id))
+        return row === undefined ? undefined : select(row, keys)
       },
-      coldSnapshot(meta, inheritedEventCount, events) {
-        coldCalls.push({ id: String(meta.id), inheritedEventCount, eventCount: events.length })
-        return { asOfSeq: 11, values: { title: titles.get(String(meta.id)) ?? String(meta.id), sessionStats: { turns: 3 } } }
+      getProjections(session) {
+        const id = String((session as { id: string }).id)
+        const row = rows.get(id)
+        return row ?? { asOfSeq: 11, values: valuesFor(id) }
+      },
+      async write(session) {
+        const id = String((session as { id: string }).id)
+        coldCalls.push({ id })
+        rows.set(id, { asOfSeq: 11, values: valuesFor(id) })
       },
     },
   }
@@ -200,7 +210,7 @@ async function buildHarness({
   const deskDomain = { name: 'desk_one', table: fakeTable, close: async () => {} }
 
   const ctx = {
-    sessions: { get: () => undefined },
+    sessions: { get: () => undefined, prepare: (data: { header: { id: unknown } }) => ({ id: String(data.header.id) }) },
     agents: { get: () => undefined },
     workspaceRegistry: {
       archivedSessionIds: archived,
@@ -292,7 +302,21 @@ async function buildHarness({
     emit: (event, payload) => { emitted.push({ event, payload }) },
 
     parallel: async (event, payload) => { parallelEvents.push({ event, payload }); return [] },
-    get: (name) => (name === 'sessionQuery' ? sessionQuery : name === 'sessionProjectionCache' ? projectionCache : undefined),
+    get: (name) => {
+      if (name === 'sessionQuery') return sessionQuery
+      if (name === 'sessionProjectionCache') return projectionCache
+      if (name === 'sessionProjections') return projectionCache
+      if (name === 'sessionData') {
+        return {
+          open: async (id: unknown) => {
+            const header = headerById.get(String(id))
+            if (header === undefined) throw new Error(`not found: ${String(id)}`)
+            return { header, flush: async () => {}, close: async () => {} }
+          },
+        }
+      }
+      return undefined
+    },
   }
 
   await apply(ctx, { trashRoot })

@@ -2,11 +2,11 @@
 
 > 只登记**当前仍欠官方的债**。公开服务 / 槽位 / 事件 / data 属性的正常使用不记；历史查 git log。
 > 新增条目须 owner 认可，官方补齐公开能力后删条目。
-> 跟版复核：dsh `0.2.3-alpha.4`（2026-12-06，tag `da0d984253`）。明细见 [`0.2.3-alpha.3.md`](upstream/0.2.3-alpha.3.md) 与 [`0.2.3-alpha.4.md`](upstream/0.2.3-alpha.4.md)。
+> 跟版复核：dsh `0.3.0-alpha.1`（2026-12-12，tag `741a7ae1`）。明细见 [`0.2.3-alpha.3.md`](upstream/0.2.3-alpha.3.md)、[`0.2.3-alpha.4.md`](upstream/0.2.3-alpha.4.md) 与 [`0.3.0-alpha.1.md`](upstream/0.3.0-alpha.1.md)。
 
 ## A. 私有 seam（官方无公开能力）
 
-2026-12-06 alpha.4 复核：`session_projcache` 域版本仍为 7、表 `sessions` 与 `cachedSnapshot` / `coldSnapshot` 签名未变；`WorkspaceRegistry` 的 `enqueueOperation` / `requireState` / `setState` 与归档方法均未变。
+2026-12-12 0.3.0-alpha.1 复核：`session_projcache` 域版本仍为 7、表 `sessions` 与 `{ identity, rows: { key: { ver, seq, val } } }` 记录形状未变；官方删除了 `cachedSnapshot` / `coldSnapshot`，新增 `sessionProjections.getProjectionsFromCache` / `getProjections` 与 `checkpointRowsForHeader`。`WorkspaceRegistry` 的 `enqueueOperation` / `requireState` / `setState` 与归档方法均未变。
 
 1. **`dsh-desk-one` — WorkspaceRegistry 私有写通道**
    `src/host/sessions/archive-set.ts` 的 `mutateArchivedSet`（`enqueueOperation` + `requireState` +
@@ -15,11 +15,13 @@
    回收站还原（加回但不触发 `session-archived`）、父子归档对齐、幽灵 id 清扫。用户归档 / 取消归档走官方
    `archiveSession` / `unarchiveSession`。缺失该私有面 → 插件自停用（只停本插件）。
 
-2. **`dsh-desk-one` — 官方投影缓存行直读 / 删行 / 清扫**
-   `src/host/sessions/projection.ts`：读 `session_projcache` 行（展示事实 / 空白判定）、移入回收站 /
-   永久删除后失效对应行、启动清扫陈旧行；回收站会话的行必须保留。官方服务只公开读写快照，**没有删行 /
-   清扫 API**。域与表名取公开的 `projectionCacheDomainSpec`（解析不到才回退字面量）。
-   读取失败按「无数据」降级，失效失败重试一次 + 启动清扫兜底。
+2. **`dsh-desk-one` — 官方投影缓存删行 / 清扫**
+   展示事实（turns / tokens / lastPromptAt / blank）与冷标题改走公开的
+   `ctx.sessionProjections.getProjectionsFromCache`；启动暖缓存改走公开的
+   `ctx.sessionData.open` + `ctx.sessions.prepare` + `ctx.sessionProjectionCache.write`。
+   只有「移入回收站 / 永久删除后失效对应行」与「启动清扫陈旧行」仍直接操作 `session_projcache` 表
+   （回收站会话的行必须保留），官方没有删行 / 清扫 API。域与表名取公开的 `projectionCacheDomainSpec`
+   （解析不到才回退字面量）。读取失败按「无数据」降级，失效失败重试一次 + 启动清扫兜底。
 
 ## B. 刻意改官方默认外观（均不带官方默认门）
 
@@ -28,9 +30,6 @@
    官方 label 阶梯，让悬停卡跟随主题。
 2. **`dsh-theme-tone` — 其他浮层材料修正**：`src/surfaces.ts` 停靠卡（todo / goal / queue）换不透明
    抬升面；菜单分组标题补不透明底；输入框触发菜单的官方色块提示改成列表内容渐隐。
-3. **`dsh-theme-tone` — 轮次导航恒显**：`src/nav-pin.ts` 把官方 900px 隐藏改成 700px 才停显
-   （hover / focus 淡入）。内容宽度自 0.2.3-alpha.3 起完全交回官方（自适应 680–880 + 持久化偏好 +
-   拖拽手柄），theme-tone 不再覆盖宽度轴。
 
 ## C. 静默失效风险（官方改名 / 改结构即失效，没有门能拦）
 

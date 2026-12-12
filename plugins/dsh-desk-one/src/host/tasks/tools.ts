@@ -27,7 +27,7 @@ function normalizeUnlinkIds(value: unknown): readonly string[] {
 export function registerTaskTools(ctx: Context, store: DeskStore): void {
   ctx.tools.register(defineTool({
     name: 'desk_task_add',
-    environment: 'independent',
+    host: 'independent',
     description: 'Add a task to the user\'s desk board (todo lane by default). Title is required; due date is day-granular (YYYY-MM-DD). Set link_current_session true to attach this conversation to the task.',
     parameters: {
       title: { type: 'string', required: true, description: 'Task title (at most 200 characters).' },
@@ -67,7 +67,7 @@ export function registerTaskTools(ctx: Context, store: DeskStore): void {
 
   ctx.tools.register(defineTool({
     name: 'desk_task_list',
-    environment: 'independent',
+    host: 'independent',
     description: 'List desk tasks in board order. Excludes archived tasks by default; optionally filter by lane, keyword, group, or the current conversation link.',
     parameters: {
       status: { type: 'string', enum: TASK_STATUSES, description: 'Only tasks in this lane.' },
@@ -105,7 +105,7 @@ export function registerTaskTools(ctx: Context, store: DeskStore): void {
 
   ctx.tools.register(defineTool({
     name: 'desk_task_update',
-    environment: 'independent',
+    host: 'independent',
     description: 'Update one desk task (title, description, lane, color, due date, order, group). Set link_current_session true to attach this conversation to an existing task; set unlink_current_session true or pass unlink_session_ids to detach linked sessions. Use desk_task_list to get the current revision and sessionIds first.',
     parameters: {
       id: { type: 'string', required: true, description: 'Task id from desk_task_list.' },
@@ -193,7 +193,7 @@ export function registerTaskTools(ctx: Context, store: DeskStore): void {
 
   ctx.tools.register(defineTool({
     name: 'desk_task_complete',
-    environment: 'independent',
+    host: 'independent',
     description: 'Mark one desk task as done. Use desk_task_list to get the current revision first.',
     parameters: {
       id: { type: 'string', required: true, description: 'Task id from desk_task_list.' },
@@ -212,7 +212,7 @@ export function registerTaskTools(ctx: Context, store: DeskStore): void {
 
   ctx.tools.register(defineTool({
     name: 'desk_task_archive',
-    environment: 'independent',
+    host: 'independent',
     description: 'Archive one done-lane desk task (or restore an archived one). Archived tasks leave the board but stay recoverable; only Done cards can be archived.',
     parameters: {
       id: { type: 'string', required: true, description: 'Task id from desk_task_list (pass include_archived to see them).' },
@@ -232,7 +232,7 @@ export function registerTaskTools(ctx: Context, store: DeskStore): void {
 
   ctx.tools.register(defineTool({
     name: 'desk_task_delete',
-    environment: 'independent',
+    host: 'independent',
     description: 'Permanently delete one desk task card. Only use when the user explicitly asks to delete the card; use desk_task_list to get the current revision first. Linked sessions and groups are not deleted.',
     parameters: {
       id: { type: 'string', required: true, description: 'Task id from desk_task_list.' },

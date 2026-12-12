@@ -32,10 +32,10 @@ DeskOne 的定位是"人与 agent 共享的工作台"，会话是工作台里的
 | :--- | :--- |
 | `archive.ts` | 纯逻辑的聚合出口：配置归一、sidecar v1/v2 解析、归档树 / 父子对齐 / 子树 id、header 事实缓存、LRU / 预算 / 有界并发、掩码与强确认（实现分别落在 `archive-config` / `session-tree` / `facts-store`，`archive.ts` 只做再导出） |
 | `compat.ts` | 会话格式门：`SESSION_FORMAT_VERSION` 支持集合 + 宿主 header.version 真值门 |
-| `gates.ts` | 唯一私有 seam 的启动自检：`WorkspaceRegistry` 写通道（仅静默维护：移入回收站 / 删除 / 还原 / 父子对齐） |
+| `gates.ts` | `WorkspaceRegistry` 私有 seam 的启动自检（仅静默维护：移入回收站 / 删除 / 还原 / 父子对齐） |
 | `headers.ts` | `sessionPersistence.list()` 公开快照（headers / sizes / location）+ TTL 单飞缓存 |
-| `projection.ts` | 投影缓存读取（`cachedSnapshot` 形参自适应）、失效、启动清扫（**保留回收站会话行**） |
-| `projection-seed.ts` | 还原 / 启动修复：冷日志 → `coldSnapshot` 写回 → 补发带 cached 块的 `api-session/added` |
+| `projection.ts` | 投影缓存公共读（`getProjectionsFromCache`）、展示事实 / 空白判定、失效、启动清扫（**保留回收站会话行**） |
+| `projection-seed.ts` | 还原 / 启动修复：`sessionData.open` + `sessions.prepare` + `sessionProjectionCache.write` 回填 → 补发带 cached 块的 `api-session/added` |
 | `titles.ts` | 标题三档（live 投影 → 冷投影行 → 有界日志折叠）+ 子会话标签三档 |
 | `archive-set.ts` | 用户归档 / 取消归档委托官方 `workspaceRegistry.archiveSession/unarchiveSession`；私有写链仅服务静默维护（回收站 / 删除 / 还原 / 父子对齐）、幽灵 id 清扫、工作区记账、added 事件补发 |
 | `trash.ts` | 回收站清单 / 位置 / 还原 / 删除（sidecar 磁盘格式 **`dsh-archive-manage.json` 不变**） |
@@ -67,9 +67,9 @@ DeskOne 的定位是"人与 agent 共享的工作台"，会话是工作台里的
 | 项 | 决定 |
 |---|---|
 | 存储 | 不新增表、不写 `desk_one` 域；归档集在官方 workspace 域，回收站在磁盘 `trashRoot`，投影行在官方 `session_projcache` |
-| 私有 seam | 现仅剩 1 条私有面：WorkspaceRegistry 静默维护写通道（回收站 / 删除 / 还原 / 父子对齐；官方无「只改归档集」的公开原语）。`sessionPersistence.locate` 已改用公开 `snapshot.location`（2026-11-14）；投影缓存域已接入官方 `projectionCacheDomainSpec`，剩余 `session_projcache` 直读 / 删行 / 清扫属官方无 API 的遗留 |
+| 私有 seam | 两条私有面：① WorkspaceRegistry 静默维护写通道（回收站 / 删除 / 还原 / 父子对齐；官方无「只改归档集」的公开原语）；② 投影缓存删行 / 清扫（展示事实与冷标题已改走公开 `sessionProjections.getProjectionsFromCache`，暖缓存走公开 `sessionData.open` + `sessions.prepare` + `sessionProjectionCache.write`；官方仍无删行 / 清扫 API） |
 | 配置 | `apply(ctx, config)` 增加 `trashRoot`（默认 `$DSH_HOME/.sessions-trash`）；改过归档插件 `trashRoot` 的用户需把同一路径填到 desk-one |
-| 依赖 | `package.json` 的 sessions / agents / workspace / session-persistence / session-query / projection-cache 等官方包 peer + dev 统一精确 `0.2.3-alpha.4`，并进 `inject`（与归档插件同口径）。alpha.4 起 `session-query` 冷观测另需组合挂载 `session-data-persisted` 提供 `ctx.sessionData`；标准 base / web 组合已带，缺失时标题与子会话标签降级、不崩 |
+| 依赖 | `package.json` 的 sessions / agents / workspace / session-persistence / session-query / projection-cache 等官方包 peer + dev 统一精确 `0.3.0-alpha.1`，并进 `inject`（与归档插件同口径）。`session-query` 冷观测需组合挂载 `session-data-persisted` 提供 `ctx.sessionData`；标准 base / web 组合已带，缺失时标题、子会话标签与暖缓存降级、不崩 |
 | 备份定义 | 本插件没有独立「导出 / 打包」能力；spec 中的「备份」= 回收站（可逆移出 + sidecar 记账）。真正的导出/备份是新增功能，须另立项 |
 | 启动时机 | 扫描延迟 + 首次列表兜底；timer 在 `ctx.effect` 清理 |
 | 并发期 | 与归档插件并存时两边都扫描、共用默认回收站；Phase 2 无 UI，写路由仅供验证，界面操作留在 Phase 3 |

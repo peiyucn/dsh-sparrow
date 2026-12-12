@@ -29,11 +29,16 @@ function cachedTitle(ctx: Context, header: SessionHeader, live: unknown): string
   }
   if (live !== undefined) {
     const registry = ctx.get('sessionProjections') as unknown as {
-      snapshot?: (session: unknown, units: readonly string[]) => { values: Record<string, unknown> } | undefined
+      getProjections?: (session: unknown, keys?: readonly string[]) => { values?: Record<string, unknown>; error?: unknown } | undefined
     } | undefined
-    if (registry !== undefined && typeof registry.snapshot === 'function') {
+    if (registry !== undefined && typeof registry.getProjections === 'function') {
       try {
-        const hit = read(registry.snapshot(live, ['title'])?.values)
+        const snapshot = registry.getProjections(live, ['title'])
+        if (snapshot?.error !== undefined) {
+          ctx.logger.warn(`${PACKAGE_NAME}: 标题投影读取停止（${String(header.id)}）：${snapshot.error instanceof Error ? snapshot.error.message : String(snapshot.error)}`)
+          return undefined
+        }
+        const hit = read(snapshot?.values)
         if (hit !== undefined) return hit
       } catch (error) {
         ctx.logger.warn(`${PACKAGE_NAME}: 标题投影快照失败（${String(header.id)}）：${error instanceof Error ? error.message : String(error)}`)
@@ -110,11 +115,16 @@ export async function subagentLabel(ctx: Context, header: SessionHeader): Promis
   const live = ctx.sessions.get(sessionId)
   if (live !== undefined) {
     const registry = ctx.get('sessionProjections') as unknown as {
-      snapshot?: (session: unknown, units: readonly string[]) => { values: Record<string, SubagentIdentityValue | null | undefined> }
+      getProjections?: (session: unknown, keys?: readonly string[]) => { values?: Record<string, SubagentIdentityValue | null | undefined>; error?: unknown } | undefined
     } | undefined
-    if (registry !== undefined && typeof registry.snapshot === 'function') {
+    if (registry !== undefined && typeof registry.getProjections === 'function') {
       try {
-        const identity = registry.snapshot(live, ['subagent']).values.subagent
+        const snapshot = registry.getProjections(live, ['subagent'])
+        if (snapshot?.error !== undefined) {
+          ctx.logger.warn(`${PACKAGE_NAME}: subagent 投影读取停止（${String(sessionId)}）：${snapshot.error instanceof Error ? snapshot.error.message : String(snapshot.error)}`)
+          return undefined
+        }
+        const identity = snapshot?.values?.subagent
         if (identity === null || typeof identity !== 'object') return undefined
 
 

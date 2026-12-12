@@ -4,15 +4,13 @@ import type { Context } from '@deepseek-ai/cordis'
 import { SessionId, type SessionHeader } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-persistence'
-import { readColdSessionLog } from '@deepseek-ai/dsh-session-query'
-import type {} from '@deepseek-ai/dsh-session-query'
 import { createBudgetSignal, runBounded, type HeaderFactsStore } from './archive.js'
 import {
   PACKAGE_NAME, PROJECTION_SEED_BUDGET_MS, TITLE_FOLD_CONCURRENCY,
 } from './constants.js'
 import { emitSessionAdded } from './archive-set.js'
 import type { HeaderFacts } from './headers.js'
-import { cachedSnapshotOf, canWriteProjectionCache, coldSnapshotOf, readStrayBlankness, summaryBlockOf, type ProjectionBlock } from './projection.js'
+import { cachedSnapshotOf, canWriteProjectionCache, readStrayBlankness, seedColdProjections, summaryBlockOf, type ProjectionBlock } from './projection.js'
 
 
 interface SessionProjectionFacts {
@@ -31,14 +29,14 @@ function needsProjectionSeed(header: SessionHeader, block: ProjectionBlock | und
 }
 
 
-function blankOf(ctx: Context, sessionId: string, block: ProjectionBlock | undefined): boolean {
+function blankOf(ctx: Context, header: SessionHeader, block: ProjectionBlock | undefined): boolean {
   if (block !== undefined) {
     const metadata = block.values.sessionListMetadata as { readonly blank?: unknown } | undefined
     if (metadata?.blank === true) return true
     const stats = block.values.sessionStats as { readonly turns?: unknown } | undefined
     if (stats?.turns === 0) return true
   }
-  return readStrayBlankness(ctx, sessionId)
+  return readStrayBlankness(ctx, header)
 }
 
 
@@ -67,29 +65,19 @@ async function seedOneSession(
   const cached = cachedSnapshotOf(ctx, header)
   const cachedProjections = summaryBlockOf(ctx, cached)
   if (!needsProjectionSeed(header, cached)) {
-    return { header, blank: blankOf(ctx, id, cached), projections: cachedProjections }
+    return { header, blank: blankOf(ctx, header, cached), projections: cachedProjections }
   }
 
 
   if (!canWriteProjectionCache(ctx)) {
-    ctx.logger.warn(`${PACKAGE_NAME}: 宿主未提供可识别的 coldSnapshot，跳过投影行回填（${id}）`)
-    return degraded(header, cachedProjections, blankOf(ctx, id, cached))
+    ctx.logger.warn(`${PACKAGE_NAME}: 宿主未提供 sessionData.open / sessions.prepare / sessionProjectionCache.write，跳过投影行回填（${id}）`)
+    return degraded(header, cachedProjections, blankOf(ctx, header, cached))
   }
-  let log
-  try {
-    log = await readColdSessionLog(ctx.sessionPersistence, sessionId, signal)
-  } catch (error) {
-    if (!signal.aborted) {
-      ctx.logger.warn(`${PACKAGE_NAME}: 回填投影行读取冷日志失败（${id}）：${error instanceof Error ? error.message : String(error)}`)
-    }
-    return degraded(header, cachedProjections, blankOf(ctx, id, cached))
-  }
-  const seeded = coldSnapshotOf(ctx, log.header, log.inheritedEventCount, log.events)
+  const seeded = await seedColdProjections(ctx, header)
   if (seeded === undefined) {
-    ctx.logger.warn(`${PACKAGE_NAME}: 投影行回填不可用（${id}）：宿主未提供可识别的 coldSnapshot`)
-    return degraded(header, cachedProjections, blankOf(ctx, id, cached))
+    return degraded(header, cachedProjections, blankOf(ctx, header, cached))
   }
-  return { header: log.header, blank: blankOf(ctx, id, seeded), projections: summaryBlockOf(ctx, seeded) }
+  return { header, blank: blankOf(ctx, header, seeded), projections: summaryBlockOf(ctx, seeded) }
 }
 
 

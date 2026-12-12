@@ -30,9 +30,11 @@ export function currentSessionModel(
   let selection: { lastUsed?: { provider: string; model: string } | null; pending?: { provider: string; model: string } | null } | undefined
   try {
     const projections = ctx.get('sessionProjections') as unknown as {
-      stateOf(session: unknown, key: string): { lastUsed?: { provider: string; model: string } | null; pending?: { provider: string; model: string } | null } | undefined
+      getProjections?(session: unknown, keys?: readonly string[]): {
+        values?: { modelSelection?: { lastUsed?: { provider: string; model: string } | null; pending?: { provider: string; model: string } | null } }
+      } | undefined
     } | undefined
-    selection = projections?.stateOf(session, 'modelSelection')
+    selection = projections?.getProjections?.(session, ['modelSelection'])?.values?.modelSelection
   } catch {
 
   }

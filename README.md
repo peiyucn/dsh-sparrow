@@ -22,8 +22,8 @@ English | [简体中文](README.zh-CN.md) | [GitHub](https://github.com/peiyucn/
 
 ## Requirements
 
-* DSH >=0.2.3-alpha.3 <0.2.4-0, covering the 0.2.3 alpha, RC and stable releases.
-* Node.js ^24.22.3 || >=26.13.1, matching DSH 0.2.3.
+* DSH >=0.3.0-alpha.1 <0.3.1-0, covering the 0.3 alpha line.
+* Node.js ^24.22.3 || >=26.13.1, matching DSH 0.3.
 * Notes, tasks and session management need no network or account setup. **Schedule aggregation** needs at least one source configured in the panel (WeCom CalDAV sync password, iCloud app-specific password, or personal Outlook via Microsoft Graph); public ICS subscriptions are added from the same settings page.
 
 ## Install

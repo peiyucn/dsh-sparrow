@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import semver from 'semver'
 import { activePluginNames, isVersionGatedDshPackage, repoRoot } from './plugin-set.mjs'
 
-const PEER_RANGE = '>=0.2.3-alpha.3 <0.2.4-0'
+const PEER_RANGE = '>=0.3.0-alpha.1 <0.3.1-0'
 const EXACT_SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/
 const violations = []
 const fail = (message, detail) => violations.push(detail ? `${message}\n    ${detail}` : message)

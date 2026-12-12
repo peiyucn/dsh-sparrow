@@ -49,7 +49,7 @@ export async function archiveTreePayload(
     const sessionId = SessionId(node.header.id)
     const liveSession = ctx.sessions.get(sessionId)
     const agent = ctx.agents.get(sessionId)
-    const facts = header === undefined ? undefined : sessionFacts(ctx, node.header.id)
+    const facts = header === undefined ? undefined : sessionFacts(ctx, header)
     const createdAt = header?.createdAt ?? node.header.createdAt
     const lastActiveAt = facts?.lastPromptAt
     return {
@@ -103,7 +103,7 @@ export async function strayItemsPayload(
   for (const header of strayHeaders) {
     const sessionId = SessionId(String(header.id))
     const backendSupported = sessionDirectoryFromFacts(stored, String(header.id)) !== undefined
-    const facts = sessionFacts(ctx, String(header.id))
+    const facts = sessionFacts(ctx, header)
     items.push({
       sessionId: String(header.id),
       title: childLabels.get(String(header.id)) ?? titles.get(String(header.id)) ?? String(sessionId),
@@ -113,7 +113,7 @@ export async function strayItemsPayload(
       tokens: facts?.decodeTokens,
       lastActiveAt: facts?.lastPromptAt,
       sizeBytes: sizes.get(String(header.id)),
-      blank: readStrayBlankness(ctx, String(sessionId)),
+      blank: readStrayBlankness(ctx, header),
       orphan: isChildOrigin(header.origin),
       live: ctx.sessions.get(sessionId) !== undefined,
       running: ctx.agents.get(sessionId)?.status === 'running',

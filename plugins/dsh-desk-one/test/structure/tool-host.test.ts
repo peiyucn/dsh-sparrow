@@ -19,13 +19,13 @@ const REGISTRATIONS: ReadonlyArray<readonly [string, ToolRegistration]> = [
   ['笔记', registerNotebookTools],
 ]
 
-describe('agent 工具执行环境声明', () => {
+describe('agent 工具执行主机声明', () => {
   for (const [feature, registration] of REGISTRATIONS) {
-    it(`${feature}工具全部声明 environment: 'independent'`, () => {
+    it(`${feature}工具全部声明 host: 'independent'`, () => {
       const tools = collectTools(registration, {})
       assert.ok(tools.length > 0, `${feature} 没有注册任何工具，守护测试失效`)
       for (const tool of tools) {
-        assert.equal((tool as { environment?: unknown }).environment, 'independent', `${tool.name} 缺少 environment: 'independent'`)
+        assert.equal((tool as { host?: unknown }).host, 'independent', `${tool.name} 缺少 host: 'independent'`)
       }
     })
   }

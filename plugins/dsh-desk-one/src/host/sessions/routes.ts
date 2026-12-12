@@ -139,7 +139,7 @@ async function sessionTrashOrDeleteRoute(
 
   assertHeaderFormatSupported(header)
   const title = await readTitle(ctx, header, header.id)
-  const strayBlank = isStray && readStrayBlankness(ctx, String(sessionId))
+  const strayBlank = isStray && readStrayBlankness(ctx, header)
   if (isDelete) {
     if (strayBlank) {
       if (parsed.confirm !== true) {
