@@ -70,11 +70,11 @@
     "@deepseek-ai/schemastery": "^3.20.0-alpha.4"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "4.2.0-alpha.4",
-    "@deepseek-ai/dsh-client-store": "0.3.0-alpha.1",
-    "@deepseek-ai/dsh-client-ui-settings": "0.3.0-alpha.1",
-    "@deepseek-ai/dsh-client-ui-slots": "0.3.0-alpha.1",
-    "@deepseek-ai/dsh-settings": "0.3.0-alpha.1",
+    "@deepseek-ai/cordis": "4.2.0",
+    "@deepseek-ai/dsh-client-store": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-settings": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.1",
+    "@deepseek-ai/dsh-settings": "0.3.0-rc.1",
     "@types/node": "^24.19.2",
     "@types/react": "~19.3",
     "react": "^19.3.1"
