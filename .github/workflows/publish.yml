@@ -131,6 +131,8 @@ jobs:
             NPM_TAG="latest"
           elif [[ -n "${PIN}" && "${PIN}" == "${OFFICIAL_NEXT}" ]]; then
             NPM_TAG="next"
+          elif [[ "${VERSION}" == *-rc.* ]]; then
+            NPM_TAG="next"
           elif [[ "${VERSION}" == *-alpha.* || "${VERSION}" == *-beta.* ]]; then
             NPM_TAG="alpha"
           else
