@@ -117,6 +117,9 @@ overrides:
 
   fast-uri: "3.1.9"
   zod: "4.6.6"
+  "cross-spawn@>=7.0.0 <7.1.1": "7.1.1"
+  "minimatch@>=11.0.6 <=11.0.9": "11.0.12"
+  "ws@>=8.0.0 <8.23.0": "8.23.2"
 
 minimumReleaseAgeExclude:
   - '@deepseek-ai/dsh-agent@0.3.0-alpha.1'
