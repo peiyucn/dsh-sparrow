@@ -2,8 +2,10 @@
 
 English | [简体中文](CHANGELOG.zh-CN.md)
 
-## [0.2.3-alpha.4] - 2026-12-07
+## [0.3.0-alpha.1] - 2026-12-12
 
+- Turn navigation now follows official dsh 0.3.0-alpha.1's space-aware visibility; the previous forced-visible override was removed, so
+  narrow windows or an open right sidebar can hide it when there is not enough room.
 - The seam patches around the composer no longer span the whole chat column: their width is capped at the input
   card and centred, so no hard edge is left over a floating panel's shadow on either side.
 - The header of a file preview in the right sidebar no longer loses its glass effect: while a file is loading, and
@@ -14,7 +16,7 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 - On the trajectory page the seat ground now covers the whole seat, so ledger rows scrolling under the composer are
   hidden instead of showing through the gaps between the dock cards and the input card; a 48px fade above the seat
   softens the boundary.
-- Adapted to official dsh 0.2.3-alpha.4 (web and desktop).
+- Adapted to official dsh 0.3.0-alpha.1 (web and desktop).
 
 ## [0.2.2-rc.5] - 2026-11-22
 
