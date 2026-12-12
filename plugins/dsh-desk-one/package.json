@@ -2,7 +2,7 @@
   "name": "@dsh-sparrow/dsh-desk-one",
   "description": "A shared desk for you and your DSH harness: notes wall, task board, schedule aggregation, notebook review, and session management.",
   "icon": "icon.svg",
-  "version": "0.2.3-alpha.4",
+  "version": "0.3.0-alpha.1",
   "license": "MIT",
   "homepage": "https://dsh.pyai.site",
   "repository": {

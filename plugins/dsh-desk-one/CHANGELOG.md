@@ -4,14 +4,16 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 All notable changes to `dsh-desk-one` are documented here. The format follows Keep a Changelog and the version numbers mirror the official DSH release line.
 
-## [0.2.3-alpha.4] - 2026-12-07
+## [0.3.0-alpha.1] - 2026-12-12
 
 - Fixed: after a conversation was moved to the trash or permanently deleted, an error thrown by another plugin while it received the
   notification made Desk One report an operation that had already succeeded as failed. The operation now succeeds and only a warning is
   written to the log.
-- Adapted to the tool execution-environment declaration of official dsh 0.2.3-alpha.4: Desk One's tools stay callable, and are no
-  longer refused, after a conversation switches to a remote execution environment.
-- Adapted to official dsh 0.2.3-alpha.4 (web and desktop).
+- Desk One's tools keep their host-independent declaration after official dsh 0.3.0-alpha.1 renamed the tool execution field, so
+  they stay callable after a conversation switches to a remote execution host.
+- Cold session titles, subagent labels and list facts now read through the official projection-cache API; direct cache-row access is
+  limited to invalidation and cleanup.
+- Adapted to official dsh 0.3.0-alpha.1 (web and desktop).
 
 ## [0.2.2-rc.5.1] - 2026-11-22
 
