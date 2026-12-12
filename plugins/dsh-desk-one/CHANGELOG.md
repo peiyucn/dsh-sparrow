@@ -4,6 +4,10 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 All notable changes to `dsh-desk-one` are documented here. The format follows Keep a Changelog and the version numbers mirror the official DSH release line.
 
+## [0.3.0-rc.1] - 2026-12-13
+
+- Adapted to official dsh 0.3.0-rc.1 (web and desktop); no user-perceivable changes.
+
 ## [0.3.0-alpha.1] - 2026-12-12
 
 - Fixed: after a conversation was moved to the trash or permanently deleted, an error thrown by another plugin while it received the

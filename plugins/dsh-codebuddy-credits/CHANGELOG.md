@@ -3,6 +3,10 @@
 All notable user-facing changes are documented here.
 See [简体中文](./CHANGELOG.zh-CN.md).
 
+## [0.3.0-rc.1] - 2026-12-13
+
+- Adapted to official dsh 0.3.0-rc.1 (web and desktop); no user-perceivable changes.
+
 ## [0.3.0-alpha.1] - 2026-12-12
 
 - A request the upstream rate-limited (HTTP 429) or failed on its side (5xx) is now retried automatically under the official default

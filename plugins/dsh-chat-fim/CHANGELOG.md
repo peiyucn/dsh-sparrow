@@ -2,6 +2,10 @@
 
 English | [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.3.0-rc.1] - 2026-12-13
+
+- Adapted to official dsh 0.3.0-rc.1 (web and desktop); no user-perceivable changes.
+
 ## [0.3.0-alpha.1] - 2026-12-12
 
 - Fixed the suggestion ring occasionally drawing around another conversation's composer when several conversations
