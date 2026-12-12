@@ -126,16 +126,17 @@ jobs:
           " "${PLUGIN}")"
           OFFICIAL_LATEST="$(npm view @deepseek-ai/dsh dist-tags.latest 2>/dev/null || true)"
           OFFICIAL_NEXT="$(npm view @deepseek-ai/dsh dist-tags.next 2>/dev/null || true)"
+          OFFICIAL_ALPHA="$(npm view @deepseek-ai/dsh dist-tags.alpha 2>/dev/null || true)"
           if [[ -n "${PIN}" && "${PIN}" == "${OFFICIAL_LATEST}" ]]; then
             NPM_TAG="latest"
           elif [[ -n "${PIN}" && "${PIN}" == "${OFFICIAL_NEXT}" ]]; then
             NPM_TAG="next"
           elif [[ "${VERSION}" == *-alpha.* || "${VERSION}" == *-beta.* ]]; then
-            NPM_TAG="next"
+            NPM_TAG="alpha"
           else
             NPM_TAG="latest"
           fi
-          echo "official dsh latest=${OFFICIAL_LATEST:-?} next=${OFFICIAL_NEXT:-?}; pinned=${PIN:-?} -> npm-tag=${NPM_TAG}"
+          echo "official dsh latest=${OFFICIAL_LATEST:-?} next=${OFFICIAL_NEXT:-?} alpha=${OFFICIAL_ALPHA:-?}; pinned=${PIN:-?} -> npm-tag=${NPM_TAG}"
           echo "plugin=${PLUGIN}" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "npm-tag=${NPM_TAG}" >> "$GITHUB_OUTPUT"
