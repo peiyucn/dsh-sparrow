@@ -3,6 +3,10 @@
 All notable user-facing changes are documented here.
 See [简体中文](./CHANGELOG.zh-CN.md).
 
+## [0.3.0-rc.2] - 2026-12-14
+
+- Adapted to official dsh 0.3.0-rc.2 (web and desktop); no user-perceivable changes.
+
 ## [0.3.0-rc.1] - 2026-12-13
 
 - Adapted to official dsh 0.3.0-rc.1 (web and desktop); no user-perceivable changes.
