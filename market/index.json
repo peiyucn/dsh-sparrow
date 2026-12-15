@@ -306,6 +306,16 @@
       },
       "versions": [
         {
+          "version": "0.3.0-rc.2.1",
+          "publishTimestamp": 1797335649,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.3.0-alpha.1 <0.3.1-0"
+          }
+        },
+        {
           "version": "0.3.0-rc.2",
           "publishTimestamp": 1797241681,
           "source": {
@@ -504,7 +514,7 @@
         "zh": "同桌"
       },
       "description": {
-        "en": "Desk One — a shared desk for you and your DSH harness: notes, tasks, a read-only calendar and annotations on workspace files in one panel.",
+        "en": "A shared desk for you and your DSH harness: notes wall, task board, schedule aggregation, notebook review, and session management.",
         "zh": "和 DSH 共用的一张办公桌：便签墙、任务板、日程聚合、笔记批注、会话管理。"
       },
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIiB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiI+CiAgPGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJkZXNrLXN0YXIiIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjNjdDN0ZFIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjOEI1Q0Y2Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+CiAgCiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTMuNDQgNTMuNDQpIHNjYWxlKDE2Ljg4KSI+CiAgICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiM2NzlFRkUiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgICA8cGF0aCBkPSJNMi42IDE2VjIuNkg5Ii8+CiAgICAgIDxwYXRoIGQ9Ik0yMS40IDhWMjEuNEgxNSIvPgogICAgPC9nPgogICAgPHBhdGggZmlsbD0idXJsKCNkZXNrLXN0YXIpIiBkPSJNMTIgNC40QzEyLjU1IDkuMiAxNC44IDExLjQ1IDE5LjYgMTJDMTQuOCAxMi41NSAxMi41NSAxNC44IDEyIDE5LjZDMTEuNDUgMTQuOCA5LjIgMTIuNTUgNC40IDEyQzkuMiAxMS40NSAxMS40NSA5LjIgMTIgNC40WiIvPgogIDwvZz4KPC9zdmc+Cg==",
@@ -532,6 +542,16 @@
         "sortKeys": {}
       },
       "versions": [
+        {
+          "version": "0.3.0-rc.2.1",
+          "publishTimestamp": 1797335632,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.3.0-alpha.1 <0.3.1-0"
+          }
+        },
         {
           "version": "0.3.0-rc.2",
           "publishTimestamp": 1797241514,
@@ -627,6 +647,16 @@
         "sortKeys": {}
       },
       "versions": [
+        {
+          "version": "0.3.0-rc.2.1",
+          "publishTimestamp": 1797335609,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.3.0-alpha.1 <0.3.1-0"
+          }
+        },
         {
           "version": "0.3.0-rc.2",
           "publishTimestamp": 1797241871,
