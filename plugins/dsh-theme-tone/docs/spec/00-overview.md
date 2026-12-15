@@ -163,6 +163,10 @@
 * **触发菜单提示改为内容渐隐**：依赖 `[data-trigger-menu]` + `data-overflow-below` / `-above` 属性 +
   `[role='listbox']`；官方改属性名会静默退回官方色块提示条（即那条「长方形」可能回来）。
 * **菜单分组标题**不透明底依赖 `[data-menu-group-heading]`；官方改锚点则回到标题透明、条目穿过。
+* **时间线详情底栏 / 操作按钮透明底色依赖实验插件 timeline 的全局类名**：`glass.ts` 命中
+  `.timeline-detail-actions` 与 `.timeline-task-action`；官方改名或改结构即静默退回官方 `bg-base`
+  平底（底栏方框回归），不崩、不影响布局。hover / 按下态让回官方规则同样依赖 `aria-pressed` 与
+  `:hover` 约定。
 * 悬浮卡修复是唯一私有 seam（见 `docs/private-seams.md`），官方改类名后缀即静默失效（回退官方配色，不崩）。
 
 ## 验证
