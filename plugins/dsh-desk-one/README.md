@@ -46,10 +46,9 @@ That is the **with harness** part: **you say it, harness does it.** Adding a car
 
 ## Data and privacy
 
-* Notes, tasks, the schedule mirror, annotation records and session-index rows live in the profile-level `desk_one` DSH storage domain. The schedule is a read-only mirror and is never written back.
-* Schedule credentials (sync password / OAuth refresh token / subscription link) live only in the official credential store (`ctx.credentials`); records keep only a reference name, and nothing is written to logs, HTML or exports.
-* The panel talks to the plugin's own host routes under `/api/desk-one` (sessions under `/api/desk-one/sessions/*`, schedule under `/api/desk-one/schedule/*`, annotations under `/api/desk-one/notebook/*`); the client never touches storage directly.
-* The session index stores only FK metadata, never transcripts; session links store only opaque ids.
+* Your notes, tasks, annotations, schedule and session-list details live in your DSH profile. The schedule is a read-only mirror: Desk One reads your calendars but never changes them.
+* Calendar connection passwords, sign-in tokens and subscription links live in DSH's credential store and never appear in Desk One's data, logs, the UI or exported files.
+* Desk One keeps only session-list details such as title, workspace and running state, plus the session IDs linked to task cards — never the conversation content itself.
 
 ## Known limitations
 

@@ -89,7 +89,7 @@ describe('会话归档契约', () => {
       workspaces: {
         list: { getSnapshot: () => ({ items: [{ workspaceId: 'ws_1', title: 'Workspace', path: '/tmp/ws', sessionIds: ['session_1'] }] }), subscribe: () => () => {} },
       },
-      uiWorkspace: { openSession: () => {} },
+      uiWorkspace: { openSession: () => {}, archiveSession: async () => {} },
     }))
     const snapshot = bridge.api.list()
     assert.equal(snapshot.enabled, true, 'attach 后必须启用')

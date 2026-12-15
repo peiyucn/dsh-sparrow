@@ -46,6 +46,7 @@ export interface SessionLinkApi {
   subscribe: (listener: () => void) => () => void
 
   open: (sessionId: string) => void
+  archive: (sessionId: string) => Promise<void>
 
   inspect: (sessionId: string) => Promise<void>
 }

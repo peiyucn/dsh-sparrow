@@ -7,7 +7,13 @@ import { installDeskClient, passesClientGate } from '../../lib/client/install.js
 import { createReviewBridge, REVIEW_TAB_ID, REVIEW_TAB_KIND } from '../../lib/client/notebook/review-bridge.js'
 import { read, readJson } from './helpers.ts'
 
-type SlotEntry = { key?: unknown, id?: unknown }
+type SlotEntry = {
+  key?: unknown
+  id?: unknown
+  inject?: () => {
+    readonly sessionsArchive: { readonly archive: (sessionId: string) => Promise<void> }
+  }
+}
 
 interface SlotRegistration {
   name: unknown
@@ -22,10 +28,12 @@ interface LocaleRegistration {
 
 type EffectFn = () => (() => void) | void
 
-function fakeClientContext() {
+function fakeClientContext(activePanelId: string | null = null) {
   const registrations: SlotRegistration[] = []
   const effects: EffectFn[] = []
   const locales: LocaleRegistration[] = []
+  const layoutState = { activePanelId }
+  const selectedPanels: Array<string | null> = []
   const slots = {
     inject: (name, callback) => {
       callback()
@@ -36,7 +44,13 @@ function fakeClientContext() {
       return () => {}
     },
   }
-  const layout = { selectPanel: () => {}, panelInfo: { getSnapshot: () => ({ activePanelId: null }) } }
+  const layout = {
+    selectPanel: (panelId) => {
+      selectedPanels.push(panelId)
+      layoutState.activePanelId = panelId
+    },
+    panelInfo: { getSnapshot: () => ({ activePanelId: layoutState.activePanelId }) },
+  }
   const layoutCtx = {
     slots,
     get: (service) => (service === 'layout' ? layout : undefined),
@@ -57,7 +71,7 @@ function fakeClientContext() {
     effect: (callback) => { effects.push(callback) },
     logger: { warn: () => {}, info: () => {} },
   }
-  return { ctx, registrations, effects, locales }
+  return { ctx, registrations, effects, locales, layoutState, selectedPanels }
 }
 
 function stubDocument() {
@@ -143,6 +157,41 @@ describe('client 入口 / 槽位接线契约', () => {
     assert.equal(main.entry.key, panellist.entry.id, '官方主面板契约：main.key 与 sidebar.panellist.id 共享')
     assert.ok(locales.some(registration => registration.namespace === LOCALE_NAMESPACE), 'locale 字典要注册进本插件命名空间')
     assert.ok(effects.length >= 2, '样式与面板注册都要挂 effect 清理（不泄漏监听）')
+  })
+
+  it('归档当前会话后仍停在 DeskOne 主面板（不跳回首页）', async () => {
+    const fake = fakeClientContext('desk-one')
+    const documentStub = stubDocument()
+    const official: string[] = []
+    const host: string[] = []
+    const deps = fakeClientDeps()
+    const api = {
+      sessionLink: {
+        list: () => ({ enabled: true, sessions: [], workspaces: [] }),
+        subscribe: () => () => {},
+        open: () => {},
+        inspect: async () => {},
+        archive: async (sessionId) => {
+          official.push(sessionId)
+          fake.layoutState.activePanelId = null
+        },
+      },
+      sessionsArchive: {
+        archive: async (sessionId) => { host.push(sessionId) },
+      },
+    }
+    try {
+      installDeskClient(fake.ctx, { ...deps, api })
+      const main = fake.registrations.find(registration => registration.name === 'main')
+      assert.ok(main?.entry.inject !== undefined)
+      const injected = main.entry.inject()
+      await injected.sessionsArchive.archive('session-current')
+    } finally {
+      documentStub.restore()
+    }
+    assert.deepEqual(official, ['session-current'], '当前会话走官方 uiWorkspace.archiveSession 归档')
+    assert.deepEqual(host, [], '不再绕过官方客户端状态直接走 desk-one 归档路由')
+    assert.equal(fake.layoutState.activePanelId, 'desk-one', '官方清理当前会话后必须把 DeskOne 面板选回来')
   })
 
   it('边栏快捷入口的点击捕获监听必须挂上并在 effect 清理时移除', async () => {
