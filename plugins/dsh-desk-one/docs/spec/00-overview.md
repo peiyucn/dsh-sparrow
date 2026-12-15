@@ -161,7 +161,7 @@ test/
 | 凭据 | 已用：`ctx.credentials` 的 `ref`（CalDAV 密码 / ICS 订阅链接）与 `record`（Graph refresh token）；值不进日志 / HTML |
 | 设置页注册 | v1 不注册宿主设置页；连接与日历设置收在面板内「日历设置」子页（单入口原则） |
 | 通知/提醒通道 | 未使用（S3 专注提醒时再查） |
-| 宿主 HTTP 数据面 | 已用（`ctx.webServer.register` 前缀路由 + 信任栅栏；`/api/desk-one`、`/api/desk-one/sessions`、`/api/desk-one/schedule`） |
+| 宿主 HTTP 数据面 | 已用（`ctx.webServer.register` 前缀路由 + 信任栅栏；`/api/desk-one`、`/api/desk-one/sessions`、`/api/desk-one/schedule`）；单会话归档优先走官方 `ctx.uiWorkspace.archiveSession`，不可用时回退 host 路由 |
 | 右侧栏 / 会话槽 | 已用（`sidebar.right.pane.tab`、`sidebar.right.tab.document.actions`、`sidebar.session.row.leading/trailing`、`conversation.input.overlay`） |
 | 会话 / 工作区 / 导航服务 | 已用（`ctx.inject(['sessions','workspaces','uiWorkspace',…])` 可选 fork；缺服务降级隐藏相关 UI） |
 
