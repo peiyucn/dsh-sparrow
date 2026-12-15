@@ -284,6 +284,15 @@ ${P} ${RP} {
   background-color: var(--dsw-alias-bg-base);
 ${viewportLight('100% 0')}
 }
+/* 时间线详情底栏 / 操作按钮：官方用 bg-base（与官方 pane 同色）铺底；
+   pane 叠上打光后，平底色会在 pane 上切出一块方框。底色交还 pane，
+   保留官方边框，hover 与按下态让回官方规则。 */
+${P} ${RP} .timeline-detail-actions {
+  background: transparent;
+}
+${P} ${RP} .timeline-detail-actions .timeline-task-action:not([aria-pressed='true']):not(:hover) {
+  background: transparent;
+}
 
 /* dsh 0.2.2 起右栏官方布局已是「dockkit tab 条（38） + 标签自己的头行（38） + 正文」上下相邻排列，
    正文位置可以直接交给官方；但玻璃面要向上铺 38px 到 dockkit 条后面，需要「标签体」的裁剪盒从
