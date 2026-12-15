@@ -46,10 +46,10 @@
 
 ## 数据与隐私
 
-* 便签、任务、日程镜像、批注记录与会话索引行都保存在 profile 级 `desk_one` DSH 存储域；日程只是只读镜像，不会回写。
-* 日程凭据（同步密码 / OAuth refresh token / 订阅链接）只保存在官方凭据库（`ctx.credentials`）；记录里只留引用名，不写日志、HTML 或导出文件。
-* 面板的数据面是插件自己的 host 路由 `/api/desk-one`（会话在 `/api/desk-one/sessions/*`，日程在 `/api/desk-one/schedule/*`，批注在 `/api/desk-one/notebook/*`）；客户端不直接接触存储。单会话归档优先走 DSH 官方 `uiWorkspace.archiveSession` RPC，可选会话服务不可用时回退到 `/api/desk-one/sessions/archive`。
-* 会话索引只存外键元数据、不复制对话内容；会话关联只存不透明 id。
+* 你的便签、任务、批注、日程与会话列表信息保存在你的 DSH profile 中。日程是只读镜像：Desk One 读取你的日历，但不会改动它们。
+* 日程连接的密码、登录令牌与订阅链接保存在 DSH 的凭据库中，不会出现在 Desk One 的数据、日志、界面或导出文件里。
+* 从 Desk One 归档会话用的是 DSH 自带的归档功能：把会话移入归档列表，不删除或改动对话内容，归档后你仍停留在原来的 Desk One 面板。
+* Desk One 只保存会话的标题、所属工作区与运行状态等列表信息，以及任务卡关联的会话 ID，不保存或复制对话内容。
 
 ## 已知限制
 
