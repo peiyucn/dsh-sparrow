@@ -48,7 +48,7 @@
 
 * 便签、任务、日程镜像、批注记录与会话索引行都保存在 profile 级 `desk_one` DSH 存储域；日程只是只读镜像，不会回写。
 * 日程凭据（同步密码 / OAuth refresh token / 订阅链接）只保存在官方凭据库（`ctx.credentials`）；记录里只留引用名，不写日志、HTML 或导出文件。
-* 面板的数据面是插件自己的 host 路由 `/api/desk-one`（会话在 `/api/desk-one/sessions/*`，日程在 `/api/desk-one/schedule/*`，批注在 `/api/desk-one/notebook/*`）；客户端不直接接触存储。单会话归档优先走 DSH 官方 `uiWorkspace.archiveSession` RPC，可选会话服务不可用时回退到 `/api/desk-one/sessions/archive`。
+* 面板只调用插件自己的 host 路由 `/api/desk-one`（会话在 `/api/desk-one/sessions/*`，日程在 `/api/desk-one/schedule/*`，批注在 `/api/desk-one/notebook/*`）；客户端不直接接触存储。
 * 会话索引只存外键元数据、不复制对话内容；会话关联只存不透明 id。
 
 ## 已知限制

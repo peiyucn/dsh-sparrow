@@ -48,7 +48,7 @@ That is the **with harness** part: **you say it, harness does it.** Adding a car
 
 * Notes, tasks, the schedule mirror, annotation records and session-index rows live in the profile-level `desk_one` DSH storage domain. The schedule is a read-only mirror and is never written back.
 * Schedule credentials (sync password / OAuth refresh token / subscription link) live only in the official credential store (`ctx.credentials`); records keep only a reference name, and nothing is written to logs, HTML or exports.
-* The panel's data surface is the plugin's own host routes under `/api/desk-one` (sessions under `/api/desk-one/sessions/*`, schedule under `/api/desk-one/schedule/*`, annotations under `/api/desk-one/notebook/*`); the client never touches storage directly. Single-session archive prefers DSH's official `uiWorkspace.archiveSession` RPC and falls back to `/api/desk-one/sessions/archive` when the optional session services are unavailable.
+* The panel talks to the plugin's own host routes under `/api/desk-one` (sessions under `/api/desk-one/sessions/*`, schedule under `/api/desk-one/schedule/*`, annotations under `/api/desk-one/notebook/*`); the client never touches storage directly.
 * The session index stores only FK metadata, never transcripts; session links store only opaque ids.
 
 ## Known limitations
