@@ -48,7 +48,6 @@ That is the **with harness** part: **you say it, harness does it.** Adding a car
 
 * Your notes, tasks, annotations, schedule and session-list details live in your DSH profile. The schedule is a read-only mirror: Desk One reads your calendars but never changes them.
 * Calendar connection passwords, sign-in tokens and subscription links live in DSH's credential store and never appear in Desk One's data, logs, the UI or exported files.
-* Archiving a session from Desk One uses DSH's built-in archive action: it moves the session to your archive list without deleting or changing the conversation, and you stay on the Desk One panel you were viewing.
 * Desk One keeps only session-list details such as title, workspace and running state, plus the session IDs linked to task cards — never the conversation content itself.
 
 ## Known limitations
