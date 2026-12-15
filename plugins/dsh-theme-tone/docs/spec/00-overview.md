@@ -58,6 +58,9 @@
    （预览里的常驻目录树也带 `[data-files-body]`，故文件树选择器必须限定在文件页根下；
    `:has([data-code-preview])` 的预览体官方不滚动，排除）。
 6. **右栏内容区同款打光**：pane 用视口对齐（`100vw 100vh` + `right/top`）的「底色 + 三道光」重画。
+   时间线详情页底栏 `.timeline-detail-actions` 与操作按钮 `.timeline-task-action` 官方用 `bg-base` 与
+   官方 pane 同色铺底；pane 叠上打光后要交还底色（`background: transparent`），保留官方边框与
+   hover / 按下态（`aria-pressed='true'`、`:hover` 不进透明规则），避免底栏被读成一块平底方框。
 7. **设置弹窗打光**：官方弹窗根 `[data-shortcut-modal='settings']` 叠同源光，**按弹窗自身盒子缩放**
    （`background-size: 100% 100%`；弹窗居中、位置不固定，不能按视口相位画）。
 8. **官方 HoverCard 材料修正**（`tones.ts` 的 token 覆盖层，**不带「官方默认」门**）：官方把悬停卡的面 /
@@ -160,6 +163,10 @@
 * **触发菜单提示改为内容渐隐**：依赖 `[data-trigger-menu]` + `data-overflow-below` / `-above` 属性 +
   `[role='listbox']`；官方改属性名会静默退回官方色块提示条（即那条「长方形」可能回来）。
 * **菜单分组标题**不透明底依赖 `[data-menu-group-heading]`；官方改锚点则回到标题透明、条目穿过。
+* **时间线详情底栏 / 操作按钮透明底色依赖实验插件 timeline 的全局类名**：`glass.ts` 命中
+  `.timeline-detail-actions` 与 `.timeline-task-action`；官方改名或改结构即静默退回官方 `bg-base`
+  平底（底栏方框回归），不崩、不影响布局。hover / 按下态让回官方规则同样依赖 `aria-pressed` 与
+  `:hover` 约定。
 * 悬浮卡修复是唯一私有 seam（见 `docs/private-seams.md`），官方改类名后缀即静默失效（回退官方配色，不崩）。
 
 ## 验证
