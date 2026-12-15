@@ -20,7 +20,7 @@ import type { ScheduleApi } from './schedule/api.js'
 import type { NotebookApi } from './notebook/api.js'
 import type { ReviewOpenResult } from './notebook/review-bridge.js'
 import type { WorkspaceAccess } from './notebook/workspaces.js'
-import { mountMainPanel, type LayoutFace } from './panel.js'
+import { keepPanelDuring, mountMainPanel, type LayoutFace, type PanelSelection } from './panel.js'
 import { readPinnedTabs, writePinnedTabs, type DeskPinApi } from './pin.js'
 import { PANEL_TAB_ATTRIBUTE, requestPanelReset } from './app/panelReset.js'
 import { ensureDeskStyles } from './styles.js'
@@ -164,6 +164,19 @@ export function installDeskClient(ctx: ClientContext, deps: DeskClientDeps): voi
   const mounted = new Map<Tab, () => void>()
   let layout: LayoutFace | undefined
   const captureLayout = (next: LayoutFace): void => { layout = next }
+  const selection: PanelSelection = {
+    current: () => layout?.panelInfo.getSnapshot().activePanelId ?? null,
+    select: panelId => { layout?.selectPanel(panelId) },
+  }
+  const archiveKeepingPanel = (panelId: MainPanelId): SessionsArchiveApi => ({
+    ...deps.api.sessionsArchive,
+    archive: (sessionId) => {
+      const useOfficial = deps.api.sessionLink.list().enabled
+      return keepPanelDuring(panelId, selection, () => useOfficial
+        ? deps.api.sessionLink.archive(sessionId)
+        : deps.api.sessionsArchive.archive(sessionId))
+    },
+  })
   const labelFor = (tab: Tab): string => {
     const entry = DESK_TABS.find(candidate => candidate.tab === tab)
     return entry === undefined ? tab : ctx.locale.bind(LOCALE_NAMESPACE)(entry.labelKey)
@@ -176,7 +189,7 @@ export function installDeskClient(ctx: ClientContext, deps: DeskClientDeps): voi
       order: PANEL_ORDER + 1 + index,
       locale: LOCALE_NAMESPACE,
       label: () => labelFor(tab),
-      inject: () => ({ ...deps.api, initialTab: tab, pin: pinApi }),
+      inject: () => ({ ...deps.api, sessionsArchive: archiveKeepingPanel(PANEL_IDS[tab] as MainPanelId), initialTab: tab, pin: pinApi }),
       page: deps.page,
       icon: deps.icons[tab],
     }, captureLayout))
@@ -205,7 +218,7 @@ export function installDeskClient(ctx: ClientContext, deps: DeskClientDeps): voi
     order: PANEL_ORDER,
     locale: LOCALE_NAMESPACE,
     label: () => ctx.locale.bind(LOCALE_NAMESPACE)('button.label'),
-    inject: () => ({ ...deps.api, pin: pinApi }),
+    inject: () => ({ ...deps.api, sessionsArchive: archiveKeepingPanel(PANEL_ID as MainPanelId), pin: pinApi }),
     page: deps.page,
     icon: deps.baseIcon,
   }, captureLayout)

@@ -10,6 +10,8 @@ function fakeServices(initial: { archived: string[] } = { archived: [] }) {
   const sessionListeners = new Set<() => void>()
   const workspaceListeners = new Set<() => void>()
   let archived = [...initial.archived]
+  const archiveCalls: string[] = []
+  let archiveError: unknown
   const rows = {
     titled: { id: 'titled', title: '标题会话', displayTitle: 'display 标题会话', running: true, updatedAt: 3 },
     child: { id: 'child', title: '你是负责……', displayTitle: '你是负责……', origin: 'subagent', parentId: 'titled', updatedAt: 2, projectionValues: { subagent: { mode: 'continuable', label: '子代理标签', seq: 0 } } },
@@ -29,8 +31,16 @@ function fakeServices(initial: { archived: string[] } = { archived: [] }) {
           subscribe: (listener) => { workspaceListeners.add(listener); return () => workspaceListeners.delete(listener) },
         },
       },
-      uiWorkspace: { openSession: () => {} },
+      uiWorkspace: {
+        openSession: () => {},
+        archiveSession: async (sessionId: string) => {
+          archiveCalls.push(sessionId)
+          if (archiveError !== undefined) throw archiveError
+        },
+      },
     },
+    archiveCalls,
+    setArchiveError(error: unknown) { archiveError = error },
     setArchived(ids: string[]) {
       archived = [...ids]
       for (const listener of workspaceListeners) listener()
@@ -65,6 +75,25 @@ describe('desk-one 会话桥接', () => {
     assert.equal(bridge.api.list().sessions.find(session => session.id === 'titled')?.availability, 'archived')
     fake.setArchived([])
     assert.equal(bridge.api.list().sessions.find(session => session.id === 'titled')?.availability, 'available')
+  })
+
+  it('归档走官方 uiWorkspace.archiveSession，并把活动拒绝转回中文提示', async () => {
+    const fake = fakeServices()
+    const bridge = createSessionLinkBridge()
+    bridge.attach(fake.services)
+    await bridge.api.archive('titled')
+    assert.deepEqual(fake.archiveCalls, ['titled'])
+
+    fake.setArchiveError({
+      name: 'WorkspaceArchiveError',
+      rpcError: {
+        code: 'workspace/session-active',
+        message: 'cannot archive session: the session is active (agent)',
+        details: { activity: [{ kind: 'agent' }] },
+      },
+    })
+    await assert.rejects(bridge.api.archive('titled'), (error: Error) =>
+      error.message === '会话有进行中的活动（agent），请先停止后再归档')
   })
 
   it('detach 后取消两个订阅并回到禁用态', () => {

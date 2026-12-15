@@ -76,6 +76,7 @@ interface WorkspacesServiceLike {
 
 interface UiWorkspaceLike {
   openSession: (sessionId: string) => void
+  archiveSession: (sessionId: string) => Promise<void>
 }
 
 
@@ -181,6 +182,14 @@ export function createSessionLinkBridge(): SessionLinkBridge {
       const info = resolveSnapshot(services).sessions.find(session => session.id === sessionId)
       if (info !== undefined && info.availability === 'available') services.uiWorkspace.openSession(sessionId)
     },
+    archive: async (sessionId) => {
+      if (services === null) throw new Error('会话服务不可用')
+      try {
+        await services.uiWorkspace.archiveSession(sessionId)
+      } catch (reason) {
+        throw new Error(archiveFailureMessage(reason), { cause: reason })
+      }
+    },
     inspect: async (sessionId) => {
       const refresh = services?.sessions.refreshProjections
       if (refresh === undefined) return
@@ -193,4 +202,27 @@ export function createSessionLinkBridge(): SessionLinkBridge {
   }
 
   return { api, attach }
+}
+
+interface ArchiveFailureLike {
+  readonly rpcError?: {
+    readonly code?: unknown
+    readonly message?: unknown
+    readonly details?: { readonly activity?: readonly { readonly kind?: unknown }[] }
+  }
+}
+
+function archiveFailureMessage(reason: unknown): string {
+  const failure = typeof reason === 'object' && reason !== null
+    ? (reason as ArchiveFailureLike).rpcError
+    : undefined
+  if (failure?.code === 'workspace/session-active') {
+    const kinds = (failure.details?.activity ?? [])
+      .map(entry => typeof entry.kind === 'string' ? entry.kind : 'activity')
+      .join('、')
+    return `会话有进行中的活动${kinds === '' ? '' : `（${kinds}）`}，请先停止后再归档`
+  }
+  if (failure?.code === 'session/not-found') return '会话持久化中没有这个会话'
+  if (typeof failure?.message === 'string' && failure.message !== '') return failure.message
+  return reason instanceof Error ? reason.message : String(reason)
 }

@@ -297,7 +297,7 @@ interface DeskApi {
 
 **错误约定**：`404 NOT_FOUND`、`409 CONFLICT`（revision 不匹配）、`422 INVALID_NODE`（字段校验失败）、`409 SYNC_AUTH_EXPIRED`（凭据失效，需重新获取/生成，不自动重试）、`503 PROVIDER_UNAVAILABLE`（同步通道不可用）。错误一律带 `code` 与人类可读 `message`。
 
-**现状**：上面的 `DeskApi` 是模块内 Store / 查询层的目标形态视图；对外数据面是插件自己的前缀路由（全部过信任栅栏）：便签 / 任务 / 分组在 `/api/desk-one/*`，日程在 `/api/desk-one/schedule/*`，会话归档在 `/api/desk-one/sessions/*`，笔记库在 `/api/desk-one/notebook/*`（state / root / skill / search / list / page / file / create / draft / baseline / history / review-sessions）。客户端不直接接触存储。
+**现状**：上面的 `DeskApi` 是模块内 Store / 查询层的目标形态视图；对外数据面是插件自己的前缀路由（全部过信任栅栏）：便签 / 任务 / 分组在 `/api/desk-one/*`，日程在 `/api/desk-one/schedule/*`，会话管理在 `/api/desk-one/sessions/*`（单会话归档优先走官方 `uiWorkspace.archiveSession`，不可用时回退到该前缀的 `/archive`），笔记库在 `/api/desk-one/notebook/*`（state / root / skill / search / list / page / file / create / draft / baseline / history / review-sessions）。客户端不直接接触存储。
 
 **边界**：列表分页（默认 50，上限 500）；搜索上限 200；`sync` 并发上限 1（同一 provider 串行，跨 provider 总并发 ≤ 2）；外网请求 connect 10s / 整体 30–60s，宿主卸载时中止在飞请求。
 

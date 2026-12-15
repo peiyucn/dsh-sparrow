@@ -12,6 +12,23 @@ export interface LayoutFace {
   readonly panelInfo: { getSnapshot(): { readonly activePanelId: MainPanelId | null } }
 }
 
+export interface PanelSelection {
+  current(): MainPanelId | null
+  select(panelId: MainPanelId): void
+}
+
+
+export async function keepPanelDuring<T>(
+  panelId: MainPanelId,
+  selection: PanelSelection,
+  action: () => Promise<T>,
+): Promise<T> {
+  const wasActive = selection.current() === panelId
+  const result = await action()
+  if (wasActive && selection.current() === null) selection.select(panelId)
+  return result
+}
+
 
 export interface MainPanelEntry<
   N extends keyof LocaleNamespaceMap & string,
