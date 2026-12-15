@@ -2,6 +2,10 @@
 
 English | [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.3.0-rc.2.1] - 2026-12-15
+
+- Fixed an extra flat panel behind the Timeline report and task detail footer when a tone is active: the action bar now blends with the right sidebar's lighting in both light and dark themes, while its separator, hover and pressed states stay as before.
+
 ## [0.3.0-rc.2] - 2026-12-14
 
 - Adapted to official dsh 0.3.0-rc.2 (web and desktop); no user-perceivable changes.

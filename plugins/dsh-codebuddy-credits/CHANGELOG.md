@@ -3,6 +3,10 @@
 All notable user-facing changes are documented here.
 See [简体中文](./CHANGELOG.zh-CN.md).
 
+## [0.3.0-rc.2.1] - 2026-12-15
+
+- The model selection menu now truncates a long model name with an ellipsis so the catalog badge and right chevron stay fully visible instead of being clipped at the menu edge.
+
 ## [0.3.0-rc.2] - 2026-12-14
 
 - Adapted to official dsh 0.3.0-rc.2 (web and desktop); no user-perceivable changes.
