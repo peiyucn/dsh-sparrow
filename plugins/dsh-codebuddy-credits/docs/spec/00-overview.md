@@ -84,6 +84,8 @@ DSH 跑 agent 循环，CodeBuddy 只出模型。不做令牌逆向、不用它�
 `conversation.input.model.label` 是 single 槽：dsh 0.2.2 起官方 fallback 渲染「名称 + 目录角标 `model.badge`」
 （触发按钮角标在名称前、菜单/选项在后）。本插件接管后必须按官方位置保留该角标，语言文字经注入的
 `ctx.locale.resolveText` 解析、语言切换时重渲染；事实串只对本 provider 显示，且不显示在触发器上。
+模型标签沿用官方 fallback 的收缩契约：外层 `max-width: 100%`、名称 `flex: 1 1 auto` 且
+`min-width: 0` 省略、目录角标 `flex: none`，避免在 240px 宽的模型菜单根行里把角标 / 右箭头挤出菜单边界。
 目录角标缺失时，按旧版客户端包的条件回退显示蓝色 `1017`（`legacy-1017-badge.ts`：provider
 `deepseek-official` / `deepseek-account` + `deepseek-flash` + `DeepSeek-V4.1-Flash`）。原因是 0.2.2 删除了
 硬编码 1017 的官方客户端包、改为服务端 listing 下发，而 DeepSeek 官方列表当前不带 `client_metadata`；
