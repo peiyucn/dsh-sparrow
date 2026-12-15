@@ -4,6 +4,10 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 All notable changes to `dsh-desk-one` are documented here. The format follows Keep a Changelog and the version numbers mirror the official DSH release line.
 
+## [0.3.0-rc.2.1] - 2026-12-15
+
+- Archiving the currently open session from DeskOne's Sessions tab (for example, when only one active session is left) no longer closes the DeskOne panel and jumps back to the home screen; the panel stays in place after the session moves to the archive.
+
 ## [0.3.0-rc.2] - 2026-12-14
 
 - Adapted to official dsh 0.3.0-rc.2 (web and desktop); no user-perceivable changes.
