@@ -241,6 +241,16 @@ describe('glass: 右栏', () => {
     }
   })
 
+  it('时间线详情底栏与操作按钮让出底色，不把右栏打光切成方框', () => {
+    const prefix = `body:not([${PLAIN_ATTR}]) [${RIGHT_PANEL_ATTR}][data-sidebar-right-open] [data-dockkit-pane]`
+    assert.match(code, new RegExp(`${prefix.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')} \\.timeline-detail-actions \\{[^}]*background: transparent`, 'u'),
+      '详情底栏不再平铺 bg-base')
+    assert.match(code, new RegExp(`${prefix.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')} \\.timeline-detail-actions \\.timeline-task-action:not\\(\\[aria-pressed='true'\\]\\):not\\(:hover\\) \\{[^}]*background: transparent`, 'u'),
+      '普通态操作按钮不再平铺 bg-base')
+    assert.ok(!code.includes('.timeline-detail-actions .timeline-task-action[aria-pressed'),
+      '按下态仍交回官方规则')
+  })
+
   it('设置弹窗按自身盒子缩放打光', () => {
     const settings = block(`\\[data-shortcut-modal='settings'\\] \\{([^}]*)\\}`)
     assert.ok(settings.includes('background-image: radial-gradient('))

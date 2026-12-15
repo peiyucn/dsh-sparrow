@@ -58,6 +58,9 @@
    （预览里的常驻目录树也带 `[data-files-body]`，故文件树选择器必须限定在文件页根下；
    `:has([data-code-preview])` 的预览体官方不滚动，排除）。
 6. **右栏内容区同款打光**：pane 用视口对齐（`100vw 100vh` + `right/top`）的「底色 + 三道光」重画。
+   时间线详情页底栏 `.timeline-detail-actions` 与操作按钮 `.timeline-task-action` 官方用 `bg-base` 与
+   官方 pane 同色铺底；pane 叠上打光后要交还底色（`background: transparent`），保留官方边框与
+   hover / 按下态（`aria-pressed='true'`、`:hover` 不进透明规则），避免底栏被读成一块平底方框。
 7. **设置弹窗打光**：官方弹窗根 `[data-shortcut-modal='settings']` 叠同源光，**按弹窗自身盒子缩放**
    （`background-size: 100% 100%`；弹窗居中、位置不固定，不能按视口相位画）。
 8. **官方 HoverCard 材料修正**（`tones.ts` 的 token 覆盖层，**不带「官方默认」门**）：官方把悬停卡的面 /
