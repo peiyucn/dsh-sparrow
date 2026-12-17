@@ -22,4 +22,18 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(styles, /dsh-desk-edit-head[\s\S]*color-mix/u)
     assert.doesNotMatch(styles, /\.dsh-desk-edit-notice\s*\{/u)
   })
+
+  it('未提交批注时切编辑经过弹窗守卫，且不再自动重定位批注', async () => {
+    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const review = await read('src/client/notebook/review/ReviewTab.tsx')
+    const doc = await read('src/client/notebook/review/hooks/useReviewDocument.ts')
+    assert.match(tab, /edit\.pendingEditTitle/u)
+    assert.match(tab, /edit\.pendingSubmitAndEdit/u)
+    assert.match(tab, /edit\.pendingClearAndEdit/u)
+    assert.match(tab, /pendingDraftCheckedRef/u)
+    assert.match(tab, /notebook\.draft\(file\.id\)/u)
+    assert.match(review, /onSubmitPending: \(\) => review\.submitAll\(\)/u)
+    assert.match(review, /onClearPending:/u)
+    assert.doesNotMatch(doc, /reanchorAnnotations/u)
+  })
 })

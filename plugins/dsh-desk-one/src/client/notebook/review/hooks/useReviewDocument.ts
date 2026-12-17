@@ -8,7 +8,6 @@ import { createLoadTickets, messageOf } from '../../../app/utils.js'
 import { HttpError } from '../../../http.js'
 import type { NotebookApi } from '../../api.js'
 import { lineChanges } from '../changes.js'
-import { reanchorAnnotations } from '../anchor.js'
 import { pageText, sameReviewPage } from '../page.js'
 import { REVIEW_REFRESH_INTERVAL_MS, shouldRefreshOnShow } from '../refresh.js'
 import type { ReviewTarget } from '../types.js'
@@ -217,9 +216,6 @@ export function useReviewDocument(input: {
   }, [fileId, notebook, t])
 
   const lines = useMemo(() => (page === null ? [] : pageText(page).split('\n')), [page])
-  const reanchored = useMemo(() => (
-    page === null ? annotations : reanchorAnnotations(annotations, lines).annotations
-  ), [annotations, lines, page])
   const markdownLabels = useMemo(() => ({
     code: { copyLabel: t('review.copy'), copiedLabel: t('review.copied') },
     footnotes: t('review.footnotes'),
@@ -253,7 +249,7 @@ export function useReviewDocument(input: {
     notice,
     baselineAt,
     records,
-    annotations: reanchored,
+    annotations,
     lines,
     currentText,
     changes,

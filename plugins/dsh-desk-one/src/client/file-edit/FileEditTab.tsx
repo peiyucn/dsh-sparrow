@@ -107,6 +107,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   ))
   const [discardArmed, setDiscardArmed] = useState(false)
   const [toasts, setToasts] = useState<readonly RevisionToastState[]>([])
+  const [pendingEdit, setPendingEdit] = useState<ReviewEmbeddedHeaderProps | null>(null)
   const modeId = useId().replace(/:/gu, '')
 
   const stateRef = useRef(state)
@@ -118,6 +119,8 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   const annotatingRef = useRef(false)
   const toastSerialRef = useRef(0)
   const notifiedFlagsRef = useRef('')
+  const annotateApiRef = useRef<ReviewEmbeddedHeaderProps | null>(null)
+  const pendingDraftCheckedRef = useRef('')
 
   const notify = useCallback((text: string, tone?: 'success'): void => {
     toastSerialRef.current += 1
@@ -143,12 +146,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     if (state.readOnly) notify(t('edit.readOnlyNotice'))
     else if (state.newline === 'mixed') notify(t('edit.mixedNewline'))
   }, [notify, state.newline, state.notice, state.phase, state.readOnly, t])
-
-  useEffect(() => {
-    const requested = normalizeRevisionViewMode(navParams?.mode)
-    if (requested === undefined) return
-    setView(requested)
-  }, [address, navParams?.mode, navRevision])
 
   useEffect(() => {
     writeRevisionViewMode(address, view)
@@ -441,6 +438,86 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     }
   }
 
+  const restoreCurrentModeParam = (): void => {
+    if (normalizeRevisionViewMode(navParams?.mode) === view) return
+    try {
+      info.tab.actions.openResource(address, { params: { ...(navParams ?? {}), mode: view } })
+    } catch {
+
+    }
+  }
+
+  const requestEditMode = (): void => {
+    const api = annotateApiRef.current
+    if (view === 'annotate' && api !== null) {
+      if (api.composerOpen) {
+        notify(t('edit.finishComposerBeforeEdit'))
+        restoreCurrentModeParam()
+        return
+      }
+      if (api.pendingCount > 0) {
+        setPendingEdit(api)
+        return
+      }
+    }
+    pendingDraftCheckedRef.current = address
+    commitView('edit')
+  }
+
+  const cancelPendingEdit = (): void => {
+    setPendingEdit(null)
+    restoreCurrentModeParam()
+  }
+
+  const submitPendingEdit = (): void => {
+    if (pendingEdit === null) return
+    if (!pendingEdit.onSubmitPending()) return
+    pendingDraftCheckedRef.current = address
+    setPendingEdit(null)
+    notify(t('review.submitted'))
+    commitView('edit')
+  }
+
+  const clearPendingEdit = (): void => {
+    if (pendingEdit === null) return
+    pendingEdit.onClearPending()
+    pendingDraftCheckedRef.current = address
+    setPendingEdit(null)
+    notify(t('edit.pendingCleared'))
+    commitView('edit')
+  }
+
+  useEffect(() => {
+    const requested = normalizeRevisionViewMode(navParams?.mode)
+    if (requested === undefined || requested === view) return
+    if (requested === 'annotate') {
+      setView(requested)
+      return
+    }
+    requestEditMode()
+  }, [address, navParams?.mode, navRevision, view])
+
+  useEffect(() => {
+    if (view !== 'edit' || state.phase !== 'ready') return
+    if (pendingDraftCheckedRef.current === address) return
+    pendingDraftCheckedRef.current = address
+    void (async () => {
+      try {
+        const current = stateRef.current
+        const workspace = findWorkspaceForPath(workspaceAccess.list(), current.absolutePath)
+        if (workspace === undefined) return
+        const relativePath = relativeToWorkspace(current.absolutePath, workspace.path)
+        const { file } = await notebook.open({ workspaceId: workspace.workspaceId, path: relativePath })
+        const draft = await notebook.draft(file.id)
+        if ((draft?.drafts.length ?? 0) === 0) return
+        notify(tRef.current('edit.pendingBeforeEdit'))
+        enterAnnotate()
+      } catch {
+
+      }
+    })()
+  }, [address, enterAnnotate, notebook, notify, state.phase, view, workspaceAccess])
+
   const diffLabels = useMemo<DiffBlockLabels>(() => ({
     codeLabel: t('review.text'),
     wrapLabel: t('review.wrap'),
@@ -487,8 +564,10 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     }
   }
 
-  const renderHeader = (annotate?: ReviewEmbeddedHeaderProps): ReactElement => (
-    <header className="dsh-desk-edit-head">
+  const renderHeader = (annotate?: ReviewEmbeddedHeaderProps): ReactElement => {
+    if (annotate !== undefined) annotateApiRef.current = annotate
+    return (
+      <header className="dsh-desk-edit-head">
       <span className="dsh-desk-edit-brand" aria-hidden="true">
         <DeskGlyph size={18} strokeWidth={2} tone="brand" />
       </span>
@@ -503,7 +582,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
             if (view !== 'annotate') enterAnnotate()
             return
           }
-          commitView(next)
+          requestEditMode()
         }}
         items={modeItems}
       />
@@ -563,8 +642,9 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
           />
         </Tooltip>
       </div>
-    </header>
-  )
+      </header>
+    )
+  }
 
   const currentToast = toasts[0]
 
@@ -638,6 +718,22 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
             />
           )}
         </div>
+      </Modal>
+      <Modal
+        open={pendingEdit !== null}
+        onClose={cancelPendingEdit}
+        closeLabel={t('review.cancel')}
+        title={t('edit.pendingEditTitle', { count: pendingEdit?.pendingCount ?? 0 })}
+        description={t('edit.pendingEditDescription')}
+        footer={(
+          <>
+            <Button variant="ghost" size="sm" onClick={cancelPendingEdit}>{t('review.cancel')}</Button>
+            <Button variant="outline" size="sm" onClick={clearPendingEdit}>{t('edit.pendingClearAndEdit')}</Button>
+            <Button variant="primary" size="sm" onClick={submitPendingEdit}>{t('edit.pendingSubmitAndEdit')}</Button>
+          </>
+        )}
+      >
+        <div className="dsh-desk-edit-pending" />
       </Modal>
     </div>
   )

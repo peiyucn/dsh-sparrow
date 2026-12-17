@@ -23,8 +23,12 @@ import { showReviewTab } from './tab-visibility.js'
 export interface ReviewEmbeddedHeaderProps {
   readonly loading: boolean
   readonly pageReady: boolean
+  readonly pendingCount: number
+  readonly composerOpen: boolean
   readonly onRefresh: () => void
   readonly onWholeDocument: () => void
+  readonly onSubmitPending: () => boolean
+  readonly onClearPending: () => void
 }
 
 type ReviewProps =
@@ -163,8 +167,16 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
     : props.embeddedHeader({
         loading: data.loading,
         pageReady: data.page !== null,
+        pendingCount: data.annotations.length,
+        composerOpen: review.composer !== null,
         onRefresh: () => { void data.load() },
         onWholeDocument: wholeDocument,
+        onSubmitPending: () => review.submitAll(),
+        onClearPending: () => {
+          data.persist([])
+          review.cancelSelection()
+          data.setNotice(null)
+        },
       })
 
   return (

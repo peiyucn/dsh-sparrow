@@ -47,7 +47,7 @@ export interface ReviewInteractionController {
   readonly cancelSelection: () => void
   readonly startCompose: (target: ComposeTarget) => void
   readonly saveAnnotation: () => void
-  readonly submitAll: () => void
+  readonly submitAll: () => boolean
 }
 
 
@@ -180,12 +180,12 @@ export function useReviewInteraction(input: {
   }, [annotations, comment, composer, notebook, persist, sessionId, target])
 
 
-  const submitAll = useCallback((): void => {
-    if (target === undefined || annotations.length === 0) return
+  const submitAll = useCallback((): boolean => {
+    if (target === undefined || annotations.length === 0) return false
     const text = annotationMessage(target.path, annotations)
     if (!bridge.sendQuote(sessionId, text)) {
       setNotice(t('review.submitFailed'))
-      return
+      return false
     }
     persistReviewSession(notebook, { sessionId, workspaceId: target.workspaceId, fileId: target.fileId, annotated: true })
     void notebook.recordReview({
@@ -199,6 +199,7 @@ export function useReviewInteraction(input: {
     persist([])
     setOverlay(null)
     setNotice(t('review.submitted'))
+    return true
   }, [annotations, bridge, loadRecords, notebook, persist, sessionId, setNotice, t, target])
 
   const lineAnnotations = useMemo(() => annotationsByLine(annotations), [annotations])
