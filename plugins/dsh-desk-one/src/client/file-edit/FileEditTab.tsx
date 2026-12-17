@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 import {
   Button, DiffBlock, IconCloseOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
-  Modal, SegmentedTabs, Toast, Tooltip,
+  Modal, SegmentedControl, Toast, Tooltip,
   type DiffBlockLabels,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -27,6 +27,15 @@ import {
 } from './revision-types.js'
 
 const DRAFT_SAVE_DELAY_MS = 350
+
+function RestoreIcon(): ReactElement {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+    </svg>
+  )
+}
 
 type EditorPhase = 'loading' | 'ready' | 'error'
 
@@ -542,10 +551,17 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   }
 
   const fileName = fileEditBaseName(state.absolutePath || targetPath || '')
-  const modeItems = [
-    { value: 'annotate', label: t('edit.viewAnnotate'), id: `${modeId}-annotate`, panelId: `${modeId}-panel` },
-    { value: 'edit', label: t('edit.viewEdit'), id: `${modeId}-edit`, panelId: `${modeId}-panel` },
-  ] as const
+  const modeOptions = [
+    { value: 'annotate' as const, label: t('edit.viewAnnotate') },
+    { value: 'edit' as const, label: t('edit.viewEdit') },
+  ]
+  const changeMode = (next: RevisionViewMode): void => {
+    if (next === 'annotate') {
+      if (view !== 'annotate') enterAnnotate()
+      return
+    }
+    requestEditMode()
+  }
 
   const onEditorKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 's') {
@@ -562,19 +578,13 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
         <DeskGlyph size={18} strokeWidth={2} tone="brand" />
       </span>
       <span className="dsh-desk-edit-brandlabel">{t('edit.revisionMode')}</span>
-      <SegmentedTabs<RevisionViewMode>
+      <SegmentedControl<RevisionViewMode>
+        id={modeId}
         className="dsh-desk-edit-modes"
-        size="sm"
         label={t('edit.modeLabel')}
         value={view}
-        onChange={(next) => {
-          if (next === 'annotate') {
-            if (view !== 'annotate') enterAnnotate()
-            return
-          }
-          requestEditMode()
-        }}
-        items={modeItems}
+        options={modeOptions}
+        onChange={changeMode}
       />
       <div className="dsh-desk-edit-actions">
         {view === 'edit'
@@ -586,14 +596,18 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                     ? <span className="dsh-desk-edit-status" data-state="unsaved">{t('edit.unsaved')}</span>
                     : null}
                 <Button
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
+                  className="dsh-desk-edit-act dsh-desk-edit-act-outline"
+                  icon={<RestoreIcon />}
+                  data-armed={discardArmed ? 'true' : undefined}
                   disabled={!dirty || state.saving}
                   onClick={() => { void discard() }}
                 >{discardArmed ? t('edit.discardConfirm') : t('edit.discard')}</Button>
                 <Button
                   variant="primary"
                   size="sm"
+                  className="dsh-desk-edit-act dsh-desk-edit-act-primary"
                   icon={<IconSaveOutlineRegular />}
                   disabled={!dirty || state.saving || state.readOnly}
                   onClick={() => { void save() }}
@@ -605,8 +619,9 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
             : (
                 <>
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
+                    className="dsh-desk-edit-act dsh-desk-edit-act-outline"
                     disabled={!annotate.pageReady}
                     onClick={annotate.onWholeDocument}
                   >{t('review.wholeDoc')}</Button>
@@ -614,6 +629,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                     <Button
                       variant="ghost"
                       size="sm"
+                      className="dsh-desk-edit-act dsh-desk-edit-act-icon"
                       icon={<IconRefreshOutlineRegular />}
                       aria-label={t('review.refresh')}
                       disabled={annotate.loading}
@@ -626,6 +642,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
           <Button
             variant="ghost"
             size="sm"
+            className="dsh-desk-edit-act dsh-desk-edit-act-icon"
             icon={<IconCloseOutlineRegular />}
             aria-label={t('edit.closeRevision')}
             onClick={() => { info.tab.actions.close() }}

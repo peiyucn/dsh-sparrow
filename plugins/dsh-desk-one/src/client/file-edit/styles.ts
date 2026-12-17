@@ -16,9 +16,9 @@ export const FILE_EDIT_CSS = `
   flex: none;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 8px;
+  gap: 6px 10px;
   box-sizing: border-box;
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 8px 6px 10px;
   border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
   border-radius: var(--dsw-radius-md, 12px);
@@ -29,8 +29,8 @@ export const FILE_EDIT_CSS = `
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 26px;
+  width: 20px;
+  height: 24px;
 }
 .dsh-desk-edit-brand svg {
   display: block;
@@ -39,17 +39,51 @@ export const FILE_EDIT_CSS = `
   flex: none;
   color: var(--dsw-alias-label-primary, #1f2329);
   font-weight: 600;
-  font-size: var(--dsh-content-font-size-secondary, 13px);
+  font-size: 13px;
+  line-height: 18px;
   white-space: nowrap;
 }
-.dsh-desk-edit-modes {
-  flex: 0 1 150px;
+/* The mode switch and the action buttons share one compact control scale: 30px hit area,
+   8px radius, 12px label, 500 weight. The segmented track stays recessed; only the active
+   segment and the single primary action (Save) carry surface or color emphasis. Every
+   selector is scoped under the toolbar because official primitive styles arrive later. */
+.dsh-desk-edit-head .dsh-desk-edit-modes {
+  flex: 0 1 144px;
   min-width: 112px;
+  gap: 2px;
+  box-sizing: border-box;
+  height: 30px;
+  padding: 2px;
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.06));
 }
-.dsh-desk-edit-modes [role='tab'] {
+.dsh-desk-edit-head .dsh-desk-edit-modes [aria-hidden='true'] {
+  top: 2px;
+  left: 2px;
+  width: calc((100% - 4px - 2px * (var(--dsh-segment-count) - 1)) / var(--dsh-segment-count));
+  height: calc(100% - 4px);
+  border: 0;
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-bg-layer-2, #fff);
+  box-shadow: inset 0 0 0 0.5px var(--dsw-alias-border-l3, rgba(0, 0, 0, 0.14)), 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.dsh-desk-edit-head .dsh-desk-edit-modes [role='tab'] {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--dsw-radius-sm, 8px);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.dsh-desk-edit-head .dsh-desk-edit-modes [role='tab'][aria-selected='true'] {
+  color: var(--dsw-alias-label-primary, #1f2329);
+  font-weight: 600;
+}
+.dsh-desk-edit-head .dsh-desk-edit-modes [role='tab']:focus-visible {
+  outline-offset: 0;
 }
 .dsh-desk-edit-actions {
   display: flex;
@@ -63,6 +97,7 @@ export const FILE_EDIT_CSS = `
   flex: none;
   color: var(--dsw-alias-label-caption, #8a919f);
   font-size: 11px;
+  line-height: 16px;
   white-space: nowrap;
 }
 .dsh-desk-edit-status[data-state='unsaved'] {
@@ -70,6 +105,78 @@ export const FILE_EDIT_CSS = `
 }
 .dsh-desk-edit-status[data-state='readonly'] {
   color: var(--dsw-alias-label-secondary, #6b7280);
+}
+.dsh-desk-edit-head .dsh-desk-edit-act {
+  height: 30px;
+  min-width: 0;
+  gap: 0;
+  padding: 0 12px;
+  border: 0.5px solid transparent;
+  border-radius: var(--dsw-radius-sm, 8px);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.dsh-desk-edit-head .dsh-desk-edit-act svg {
+  width: 15px;
+  height: 15px;
+}
+.dsh-desk-edit-head .dsh-desk-edit-act:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4176e6));
+  outline-offset: 1px;
+}
+/* Secondary action: a hairline outline on the neutral surface, no extra fill. */
+.dsh-desk-edit-head .dsh-desk-edit-act-outline {
+  color: var(--dsw-alias-label-primary, #1f2329);
+  background: transparent;
+  border-color: var(--dsw-alias-border-l3, rgba(0, 0, 0, 0.14));
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .dsh-desk-edit-head .dsh-desk-edit-act-outline:hover:not(:disabled) {
+    background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.05));
+  }
+}
+.dsh-desk-edit-head .dsh-desk-edit-act-outline[data-armed='true'] {
+  color: var(--dsw-alias-state-error-primary, #c62828);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #c62828) 45%, transparent);
+}
+/* Primary action: the one filled control on the toolbar. It flips with the theme (dark ink
+   on light, light ink on dark), so it never adds a second accent hue next to the brand blue. */
+.dsh-desk-edit-head .dsh-desk-edit-act-primary {
+  color: var(--dsw-alias-label-primary-foreground, #fff);
+  background: var(--dsw-alias-label-primary, #1f2329);
+  border-color: transparent;
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .dsh-desk-edit-head .dsh-desk-edit-act-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--dsw-alias-label-primary, #1f2329) 88%, transparent);
+  }
+}
+.dsh-desk-edit-head .dsh-desk-edit-act-primary:disabled {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.06));
+  color: var(--dsw-alias-label-caption, #8a919f);
+  box-shadow: none;
+  opacity: 1;
+}
+/* Icon-only actions: quiet ghost squares with the same hit area as their labeled siblings. */
+.dsh-desk-edit-head .dsh-desk-edit-act-icon {
+  width: 30px;
+  padding: 0;
+  color: var(--dsw-alias-label-secondary, #6b7280);
+  background: transparent;
+}
+@media (hover: hover) {
+  .dsh-desk-edit-head .dsh-desk-edit-act-icon:hover:not(:disabled) {
+    color: var(--dsw-alias-label-primary, #1f2329);
+    background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.05));
+  }
+}
+.dsh-desk-edit-head .dsh-desk-edit-act-outline:disabled,
+.dsh-desk-edit-head .dsh-desk-edit-act-icon:disabled {
+  opacity: 0.4;
 }
 .dsh-desk-edit-body {
   display: flex;
