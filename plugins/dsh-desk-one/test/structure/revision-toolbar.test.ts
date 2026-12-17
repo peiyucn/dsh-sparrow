@@ -10,7 +10,7 @@ describe('修订工具栏与 tab 图标', () => {
     assert.doesNotMatch(title, /IconEditOutlineRegular/u)
   })
 
-  it('顶部是带色修订工具栏，含修订模式、关闭退出和官方 Toast', async () => {
+  it('顶部是中性表面的修订工具栏，含修订模式、关闭退出和官方 Toast', async () => {
     const tab = await read('src/client/file-edit/FileEditTab.tsx')
     const styles = await read('src/client/file-edit/styles.ts')
     assert.match(tab, /edit\.revisionMode/u)
@@ -18,15 +18,21 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(tab, /info\.tab\.actions\.close\(\)/u)
     assert.match(tab, /<Toast/u)
     assert.match(tab, /onNotice=\{notify\}/u)
-    assert.match(styles, /dsh-desk-edit-head[\s\S]*linear-gradient/u)
-    assert.match(styles, /dsh-desk-edit-head[\s\S]*color-mix/u)
+    assert.match(styles, /\.dsh-desk-edit-head \{[^}]*background: var\(--dsw-alias-bg-layer-1/u)
+    assert.match(styles, /\.dsh-desk-edit-head \{[^}]*border: 0\.5px solid var\(--dsw-alias-border-l2/u)
+    assert.ok(!/\.dsh-desk-edit-head \{[^}]*linear-gradient/u.test(styles), '不再用品牌渐变底')
     assert.doesNotMatch(styles, /\.dsh-desk-edit-notice\s*\{/u)
   })
 
-  it('修订工具栏与批注样式用品牌蓝 token，不在深色主题下变白', async () => {
+  it('还原 / 保存按钮统一为同级官方按钮（outline + primary）', async () => {
+    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    assert.match(tab, /variant="outline"\s+size="sm"\s+disabled=\{!dirty \|\| state\.saving\}\s+onClick=\{\(\) => \{ void discard\(\) \}\}/u)
+    assert.match(tab, /variant="primary"\s+size="sm"\s+icon=\{<IconSaveOutlineRegular \/>\}\s+disabled=\{!dirty \|\| state\.saving \|\| state\.readOnly\}/u)
+  })
+
+  it('批注样式用品牌蓝 token，不在深色主题下变白', async () => {
     const styles = await read('src/client/file-edit/styles.ts')
     const review = await read('src/client/notebook/review-styles.ts')
-    assert.match(styles, /\.dsh-desk-edit-head \{[\s\S]*--dsw-alias-brand-primary-new-colorprimary-new-color/u)
     assert.match(review, /\.dsh-desk-review-composer \{[\s\S]*--dsw-alias-brand-primary-new-colorprimary-new-color/u)
     assert.doesNotMatch(styles, /var\(--dsw-alias-brand-primary,/u)
     assert.doesNotMatch(review, /var\(--dsw-alias-brand-primary,/u)

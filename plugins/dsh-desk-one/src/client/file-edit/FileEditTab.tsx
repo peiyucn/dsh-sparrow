@@ -586,7 +586,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                     ? <span className="dsh-desk-edit-status" data-state="unsaved">{t('edit.unsaved')}</span>
                     : null}
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   size="sm"
                   disabled={!dirty || state.saving}
                   onClick={() => { void discard() }}
