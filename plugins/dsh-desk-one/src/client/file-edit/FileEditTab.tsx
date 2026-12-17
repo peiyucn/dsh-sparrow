@@ -5,7 +5,6 @@ import {
   type DiffBlockLabels,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import type {} from '@deepseek-ai/dsh-client-resources/client'
 import type {} from '@deepseek-ai/dsh-api-workspace-files/client'
 import { LOCALE_NAMESPACE } from '../../constants.js'
 import { fileEditBaseName, type FileEditNewline } from '../../file-edit-contract.js'
@@ -13,17 +12,17 @@ import { normalizeFileEditNewlines } from '../../file-edit-text.js'
 import { HttpError } from '../http.js'
 import { messageOf } from '../app/utils.js'
 import { fileEditApi } from './api.js'
-import { fileEditResourceAddress, parseFileEditAddress } from './address.js'
+import { parseFileEditAddress } from './address.js'
 import { NoteReviewTab, type ReviewEmbeddedHeaderProps } from '../notebook/review/ReviewTab.js'
 import type { NotebookApi } from '../notebook/api.js'
-import type { ReviewBridge } from '../notebook/review-bridge.js'
+import type { NoteReviewParams, ReviewBridge } from '../notebook/review-bridge.js'
 import { findWorkspaceForPath, relativeToWorkspace, type WorkspaceAccess } from '../notebook/workspaces.js'
 import { DeskGlyph } from '../brand.js'
 import {
   clearEditDraft, readEditDraft, registerEditDraftFlusher, setEditTabDirty, writeEditDraft,
 } from './draft.js'
 import {
-  normalizeRevisionViewMode, readRevisionViewMode, writeRevisionViewMode,
+  normalizeRevisionViewMode, readRevisionViewMode, revisionNavigationParams, writeRevisionViewMode,
   type RevisionNavigationParams, type RevisionViewMode,
 } from './revision-types.js'
 
@@ -45,7 +44,6 @@ interface EditorState {
   readonly text: string
   readonly savedText: string
   readonly baseVersion: string
-  readonly diskVersion: string
   readonly bom: boolean
   readonly newline: FileEditNewline
   readonly readOnly: boolean
@@ -67,7 +65,6 @@ const INITIAL_EDITOR_STATE: EditorState = {
   text: '',
   savedText: '',
   baseVersion: '',
-  diskVersion: '',
   bom: false,
   newline: 'lf',
   readOnly: false,
@@ -89,7 +86,7 @@ type FileEditTabProps =
   & PropsLocale<typeof LOCALE_NAMESPACE>
 
 export function FileEditTab(props: FileEditTabProps): ReactElement {
-  const { t, useTabInfo, useResource, notebook, workspaceAccess, review, sessionId } = props
+  const { t, useTabInfo, notebook, workspaceAccess, review, sessionId } = props
   const info = useTabInfo()
   const address = info.tab.contentId
   const navParams = info.tab.navigation.params as RevisionNavigationParams | undefined
@@ -97,8 +94,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   const target = parseFileEditAddress(address)
   const targetSessionId = target?.sessionId
   const targetPath = target?.path
-  const live = useResource<'file'>(target === undefined ? '' : fileEditResourceAddress(target.sessionId, target.path))
-  const liveVersion = live.status === 'live' ? live.value?.version : undefined
 
   const [state, setState] = useState<EditorState>(INITIAL_EDITOR_STATE)
   const [reloadKey, setReloadKey] = useState(0)
@@ -108,6 +103,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   const [discardArmed, setDiscardArmed] = useState(false)
   const [toasts, setToasts] = useState<readonly RevisionToastState[]>([])
   const [pendingEdit, setPendingEdit] = useState<ReviewEmbeddedHeaderProps | null>(null)
+  const [reviewTarget, setReviewTarget] = useState<NoteReviewParams | null>(null)
   const modeId = useId().replace(/:/gu, '')
 
   const stateRef = useRef(state)
@@ -185,7 +181,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
           text,
           savedText: disk.text,
           baseVersion,
-          diskVersion: disk.version,
           bom,
           newline,
           readOnly: disk.readOnly,
@@ -207,14 +202,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   useEffect(() => {
     setEditTabDirty(address, dirty)
   }, [address, dirty])
-
-  useEffect(() => {
-    if (liveVersion === undefined || state.phase !== 'ready' || liveVersion === state.diskVersion) return
-    setState(previous => {
-      if (previous.phase !== 'ready' || previous.diskVersion === liveVersion) return previous
-      return { ...previous, diskVersion: liveVersion, notice: tRef.current('edit.externalChanged') }
-    })
-  }, [liveVersion, state.phase, state.diskVersion])
 
   useEffect(() => {
     setDiscardArmed(false)
@@ -284,7 +271,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
         conflict: null,
         savedText: textToSave,
         baseVersion: result.version,
-        diskVersion: result.version,
         newline: current.newline === 'crlf' ? 'crlf' : 'lf',
         notice: tRef.current('edit.savedNotice'),
       }))
@@ -341,7 +327,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
         text: disk.text,
         savedText: disk.text,
         baseVersion: disk.version,
-        diskVersion: disk.version,
         bom: disk.bom,
         newline: disk.newline,
         readOnly: disk.readOnly,
@@ -369,7 +354,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
       text: conflict.diskText,
       savedText: conflict.diskText,
       baseVersion: conflict.diskVersion,
-      diskVersion: conflict.diskVersion,
       bom: conflict.bom,
       newline: conflict.newline,
       readOnly: conflict.readOnly,
@@ -409,10 +393,10 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
         }
         const relativePath = relativeToWorkspace(current.absolutePath, workspace.path)
         const { file } = await notebook.open({ workspaceId: workspace.workspaceId, path: relativePath })
+        const nextTarget = { path: relativePath, fileId: file.id, workspaceId: workspace.workspaceId }
+        setReviewTarget(nextTarget)
         const result = await review.open({
-          path: relativePath,
-          fileId: file.id,
-          workspaceId: workspace.workspaceId,
+          ...nextTarget,
           absolutePath: current.absolutePath,
         }, { mode: 'current', sessionId })
         if (!result.ok) {
@@ -429,10 +413,25 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     })()
   }, [flushDraft, notebook, review, sessionId, workspaceAccess])
 
+  useEffect(() => {
+    if (view !== 'annotate' || state.phase !== 'ready' || state.absolutePath === '' || reviewTarget !== null) return
+    const workspace = findWorkspaceForPath(workspaceAccess.list(), state.absolutePath)
+    if (workspace === undefined) return
+    const relativePath = relativeToWorkspace(state.absolutePath, workspace.path)
+    let cancelled = false
+    void notebook.open({ workspaceId: workspace.workspaceId, path: relativePath }).then(({ file }) => {
+      if (cancelled) return
+      setReviewTarget({ path: relativePath, fileId: file.id, workspaceId: workspace.workspaceId })
+    }).catch(() => {
+
+    })
+    return () => { cancelled = true }
+  }, [notebook, reviewTarget, state.absolutePath, state.phase, view, workspaceAccess])
+
   const commitView = (next: RevisionViewMode): void => {
     setView(next)
     try {
-      info.tab.actions.openResource(address, { params: { ...(navParams ?? {}), mode: next } })
+      info.tab.actions.openResource(address, { params: revisionNavigationParams(navParams, reviewTarget, next) })
     } catch {
 
     }
@@ -441,7 +440,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   const restoreCurrentModeParam = (): void => {
     if (normalizeRevisionViewMode(navParams?.mode) === view) return
     try {
-      info.tab.actions.openResource(address, { params: { ...(navParams ?? {}), mode: view } })
+      info.tab.actions.openResource(address, { params: revisionNavigationParams(navParams, reviewTarget, view) })
     } catch {
 
     }
@@ -658,6 +657,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                 notebook={notebook}
                 bridge={review}
                 sessionId={sessionId}
+                navigationParams={reviewTarget ?? undefined}
                 onNotice={notify}
                 embeddedHeader={embedded => renderHeader(embedded)}
               />

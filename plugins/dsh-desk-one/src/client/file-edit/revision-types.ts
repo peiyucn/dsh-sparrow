@@ -8,6 +8,12 @@ export interface RevisionNavigationParams {
   readonly markOnOpen?: boolean
 }
 
+export interface RevisionFileIdentity {
+  readonly path: string
+  readonly fileId: string
+  readonly workspaceId: string
+}
+
 const VIEW_STORAGE_PREFIX = 'dsh-desk-one.revision-view.v1:'
 
 export function normalizeRevisionViewMode(value: unknown): RevisionViewMode | undefined {
@@ -29,5 +35,17 @@ export function writeRevisionViewMode(address: string, mode: RevisionViewMode): 
     localStorage.setItem(`${VIEW_STORAGE_PREFIX}${address}`, mode)
   } catch {
 
+  }
+}
+
+export function revisionNavigationParams(
+  current: RevisionNavigationParams | undefined,
+  identity: RevisionFileIdentity | null,
+  mode: RevisionViewMode,
+): RevisionNavigationParams {
+  return {
+    ...(current ?? {}),
+    ...(identity === null ? {} : { path: identity.path, fileId: identity.fileId, workspaceId: identity.workspaceId }),
+    mode,
   }
 }

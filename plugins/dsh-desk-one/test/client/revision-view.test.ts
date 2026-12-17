@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  normalizeRevisionViewMode, readRevisionViewMode, writeRevisionViewMode,
+  normalizeRevisionViewMode, readRevisionViewMode, revisionNavigationParams, writeRevisionViewMode,
 } from '../../lib/client/file-edit/revision-types.js'
 
 function withStorage(run: (values: Map<string, string>, store: Storage) => void): void {
@@ -63,5 +63,32 @@ describe('修订视图模式记忆', () => {
       if (previous === undefined) Reflect.deleteProperty(globalThis, 'localStorage')
       else Object.defineProperty(globalThis, 'localStorage', previous)
     }
+  })
+})
+
+describe('修订导航参数合并', () => {
+  const identity = { path: 'notes/a.md', fileId: 'file-a', workspaceId: 'ws-a' }
+
+  it('切模式时保留已有身份，并补齐缺失的批注目标', () => {
+    assert.deepEqual(revisionNavigationParams(undefined, identity, 'annotate'), {
+      ...identity,
+      mode: 'annotate',
+    })
+    assert.deepEqual(revisionNavigationParams({ mode: 'edit' }, identity, 'annotate'), {
+      ...identity,
+      mode: 'annotate',
+    })
+    assert.deepEqual(
+      revisionNavigationParams({ ...identity, mode: 'annotate', markOnOpen: true }, identity, 'edit'),
+      { ...identity, mode: 'edit', markOnOpen: true },
+    )
+  })
+
+  it('没有文件身份时只改变模式，不伪造或缺省键', () => {
+    assert.deepEqual(revisionNavigationParams({ ...identity, mode: 'annotate' }, null, 'edit'), {
+      ...identity,
+      mode: 'edit',
+    })
+    assert.deepEqual(revisionNavigationParams(undefined, null, 'annotate'), { mode: 'annotate' })
   })
 })

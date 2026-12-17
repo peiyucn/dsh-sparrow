@@ -39,13 +39,16 @@ type ReviewProps =
   & {
     readonly embeddedHeader?: (props: ReviewEmbeddedHeaderProps) => ReactNode
     readonly onNotice?: (notice: string) => void
+    readonly navigationParams?: NoteReviewParams
   }
 
 
 export function NoteReviewTab(props: ReviewProps): ReactElement {
   const { t, notebook, bridge, sessionId, useTabInfo } = props
   const info = useTabInfo()
-  const navigationParams = info.tab.navigation.params as NoteReviewParams | undefined
+  const navigationParams = props.navigationParams !== undefined
+    ? props.navigationParams
+    : info.tab.navigation.params as NoteReviewParams | undefined
 
 
 

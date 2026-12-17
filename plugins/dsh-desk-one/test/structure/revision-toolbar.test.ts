@@ -49,4 +49,28 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(doc, /submittedFileFingerprint/u)
     assert.match(doc, /review\.submittedCleared/u)
   })
+
+  it('主按钮改叫「交给 AI 处理」，再次填入输入框保持不变', async () => {
+    const review = await read('src/client/i18n/review.ts')
+    assert.match(review, /'review\.submitAll': '交给 AI 处理'/u)
+    assert.match(review, /'review\.resubmitAll': '再次填入输入框'/u)
+    assert.match(review, /'review\.submittedBar': '已交给 AI 处理 \{count\} 条，等待修改'/u)
+  })
+
+  it('外部文件变化不再弹 Toast，也不订阅只为提示服务的资源版本', async () => {
+    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const editor = await read('src/client/i18n/editor.ts')
+    assert.doesNotMatch(tab, /edit\.externalChanged/u)
+    assert.doesNotMatch(tab, /useResource<'file'>/u)
+    assert.doesNotMatch(editor, /edit\.externalChanged/u)
+  })
+
+  it('编辑守卫依赖 file-edit 自己的文件身份，导航参数被覆盖后仍能再次弹出', async () => {
+    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const review = await read('src/client/notebook/review/ReviewTab.tsx')
+    assert.match(tab, /navigationParams=\{reviewTarget \?\? undefined\}/u)
+    assert.match(tab, /revisionNavigationParams\(navParams, reviewTarget, next\)/u)
+    assert.match(tab, /revisionNavigationParams\(navParams, reviewTarget, view\)/u)
+    assert.match(review, /props\.navigationParams/u)
+  })
 })
