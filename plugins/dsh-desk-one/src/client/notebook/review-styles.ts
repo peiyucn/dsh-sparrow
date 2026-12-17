@@ -329,6 +329,10 @@ export const REVIEW_CSS = `
   padding-left: 0;
   border-left: 0;
 }
+.dsh-desk-review-composer[data-editing='true'] .dsh-desk-review-annoquote {
+  color: var(--dsw-alias-state-business-primary, #4176e6);
+  font-weight: 500;
+}
 .dsh-desk-review-input {
   box-sizing: border-box;
   width: 100%;

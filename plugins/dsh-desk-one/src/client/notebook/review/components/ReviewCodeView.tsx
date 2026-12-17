@@ -17,6 +17,7 @@ export function ReviewCodeView(props: {
   readonly annotationsByLine: ReadonlyMap<number, readonly DraftAnnotation[]>
   readonly selectedRange: LineRange | undefined
   readonly composer: ComposeTarget | null
+  readonly hiddenAnnotationId?: string
 
   readonly composerCard: ReactElement | null
   readonly onMouseUp: () => void
@@ -24,7 +25,7 @@ export function ReviewCodeView(props: {
   readonly onDeleteAnnotation: (id: string) => void
 }): ReactElement {
   const {
-    t, codeRef, lines, changedLines, annotationsByLine, selectedRange, composer, composerCard,
+    t, codeRef, lines, changedLines, annotationsByLine, selectedRange, composer, hiddenAnnotationId, composerCard,
     onMouseUp, onEditAnnotation, onDeleteAnnotation,
   } = props
   return (
@@ -33,7 +34,8 @@ export function ReviewCodeView(props: {
         const line = index + 1
         const marked = annotationsByLine.has(line)
         const changed = changedLines.has(line)
-        const own = (annotationsByLine.get(line) ?? []).filter(annotation => annotation.endLine === line)
+        const own = (annotationsByLine.get(line) ?? [])
+          .filter(annotation => annotation.endLine === line && annotation.id !== hiddenAnnotationId)
         const selected = selectedRange !== undefined && line >= selectedRange.start && line <= selectedRange.end
         const composeHere = composer !== null && composer.scope === 'selection'
           && (composer.endLine ?? composer.startLine ?? 0) === line

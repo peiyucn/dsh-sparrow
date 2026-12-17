@@ -85,7 +85,11 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
   }
 
   const composerCard = (
-    <div ref={review.composerRef} className="dsh-desk-review-composer">
+    <div
+      ref={review.composerRef}
+      className="dsh-desk-review-composer"
+      data-editing={review.composer?.editingId === undefined ? undefined : 'true'}
+    >
       <div className="dsh-desk-review-annohead">
         <span className="dsh-desk-review-annorange">
           {review.composer?.scope === 'document'
@@ -96,14 +100,16 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
                 review.composer?.endLine ?? review.composer?.startLine,
               )}
         </span>
-        <span className="dsh-desk-review-annoquote">{t('review.placeholder')}</span>
+        <span className="dsh-desk-review-annoquote">
+          {review.composer?.editingId === undefined ? t('review.placeholder') : t('review.editTitle')}
+        </span>
       </div>
       <p className="dsh-desk-review-quote dsh-desk-review-quote-inline">{quoteBlock(review.composer?.quote ?? '')}</p>
       <textarea
         className="dsh-desk-review-input"
         value={review.comment}
         maxLength={REVIEW_COMMENT_MAX_CHARS}
-        placeholder={t('review.placeholder')}
+        placeholder={t(review.composer?.editingId === undefined ? 'review.placeholder' : 'review.editPlaceholder')}
         autoFocus
         onChange={event => review.setComment(event.target.value)}
         onKeyDown={(event) => {
@@ -117,7 +123,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
           {confirmCancel ? t('review.cancelConfirm') : t('review.cancel')}
         </button>
         <button type="button" className="dsh-desk-action dsh-desk-action-primary" disabled={review.comment.trim() === ''} onClick={review.saveAnnotation}>
-          {t('review.save')}
+          {t(review.composer?.editingId === undefined ? 'review.save' : 'review.saveEdit')}
         </button>
       </div>
     </div>
@@ -147,7 +153,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
     ...annotation.startLine === undefined ? {} : { startLine: annotation.startLine },
     ...annotation.endLine === undefined ? {} : { endLine: annotation.endLine },
     editingId: annotation.id,
-  })
+  }, annotation.text)
 
   const wholeDocument = (): void => {
     review.startCompose({ scope: 'document', quote: data.page?.title ?? target.path })
@@ -202,7 +208,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
             )
           : (
               <div className="dsh-desk-review-scroll">
-                {review.documentAnnotations.map(annotation => (
+                {review.documentAnnotations.filter(annotation => annotation.id !== review.composer?.editingId).map(annotation => (
                   <AnnotationCard
                     key={annotation.id}
                     t={t}
@@ -211,7 +217,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
                       scope: 'document',
                       quote: annotation.quote,
                       editingId: annotation.id,
-                    })}
+                    }, annotation.text)}
                     onDelete={() => data.persist(data.annotations.filter(item => item.id !== annotation.id))}
                   />
                 ))}
@@ -230,6 +236,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
                         annotationsByLine={review.annotationsByLine}
                         selectedRange={review.selectedRange}
                         composer={review.composer}
+                        hiddenAnnotationId={review.composer?.editingId}
                         composerCard={composerCard}
                         onMouseUp={review.handleSelect}
                         onEditAnnotation={editInline}

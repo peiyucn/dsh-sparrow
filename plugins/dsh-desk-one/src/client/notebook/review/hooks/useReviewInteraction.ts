@@ -46,7 +46,7 @@ export interface ReviewInteractionController {
   readonly setDiffOpen: (open: boolean) => void
   readonly handleSelect: () => void
   readonly cancelSelection: () => void
-  readonly startCompose: (target: ComposeTarget) => void
+  readonly startCompose: (target: ComposeTarget, initialComment?: string) => void
   readonly saveAnnotation: () => void
   readonly submitAll: () => boolean
 }
@@ -145,19 +145,22 @@ export function useReviewInteraction(input: {
     })
   }, [])
 
-  const startCompose = useCallback((next: ComposeTarget): void => {
+  const startCompose = useCallback((next: ComposeTarget, initialComment = ''): void => {
     if (composer !== null) {
       setNotice(t('review.finishCurrentFirst'))
       return
     }
     setComposer(next)
-    setComment('')
+    setComment(initialComment)
   }, [composer, setNotice, t])
 
   const saveAnnotation = useCallback((): void => {
     if (composer === null) return
     const text = comment.trim()
     if (text === '') return
+    const previous = composer.editingId === undefined
+      ? undefined
+      : annotations.find(item => item.id === composer.editingId)
     const next: DraftAnnotation = {
       id: composer.editingId ?? `${Date.now()}-${annotations.length}`,
       quote: composer.quote,
@@ -166,7 +169,7 @@ export function useReviewInteraction(input: {
         ...composer.startLine === undefined ? {} : { startLine: composer.startLine },
         ...composer.endLine === undefined ? {} : { endLine: composer.endLine },
       },
-      createdAt: new Date().toISOString(),
+      createdAt: previous?.createdAt ?? new Date().toISOString(),
     }
     persist(composer.editingId === undefined
       ? [...annotations, next]
