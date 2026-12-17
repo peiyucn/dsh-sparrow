@@ -20,12 +20,12 @@ export const FILE_EDIT_CSS = `
   box-sizing: border-box;
   min-height: 40px;
   padding: 6px 8px 6px 10px;
-  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-brand-primary, #4176e6) 34%, var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1)));
+  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6) 34%, var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1)));
   border-radius: var(--dsw-radius-md, 12px);
   background: linear-gradient(120deg,
-    color-mix(in srgb, var(--dsw-alias-brand-primary, #4176e6) 14%, var(--dsw-alias-bg-layer-2, #f5f6f8)),
-    color-mix(in srgb, var(--dsw-alias-brand-primary, #4176e6) 4%, var(--dsw-alias-bg-layer-1, #f9fafb)));
-  box-shadow: inset 2px 0 0 var(--dsw-alias-brand-primary, #4176e6);
+    color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6) 14%, var(--dsw-alias-bg-layer-2, #f5f6f8)),
+    color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6) 4%, var(--dsw-alias-bg-layer-1, #f9fafb)));
+  box-shadow: inset 2px 0 0 var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6);
 }
 .dsh-desk-edit-brand {
   display: inline-flex;

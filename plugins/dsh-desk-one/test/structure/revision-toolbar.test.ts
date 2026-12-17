@@ -23,6 +23,15 @@ describe('修订工具栏与 tab 图标', () => {
     assert.doesNotMatch(styles, /\.dsh-desk-edit-notice\s*\{/u)
   })
 
+  it('修订工具栏与批注样式用品牌蓝 token，不在深色主题下变白', async () => {
+    const styles = await read('src/client/file-edit/styles.ts')
+    const review = await read('src/client/notebook/review-styles.ts')
+    assert.match(styles, /\.dsh-desk-edit-head \{[\s\S]*--dsw-alias-brand-primary-new-colorprimary-new-color/u)
+    assert.match(review, /\.dsh-desk-review-composer \{[\s\S]*--dsw-alias-brand-primary-new-colorprimary-new-color/u)
+    assert.doesNotMatch(styles, /var\(--dsw-alias-brand-primary,/u)
+    assert.doesNotMatch(review, /var\(--dsw-alias-brand-primary,/u)
+  })
+
   it('所有批注未清理前切编辑都经过弹窗守卫，且不再有「交给 AI 处理并编辑」', async () => {
     const tab = await read('src/client/file-edit/FileEditTab.tsx')
     const review = await read('src/client/notebook/review/ReviewTab.tsx')
