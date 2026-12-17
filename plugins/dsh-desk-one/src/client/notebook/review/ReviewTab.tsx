@@ -19,7 +19,6 @@ import { useReviewSession } from './hooks/useReviewSession.js'
 import { isSubmittedAnnotation } from './submitted.js'
 import type { NoteReviewParams } from '../review-bridge.js'
 import type { NoteReviewInjected } from './types.js'
-import { showReviewTab } from './tab-visibility.js'
 
 export interface ReviewEmbeddedHeaderProps {
   readonly loading: boolean
@@ -51,10 +50,6 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
 
 
 
-  useEffect(() => {
-    if (!info.tab.visible) return
-    return showReviewTab(info.tab.id)
-  }, [info.tab.visible, info.tab.id])
   const { target, recovering } = useReviewSession({ notebook, sessionId, navigationParams })
   const data = useReviewDocument({ notebook, sessionId, target, tabVisible: info.tab.visible, t })
   const review = useReviewInteraction({ t, notebook, bridge, sessionId, target, data })

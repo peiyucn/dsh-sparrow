@@ -29,4 +29,13 @@ describe('笔记批注记录打开与提示', () => {
     assert.match(editor, /清空所有批注并编辑/u)
     assert.match(tab, /edit\.pendingClearAndEdit/u)
   })
+
+  it('不再注册输入框里的批注 placeholder 引导，也不隐藏官方 placeholder', async () => {
+    const index = await read('src/client/index.ts')
+    const styles = await read('src/client/notebook/review-styles.ts')
+    const review = await read('src/client/i18n/review.ts')
+    assert.doesNotMatch(index, /ReviewComposerHint|conversation\.input\.overlay/u)
+    assert.doesNotMatch(styles, /dsh-desk-review-composer-hint|data-composer-placeholder/u)
+    assert.doesNotMatch(review, /review\.composerHint/u)
+  })
 })

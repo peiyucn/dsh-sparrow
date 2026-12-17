@@ -16,6 +16,7 @@ All notable changes to `dsh-desk-one` are documented here. The format follows Ke
 - Tightened edit guard: while any annotation is still pending (including handed to AI and waiting for edits), entering Edit shows **N annotations are still pending** with only **Cancel** / **Clear all annotations and edit**. The **Hand to AI and edit** option is removed so deleting the composer text without sending cannot bypass the guard.
 - Notebook annotations fix: **Open original** in Desk One's notebook annotation records no longer reports **Current conversation unavailable**; it opens from the mainView current conversation and returns to that conversation's main view. Notebook notices now use the floating official Toast instead of an inline line.
 - Auto-link from referenced sessions: when a new session references (@ mentions) an old session linked to exactly one unarchived task, the host automatically links the current session to that task; it never creates a task, and skips multiple candidates and subagent sessions.
+- Removed the placeholder-style annotation guidance from the review-session composer (no more `conversation.input.overlay` replacing the official placeholder); the composer shows its standard placeholder again.
 - Fixed the session panel being covered by the composer when it shows as a narrow-window overlay: only while the panel is an overlay, its Chat aside layer is raised above the composer seat.
 - Adapted to official dsh 0.3.0-rc.3 (web and desktop).
 

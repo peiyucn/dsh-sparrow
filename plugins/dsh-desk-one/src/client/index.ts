@@ -15,7 +15,6 @@ import { createJobsLink, type JobsServiceLike } from './sessions/jobs.js'
 import { scheduleApi } from './schedule/api.js'
 import { sessionsArchiveApi } from './sessions/archiveApi.js'
 import { LOCALE_DICTS } from './i18n.js'
-import { ReviewComposerHint } from './notebook/ReviewPromptDock.js'
 import { ReviewSessionIcon } from './notebook/ReviewSessionIcon.js'
 import { ReviewSessionTrailingIcon } from './notebook/ReviewSessionTrailingIcon.js'
 import { hydrateReviewSessions } from './notebook/review/sessions.js'
@@ -228,19 +227,5 @@ export function apply(ctx: ClientContext): void {
   })
 
 
-
-  void ctx.slots.inject('conversation.input.overlay' as never, () => {
-    try {
-      return ctx.slots.register({
-        name: 'conversation.input.overlay' as never,
-        id: 'dsh-desk-one-review-prompt',
-        order: 30,
-        locale: LOCALE_NAMESPACE,
-      } as never, ReviewComposerHint as never)
-    } catch {
-
-      return () => {}
-    }
-  })
 
 }

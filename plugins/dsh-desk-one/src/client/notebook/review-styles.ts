@@ -19,45 +19,6 @@ export const REVIEW_CSS = `
   color: var(--dsw-alias-label-primary, #1f2329);
   font-size: 12px;
 }
-/* Placeholder-style review guidance inside the composer card. Reproduces the official
-   composer placeholder (DraftEditor's placeholder div) box for box: that element is inset 4px
-   inside the grow box, which starts below the card's 8px top pad, so the caret line starts 12px
-   from the card's border box where the overlay anchor sits; the text column starts 14px in and
-   the scrollport's 4px right margin widens the right inset to 12px. Type is inherited from the
-   card, exactly like the official placeholder. */
-.dsh-desk-review-composer-hint {
-  position: absolute;
-  top: 12px;
-  left: 14px;
-  right: 12px;
-  z-index: 0;
-  pointer-events: none;
-  user-select: none;
-  color: var(--dsw-alias-label-caption, #8a919f);
-  font: inherit;
-  line-height: inherit;
-  /* Docked composers keep the official one-line ellipsis. */
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* The hero (centred empty-state) composer clamps its placeholder to two lines instead. */
-[data-phase='hero'] .dsh-desk-review-composer-hint {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  white-space: normal;
-}
-/* The official composer draws its placeholder as a [data-composer-placeholder] div (the
-   editable surface is Lexical, not a textarea): hide that div while our hint stands in, and hide
-   the hint once the official placeholder disappears (i.e. the user typed something). */
-body:has(.dsh-desk-review-composer-hint) [data-composer-placeholder] {
-  display: none;
-}
-body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
-  display: none;
-}
 /* Review entry marks: the sidebar Session-row mark and the official document-preview header action
    both use the Desk One glyph (「✦」) in the official business blue, no filled badge. The official
    Session row owns the 16px leading cell and swaps in a status dot for busy rows, so the mark

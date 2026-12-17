@@ -73,7 +73,7 @@ src/
     schedule/sources/**                                           # 日历设置子页（来源卡 / Outlook Graph 卡 / ICS 订阅卡）
     sessions/**                                                   # 会话目录与归档管理 UI
     notebook/                                                     # 笔记页 + 批注
-      NotebookView.tsx HeaderActions.tsx DocReviewAction.tsx ReviewPromptDock.tsx ReviewSessionIcon.tsx ReviewSessionTrailingIcon.tsx
+      NotebookView.tsx HeaderActions.tsx DocReviewAction.tsx ReviewSessionIcon.tsx ReviewSessionTrailingIcon.tsx
       hooks/{useNotebookPage,useNotebookLibrary,useNotebookRows,useNotebookActions}.ts
       paging.ts page-types.ts api.ts workspaces.ts
       review/ReviewTab.tsx

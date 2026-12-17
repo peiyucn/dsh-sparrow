@@ -244,7 +244,6 @@ describe('client 入口 / 槽位接线契约', () => {
       'sidebar.right.pane.tab',
       'sidebar.right.pane.tab.title',
       'sidebar.right.tab.document.actions',
-      'conversation.input.overlay',
       'conversation.chat.selection-actions',
       'conversation.session.panel.section',
       'shell.overlay',
