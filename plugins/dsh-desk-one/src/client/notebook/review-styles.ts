@@ -337,7 +337,7 @@ export const REVIEW_CSS = `
   box-sizing: border-box;
   width: 100%;
   min-height: 56px;
-  max-height: 160px;
+  max-height: 40vh;
   padding: 5px 8px;
   border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.12));
   border-radius: var(--dsw-radius-sm, 8px);

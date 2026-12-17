@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
+import { autoGrow } from '../../lib/client/tasks/components/taskCardUtils.js'
 
 
 const readSource = (relative: string) => readFile(
@@ -49,5 +50,26 @@ describe('批注编辑态：清楚区分修改原有批注与新建', () => {
   it('编辑态标题用品牌色标示，区别于新建态', async () => {
     const styles = await readSource('notebook/review-styles.ts')
     assert.match(styles, /\.dsh-desk-review-composer\[data-editing='true'\] \.dsh-desk-review-annoquote \{[^}]*state-business-primary/u)
+  })
+
+  it('批注输入框随内容自动向下增高，最高 40vh', async () => {
+    const tab = await readSource('notebook/review/ReviewTab.tsx')
+    const styles = await readSource('notebook/review-styles.ts')
+    assert.match(tab, /import \{ autoGrow \} from '\.\.\/\.\.\/tasks\/components\/taskCardUtils\.js'/u)
+    assert.match(tab, /const composerInputRef = useRef<HTMLTextAreaElement \| null>\(null\)/u)
+    assert.match(tab, /useLayoutEffect\(\(\) => \{\s*autoGrow\(composerInputRef\.current\)\s*\}, \[review\.comment, review\.composer\]\)/u)
+    assert.match(tab, /ref=\{composerInputRef\}/u)
+    assert.match(styles, /\.dsh-desk-review-input \{[^}]*max-height: 40vh/u)
+
+    const heights: string[] = []
+    const fakeTextarea = {
+      style: {
+        set height(value: string) { heights.push(value) },
+        get height() { return heights.at(-1) ?? '' },
+      },
+      scrollHeight: 123,
+    }
+    autoGrow(fakeTextarea as unknown as HTMLTextAreaElement)
+    assert.deepEqual(heights, ['auto', '123px'])
   })
 })

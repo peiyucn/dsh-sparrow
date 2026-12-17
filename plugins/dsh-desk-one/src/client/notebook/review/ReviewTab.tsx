@@ -1,6 +1,6 @@
 
 
-import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { LOCALE_NAMESPACE } from '../../../constants.js'
@@ -17,6 +17,7 @@ import { useReviewDocument } from './hooks/useReviewDocument.js'
 import { cancelNeedsConfirmation, useReviewInteraction } from './hooks/useReviewInteraction.js'
 import { useReviewSession } from './hooks/useReviewSession.js'
 import { isSubmittedAnnotation } from './submitted.js'
+import { autoGrow } from '../../tasks/components/taskCardUtils.js'
 import type { NoteReviewParams } from '../review-bridge.js'
 import type { NoteReviewInjected } from './types.js'
 
@@ -54,6 +55,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
   const data = useReviewDocument({ notebook, sessionId, target, tabVisible: info.tab.visible, t })
   const review = useReviewInteraction({ t, notebook, bridge, sessionId, target, data })
   const [confirmCancel, setConfirmCancel] = useState(false)
+  const composerInputRef = useRef<HTMLTextAreaElement | null>(null)
 
   useEffect(() => {
     setConfirmCancel(false)
@@ -62,6 +64,10 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
   useEffect(() => {
     if (data.notice !== null) props.onNotice?.(data.notice)
   }, [data.notice, props.onNotice])
+
+  useLayoutEffect(() => {
+    autoGrow(composerInputRef.current)
+  }, [review.comment, review.composer])
 
   if (target === undefined) {
     return (
@@ -106,6 +112,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
       </div>
       <p className="dsh-desk-review-quote dsh-desk-review-quote-inline">{quoteBlock(review.composer?.quote ?? '')}</p>
       <textarea
+        ref={composerInputRef}
         className="dsh-desk-review-input"
         value={review.comment}
         maxLength={REVIEW_COMMENT_MAX_CHARS}
