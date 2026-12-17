@@ -88,11 +88,14 @@ DSH 跑 agent 循环，CodeBuddy 只出模型。不做令牌逆向、不用它�
 `min-width: 0` 省略、目录角标 `flex: none`，避免在 240px 宽的模型菜单根行里把角标 / 右箭头挤出菜单边界。
 目录角标缺失时只渲染模型名称（与官方 fallback 一致）；旧版 `1017` 回退已随
 `model-label-1017.ts` / `legacy-1017-badge.ts` 删除，`no-official-shadow.test.ts` 守卫不得恢复。
-输入框下方的模型选择器触发器（`placement: 'trigger'`）且 provider 为 CodeBuddy 时，模型名称前额外
-渲染 14px 的 `CodeBuddyMark` 图标（`ccb-model-label-mark`，`flex: none`），用于区分不同供应商的
-同名模型；菜单根行与模型选项（`menu` / `option`）不重复显示该图标，其它 provider 也不显示。
+provider 为 CodeBuddy 时，模型标签在模型名称前渲染 14px 的 `CodeBuddyMark` 图标
+（`ccb-model-label-mark`，`flex: none`）；触发器、根菜单当前值（`menu`）与模型选项（`option`）
+三种位置统一显示，其它 provider 不显示。触发器标签另用 `vertical-align: top`
+（`ccb-model-label-trigger`）消除 inline-flex 的 baseline 偏移，使图标、名称、事实 Tag 与
+触发器内的其它文字共用同一垂直中线。
 同一触发器上还在模型名后显示倍率（`credits`）与上下文容量（`formatCapacity(contextWindow)`，
-如 `1M` / `131K`）两个官方 `Tag`；模型目录事实尚未同步到客户端时只显示图标与名称，不占位。
+如 `1M` / `131K`）两个官方 `Tag`；菜单 / 选项里保持固定两列网格。模型目录事实尚未同步到客户端时
+只显示图标与名称，不占位。
 
 ### 窗口事件（2 个自定义事件）
 

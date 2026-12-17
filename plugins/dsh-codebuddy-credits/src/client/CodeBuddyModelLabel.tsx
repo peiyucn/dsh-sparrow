@@ -55,7 +55,7 @@ export function CodeBuddyModelLabel(props: CodeBuddyModelLabelProps): React.Reac
 
   const badgeText = badge === undefined ? undefined : (props.resolveText ?? fallbackText)(badge.text)
   const badgeTone = badge === undefined ? 'info' as const : badge.tone
-  const showProviderMark = showsProviderMark(providerId, props.placement ?? 'menu')
+  const showProviderMark = showsProviderMark(providerId)
   const tag = badgeText === undefined
     ? null
     : <Tag tone={badgeTone} className={CCB_CLASS.modelLabelBadge}>{badgeText}</Tag>
