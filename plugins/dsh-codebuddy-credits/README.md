@@ -31,7 +31,7 @@ The plugin adds a `CodeBuddy Credits` provider to the DSH model picker.
 
 ## Usage
 
-Open **Settings → Models**, paste your API key into **CodeBuddy Credits**, save, then choose its models in the DSH model picker. The session header shows your quota and usage; the key is stored in the DSH credential vault. With a CodeBuddy model selected, the model menu also has a **CodeBuddy credits** entry that opens a panel showing the current-cycle quota and reset time, a Max mode switch, and a model-catalog refresh.
+Open **Settings → Models**, paste your API key into **CodeBuddy Credits**, save, then choose its models in the DSH model picker. The session header shows your quota and usage; the key is stored in the DSH credential vault.
 
 ## Screenshots
 

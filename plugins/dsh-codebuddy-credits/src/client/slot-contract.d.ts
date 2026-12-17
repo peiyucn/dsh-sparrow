@@ -89,10 +89,6 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
       | 'autoAdapt.label'
       | 'autoAdapt.hint'
       | 'autoAdapt.failed'
-      | 'modelMenu.entry'
-      | 'modelMenu.refresh'
-      | 'modelMenu.refreshing'
-      | 'modelMenu.unconfigured'
   }
 }
 

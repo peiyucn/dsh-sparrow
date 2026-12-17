@@ -106,7 +106,7 @@ export function apply(ctx: ClientContext): void {
     mountNoteReviewTab(tabCtx, notebookApi, review)
   })
   ctx.inject(['sidebarRightTabs'], (tabCtx) => {
-    mountFileEditTab(tabCtx)
+    mountFileEditTab(tabCtx, { notebook: notebookApi, workspaceAccess, review })
   })
   ctx.inject(['contextMenus'], (menuCtx) => {
     menuCtx.effect(() => menuCtx.contextMenus.register({
@@ -120,7 +120,7 @@ export function apply(ctx: ClientContext): void {
           label: menuCtx.locale.bind(LOCALE_NAMESPACE)('edit.contextMenu'),
           failureLabel: menuCtx.locale.bind(LOCALE_NAMESPACE)('edit.openFailed'),
           run: async () => {
-            const result = await fileEdit.open({ sessionId: target.sessionId, path: target.path })
+            const result = await fileEdit.open({ sessionId: target.sessionId, path: target.path, mode: 'edit' })
             if (!result.ok) throw new Error(result.message ?? menuCtx.locale.bind(LOCALE_NAMESPACE)('edit.openFailed'))
           },
         }]
@@ -134,7 +134,7 @@ export function apply(ctx: ClientContext): void {
     id: 'desk-one-note-review',
     order: 100,
     locale: LOCALE_NAMESPACE,
-    inject: () => ({ notebook: notebookApi, review, workspaceAccess, fileEdit }),
+    inject: () => ({ fileEdit }),
   }, DocReviewAction))
 
   ctx.slots.inject('conversation.chat.selection-actions', () => ctx.slots.register({
@@ -159,6 +159,7 @@ export function apply(ctx: ClientContext): void {
     locale: LOCALE_NAMESPACE,
     inject: () => ({
       listTasks: taskApi.listTasks,
+      listGroups: taskApi.listGroups,
       openTasks: () => { openDeskTab(ctx, 'tasks') },
     }),
   }, SessionTasksSection))

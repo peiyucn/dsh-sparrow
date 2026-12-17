@@ -11,10 +11,6 @@ export const LOCALE_NAMESPACE = 'codebuddy-credits'
 
 export const API_PREFIX = `/api/${PROVIDER_ID}`
 
-export const MODEL_MENU_PANE_KEY = PROVIDER_ID
-
-export const MODEL_MENU_OPTION_ID = 'codebuddy-credits-model-option'
-
 export const CREDIT_PROJECTION_KEY = 'codebuddyCredits'
 
 export const STYLE_SELECTOR = 'style[data-dsh-codebuddy-credits]'

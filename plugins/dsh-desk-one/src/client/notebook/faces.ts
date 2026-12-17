@@ -8,6 +8,7 @@ export interface SnapshotLike<T> {
 
 export interface SidebarRightLike {
   openTab(kind: string, options?: { readonly params?: unknown }): void
+  openResource?(address: string, options?: { readonly kind?: string; readonly params?: unknown }): void
 
   readonly mounted?: SnapshotLike<string | undefined>
 }
@@ -29,7 +30,10 @@ export interface SessionsLike {
 
 
 export interface WorkspacesLike {
-  readonly list?: SnapshotLike<{ readonly archivedSessionIds?: readonly string[] }>
+  readonly list?: SnapshotLike<{
+    readonly archivedSessionIds?: readonly string[]
+    readonly items?: readonly { readonly workspaceId: string; readonly path: string }[]
+  }>
 }
 
 

@@ -14,6 +14,16 @@ export const SESSION_TASKS_CSS = `
   white-space: nowrap;
   font-size: 11px;
 }
+.dsh-desk-session-task-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--dsw-alias-label-tertiary, #8a919f);
+}
+.dsh-desk-session-task-status[data-status='doing'] {
+  color: var(--dsw-alias-state-warn-primary, #d9822b);
+}
 .dsh-desk-session-task-status[data-status='done'] {
   color: var(--dsw-alias-state-success-primary, #2e9e5b);
 }

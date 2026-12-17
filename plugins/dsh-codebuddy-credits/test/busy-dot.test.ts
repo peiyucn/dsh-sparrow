@@ -11,7 +11,6 @@ const read = (name) => readFile(new URL(name, CLIENT), 'utf8')
 const TEXT_LOADING_SITES = [
   ['CodeBuddyProviderCard.tsx', '\'picker.trigger.loading\''],
   ['credits-panel.tsx', '\'indicator.loading\''],
-  ['CodeBuddyModelMenuPane.tsx', '\'indicator.loading\''],
 ]
 
 describe('codebuddy-credits：加载态只给转圈、不给纯文字', () => {
@@ -24,7 +23,7 @@ describe('codebuddy-credits：加载态只给转圈、不给纯文字', () => {
     assert.match(src, /aria-label=\{label\}/u, '文案挂在 aria-label 上（读屏器仍会念）')
   })
 
-  it('⛔ 各处 loading 不得再作为可见文本渲染（必须包在 BusyDot 里）', async () => {
+  it('⛔ 两处 loading 不得再作为可见文本渲染（必须包在 BusyDot 里）', async () => {
     for (const [file, key] of TEXT_LOADING_SITES) {
       const src = await read(file)
 

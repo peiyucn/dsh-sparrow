@@ -30,19 +30,15 @@ describe('审阅入口样式隔离', () => {
     }
   })
 
-  it('头部入口必须收敛为一个纯下拉按钮，菜单只保留批注与编辑', async () => {
+  it('头部入口必须收敛为一个单按钮，直接进入统一修订视图', async () => {
     const action = await read(ACTION)
-    assert.match(action, /className="dsh-desk-review-tool dsh-desk-review-tool-arrow"/u, '入口必须是一个组合样式的下拉按钮')
-    assert.doesNotMatch(action, /dsh-desk-review-tool-split/u, '不再保留分体主键与箭头')
-    assert.doesNotMatch(action, /role="group"/u, '不再保留包住两个按钮的分组')
-    assert.match(action, /aria-haspopup="menu"/u, '入口必须声明弹出菜单')
-    assert.doesNotMatch(action, /id: 'current'/u, '菜单里不得再出现当前会话项')
-    assert.doesNotMatch(action, /id: 'new'/u, '菜单里不得再出现新会话批注项')
-    assert.match(action, /id: 'annotate'/u, '菜单需要批注项')
-    assert.match(action, /id: 'edit'/u, '菜单需要编辑项')
-    assert.doesNotMatch(action, /review\.newSession/u, '入口不再提供在新会话批注')
-    assert.doesNotMatch(action, /mode: 'new'/u, '批注入口不得强制新建会话')
-    assert.match(action, /review\.open\(\{ path: relativePath, fileId: file\.id, workspaceId: workspace\.workspaceId \}\)/u, '批注复用默认 reuse 语义')
+    assert.match(action, /className="dsh-desk-review-tool"/u, '入口必须是一个单按钮')
+    assert.doesNotMatch(action, /dsh-desk-review-tool-arrow/u, '不再保留下拉箭头')
+    assert.doesNotMatch(action, /aria-haspopup="menu"/u, '入口不得弹出菜单')
+    assert.doesNotMatch(action, /\bMenu\b/u, '入口不再使用 Menu 组件')
+    assert.doesNotMatch(action, /id: 'annotate'|id: 'edit'/u, '入口不再包含批注 / 编辑下拉项')
+    assert.doesNotMatch(action, /review\.newSession|mode: 'new'/u, '入口不再提供在新会话批注')
+    assert.match(action, /fileEdit\.open\(\{ sessionId, path: absolutePath, absolutePath \}\)/u, '单按钮直接打开统一修订 tab')
   })
 
   it('头部入口的类名不得是栏底胶囊类名的后缀', async () => {

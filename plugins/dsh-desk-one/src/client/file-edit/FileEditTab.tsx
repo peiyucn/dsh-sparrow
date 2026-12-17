@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 import {
-  Button, DiffBlock, IconSaveOutlineRegular, MarkdownText, Menu, Modal,
+  Button, DiffBlock, IconCompareSplitOutlineRegular, IconSaveOutlineRegular, MarkdownText, Modal, SegmentedTabs, Tooltip,
   type DiffBlockLabels, type MarkdownLabels,
 } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-resources/client'
 import type {} from '@deepseek-ai/dsh-api-workspace-files/client'
 import { LOCALE_NAMESPACE } from '../../constants.js'
@@ -13,13 +13,18 @@ import { HttpError } from '../http.js'
 import { messageOf } from '../app/utils.js'
 import { fileEditApi } from './api.js'
 import { fileEditResourceAddress, parseFileEditAddress } from './address.js'
+import { NoteReviewTab } from '../notebook/review/ReviewTab.js'
+import type { NotebookApi } from '../notebook/api.js'
+import type { ReviewBridge } from '../notebook/review-bridge.js'
+import { findWorkspaceForPath, relativeToWorkspace, type WorkspaceAccess } from '../notebook/workspaces.js'
 import {
   clearEditDraft, readEditDraft, registerEditDraftFlusher, setEditTabDirty, writeEditDraft,
 } from './draft.js'
+import {
+  readRevisionViewMode, writeRevisionViewMode, type RevisionNavigationParams, type RevisionViewMode,
+} from './revision-types.js'
 
 const DRAFT_SAVE_DELAY_MS = 350
-
-type ViewMode = 'edit' | 'preview' | 'split'
 
 type EditorPhase = 'loading' | 'ready' | 'error'
 
@@ -63,12 +68,23 @@ const INITIAL_EDITOR_STATE: EditorState = {
   error: null,
 }
 
-type FileEditTabProps = PropsRuntime<'sidebar.right.pane.tab'> & PropsLocale<typeof LOCALE_NAMESPACE>
+export interface FileEditInjected {
+  readonly notebook: NotebookApi
+  readonly workspaceAccess: WorkspaceAccess
+  readonly review: ReviewBridge
+}
+
+type FileEditTabProps =
+  PropsRuntime<'sidebar.right.pane.tab'>
+  & InjectFace<FileEditInjected>
+  & PropsLocale<typeof LOCALE_NAMESPACE>
 
 export function FileEditTab(props: FileEditTabProps): ReactElement {
-  const { t, useTabInfo, useResource } = props
+  const { t, useTabInfo, useResource, notebook, workspaceAccess, review, sessionId } = props
   const info = useTabInfo()
   const address = info.tab.contentId
+  const navParams = info.tab.navigation.params as RevisionNavigationParams | undefined
+  const navRevision = info.tab.navigation.revision
   const target = parseFileEditAddress(address)
   const targetSessionId = target?.sessionId
   const targetPath = target?.path
@@ -77,9 +93,9 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
 
   const [state, setState] = useState<EditorState>(INITIAL_EDITOR_STATE)
   const [reloadKey, setReloadKey] = useState(0)
-  const [view, setView] = useState<ViewMode>('edit')
-  const [viewMenuOpen, setViewMenuOpen] = useState(false)
+  const [view, setView] = useState<RevisionViewMode>(() => navParams?.mode ?? readRevisionViewMode(address) ?? 'preview')
   const [discardArmed, setDiscardArmed] = useState(false)
+  const modeId = useId().replace(/:/gu, '')
 
   const stateRef = useRef(state)
   stateRef.current = state
@@ -87,6 +103,17 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   tRef.current = t
   const sessionIdRef = useRef<string | undefined>(targetSessionId)
   sessionIdRef.current = targetSessionId
+  const annotatingRef = useRef(false)
+
+  useEffect(() => {
+    const requested = navParams?.mode
+    if (requested === undefined) return
+    setView(requested)
+  }, [address, navParams?.mode, navRevision])
+
+  useEffect(() => {
+    writeRevisionViewMode(address, view)
+  }, [address, view])
 
   useEffect(() => {
     let cancelled = false
@@ -328,6 +355,49 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     void save(conflict.diskVersion)
   }, [save])
 
+  const enterAnnotate = useCallback((): void => {
+    const current = stateRef.current
+    if (annotatingRef.current || current.phase !== 'ready' || current.saving) return
+    annotatingRef.current = true
+    flushDraft()
+    void (async () => {
+      try {
+        const workspace = findWorkspaceForPath(workspaceAccess.list(), current.absolutePath)
+        if (workspace === undefined) {
+          setState(previous => ({ ...previous, notice: tRef.current('edit.annotateUnavailable') }))
+          return
+        }
+        const relativePath = relativeToWorkspace(current.absolutePath, workspace.path)
+        const { file } = await notebook.open({ workspaceId: workspace.workspaceId, path: relativePath })
+        const result = await review.open({
+          path: relativePath,
+          fileId: file.id,
+          workspaceId: workspace.workspaceId,
+          absolutePath: current.absolutePath,
+        })
+        if (!result.ok) {
+          setState(previous => ({ ...previous, notice: result.message ?? tRef.current('review.openFailed') }))
+        }
+      } catch (error) {
+        setState(previous => ({
+          ...previous,
+          notice: tRef.current('edit.annotateFailed', { message: messageOf(error) }),
+        }))
+      } finally {
+        annotatingRef.current = false
+      }
+    })()
+  }, [flushDraft, notebook, review, workspaceAccess])
+
+  const commitView = (next: RevisionViewMode): void => {
+    setView(next)
+    try {
+      info.tab.actions.openResource(address, { params: { ...(navParams ?? {}), mode: next } })
+    } catch {
+
+    }
+  }
+
   const markdownLabels = useMemo<MarkdownLabels>(() => ({
     code: { copyLabel: t('review.copy'), copiedLabel: t('review.copied') },
     footnotes: t('review.footnotes'),
@@ -369,12 +439,11 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   const fileName = fileEditBaseName(state.absolutePath || targetPath || '')
   const isMarkdown = /\.(?:md|markdown)$/iu.test(fileName)
   const status = state.readOnly ? t('edit.readOnly') : dirty ? t('edit.unsaved') : t('edit.saved')
-  const viewLabel = view === 'edit' ? t('edit.viewEdit') : view === 'preview' ? t('edit.viewPreview') : t('edit.viewSplit')
-  const viewItems = [
-    { id: 'edit', label: t('edit.viewEdit') },
-    { id: 'preview', label: t('edit.viewPreview') },
-    { id: 'split', label: t('edit.viewSplit') },
-  ]
+  const modeItems = [
+    { value: 'preview', label: t('edit.viewPreview'), id: `${modeId}-preview`, panelId: `${modeId}-panel` },
+    { value: 'annotate', label: t('edit.viewAnnotate'), id: `${modeId}-annotate`, panelId: `${modeId}-panel` },
+    { value: 'edit', label: t('edit.viewEdit'), id: `${modeId}-edit`, panelId: `${modeId}-panel` },
+  ] as const
 
   const onEditorKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 's') {
@@ -392,67 +461,80 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   )
 
   return (
-    <div className="dsh-desk-edit">
+    <div className="dsh-desk-edit" data-view={view}>
       <header className="dsh-desk-edit-head">
-        <span className="dsh-desk-edit-title" title={state.absolutePath}>{fileName}</span>
-        <span className="dsh-desk-edit-status" data-state={dirty ? 'unsaved' : 'saved'}>{status}</span>
-        <Menu
-          open={viewMenuOpen}
-          onClose={() => setViewMenuOpen(false)}
-          align="end"
-          portal
-          autoFocus
-          dense
-          selectedId={view}
-          items={viewItems}
-          onSelect={(id) => {
-            setViewMenuOpen(false)
-            if (id === 'edit' || id === 'preview' || id === 'split') setView(id)
-          }}
-          anchor={(
+        <div className="dsh-desk-edit-headrow">
+          <span className="dsh-desk-edit-title" title={state.absolutePath}>{fileName}</span>
+          <span className="dsh-desk-edit-status" data-state={dirty ? 'unsaved' : 'saved'}>{status}</span>
+          <Button
+            variant="primary"
+            size="sm"
+            icon={<IconSaveOutlineRegular />}
+            disabled={!dirty || state.saving || state.readOnly}
+            onClick={() => { void save() }}
+          >{state.saving ? t('edit.saving') : t('edit.save')}</Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!dirty || state.saving}
+            onClick={() => { void discard() }}
+          >{discardArmed ? t('edit.discardConfirm') : t('edit.discard')}</Button>
+        </div>
+        <div className="dsh-desk-edit-headrow dsh-desk-edit-modebar">
+          <SegmentedTabs<RevisionViewMode>
+            className="dsh-desk-edit-modes"
+            size="sm"
+            label={t('edit.modeLabel')}
+            value={view === 'split' ? 'edit' : view}
+            onChange={(next) => {
+              if (next === 'annotate') {
+                enterAnnotate()
+                return
+              }
+              commitView(next)
+            }}
+            items={modeItems}
+          />
+          <Tooltip label={t('edit.viewSplit')} side="bottom" delayMs={400}>
             <Button
-              variant="ghost"
+              variant={view === 'split' ? 'outline' : 'ghost'}
               size="sm"
-              aria-haspopup="menu"
-              aria-expanded={viewMenuOpen}
-              onClick={() => { setViewMenuOpen(open => !open) }}
-            >{viewLabel}</Button>
-          )}
-        />
-        <Button
-          variant="primary"
-          size="sm"
-          icon={<IconSaveOutlineRegular />}
-          disabled={!dirty || state.saving || state.readOnly}
-          onClick={() => { void save() }}
-        >{state.saving ? t('edit.saving') : t('edit.save')}</Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={!dirty || state.saving}
-          onClick={() => { void discard() }}
-        >{discardArmed ? t('edit.discardConfirm') : t('edit.discard')}</Button>
+              icon={<IconCompareSplitOutlineRegular />}
+              aria-label={t('edit.viewSplit')}
+              aria-pressed={view === 'split'}
+              onClick={() => { commitView(view === 'split' ? 'edit' : 'split') }}
+            />
+          </Tooltip>
+        </div>
       </header>
       {state.readOnly ? <p className="dsh-desk-edit-readonly" role="status">{t('edit.readOnlyNotice')}</p> : null}
       {state.newline === 'mixed' ? <p className="dsh-desk-edit-mixed" role="status">{t('edit.mixedNewline')}</p> : null}
       {state.notice === null ? null : <p className="dsh-desk-edit-notice" role="status">{state.notice}</p>}
-      <div className="dsh-desk-edit-body" data-view={view}>
-        {view !== 'preview' ? (
-          <textarea
-            className="dsh-desk-edit-textarea"
-            aria-label={t('edit.editorLabel')}
-            spellCheck={false}
-            readOnly={state.readOnly || state.saving}
-            value={state.text}
-            onChange={(event) => {
-              const text = event.target.value
-              setState(previous => ({ ...previous, text, notice: null }))
-            }}
-            onKeyDown={onEditorKeyDown}
-          />
-        ) : null}
-        {view !== 'edit' ? preview : null}
-      </div>
+      {view === 'annotate'
+        ? (
+            <div className="dsh-desk-edit-annotate">
+              <NoteReviewTab {...props} notebook={notebook} bridge={review} sessionId={sessionId} />
+            </div>
+          )
+        : (
+            <div className="dsh-desk-edit-body" data-view={view === 'split' ? 'split' : view}>
+              {view === 'edit' || view === 'split' ? (
+                <textarea
+                  className="dsh-desk-edit-textarea"
+                  aria-label={t('edit.editorLabel')}
+                  spellCheck={false}
+                  readOnly={state.readOnly || state.saving}
+                  value={state.text}
+                  onChange={(event) => {
+                    const text = event.target.value
+                    setState(previous => ({ ...previous, text, notice: null }))
+                  }}
+                  onKeyDown={onEditorKeyDown}
+                />
+              ) : null}
+              {view === 'preview' || view === 'split' ? preview : null}
+            </div>
+          )}
       <Modal
         open={state.conflict !== null}
         onClose={cancelConflict}

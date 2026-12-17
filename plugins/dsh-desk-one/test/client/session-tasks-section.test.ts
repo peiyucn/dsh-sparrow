@@ -4,7 +4,9 @@ import { describe, it } from 'node:test'
 import { PANEL_ID } from '../../lib/constants.js'
 import { openDeskTab } from '../../lib/client/app/openTab.js'
 import { subscribePanelReset } from '../../lib/client/app/panelReset.js'
-import { tasksForSession } from '../../lib/client/tasks/session-tasks.js'
+import {
+  taskHoverLines, taskStatusDotState, tasksForSession,
+} from '../../lib/client/tasks/session-tasks.js'
 
 describe('会话面板的任务分栏', () => {
   it('只展示包含当前会话且未归档的任务', () => {
@@ -38,5 +40,34 @@ describe('会话面板的任务分栏', () => {
     }
     assert.deepEqual(selected, [PANEL_ID])
     assert.deepEqual(requested, ['tasks'])
+  })
+
+  it('任务状态映射到官方状态点词表，hover 详情包含截止、分组和正文摘要', () => {
+    assert.equal(taskStatusDotState('todo'), 'idle')
+    assert.equal(taskStatusDotState('doing'), 'warning')
+    assert.equal(taskStatusDotState('done'), 'done')
+    const t = (key: string, vars?: Record<string, string | number>) => {
+      const value = key === 'task.sessionPanel.due'
+        ? `Due: ${vars?.date}`
+        : key === 'task.sessionPanel.group'
+          ? `Group: ${vars?.name}`
+          : key === 'task.sessionPanel.noDue' ? 'No due date' : key
+      return value
+    }
+    const task = {
+      id: 't1', title: '长任务', sessionIds: ['s1'], archived: false, status: 'doing',
+      color: 'default', tags: [], body: '\n  第一行摘要  \n第二行', order: 0,
+      due: { date: '2026-12-31' }, groupId: 'g1', createdAt: 't', updatedAt: 't',
+      revision: 1, schema: 1, kind: 'task',
+    }
+    assert.deepEqual(taskHoverLines(task as never, '发布组', t as never), [
+      'Due: 2026-12-31',
+      'Group: 发布组',
+      '第一行摘要',
+    ])
+    assert.deepEqual(taskHoverLines({ ...task, due: undefined, groupId: undefined, body: '' } as never, undefined, t as never), [
+      'No due date',
+    ])
+    assert.equal(taskHoverLines({ ...task, body: 'x'.repeat(181) } as never, undefined, t as never)[1]?.length, 180)
   })
 })

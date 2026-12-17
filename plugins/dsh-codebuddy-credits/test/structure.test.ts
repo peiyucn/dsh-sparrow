@@ -156,7 +156,7 @@ describe('dsh-codebuddy-credits 结构：样式统一注入', () => {
     const src = await readClient('styles.ts')
     for (const builder of [
       'buildIndicatorCss', 'buildCardCss', 'buildStatsCss', 'buildTurnCreditCss',
-      'buildModelLabelCss', 'buildCreditDialogCss', 'buildModelMenuCss', 'buildCodeBuddyCss',
+      'buildModelLabelCss', 'buildCreditDialogCss', 'buildCodeBuddyCss',
     ]) {
       assert.match(src, new RegExp(`export function ${builder}\\(`, 'u'), `缺 ${builder}()`)
     }
@@ -196,7 +196,7 @@ describe('dsh-codebuddy-credits 结构：样式统一注入', () => {
     for (const file of [
       'CodeBuddyCreditsIndicator.tsx', 'credits-panel.tsx', 'CodeBuddyProviderCard.tsx',
       'CodeBuddyCreditsStats.tsx', 'CodeBuddyTurnCredit.tsx', 'CodeBuddyModelLabel.tsx',
-      'CreditDialog.tsx', 'BusyDot.tsx', 'CodeBuddyModelMenuOption.tsx', 'CodeBuddyModelMenuPane.tsx',
+      'CreditDialog.tsx', 'BusyDot.tsx',
     ]) {
       const src = await readClient(file)
       assert.match(src, /CCB_CLASS/u, `${file} 必须用 styles.ts 的类名表`)

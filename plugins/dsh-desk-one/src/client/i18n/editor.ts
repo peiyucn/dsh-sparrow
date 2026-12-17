@@ -13,6 +13,10 @@ export const zh = {
   'edit.draftSaveFailed': '浏览器草稿保存失败；当前内容仍保留在编辑器中',
   'edit.draftStale': '编辑草稿基于旧版本；保存时会先确认磁盘内容',
   'edit.editorLabel': '文件编辑区',
+  'edit.modeLabel': '修订视图',
+  'edit.viewAnnotate': '批注',
+  'edit.annotateFailed': '无法进入批注：{message}',
+  'edit.annotateUnavailable': '当前文件不在已链接的笔记库中，无法进入批注',
   'edit.externalChanged': '磁盘文件已变化；保存时会先确认',
   'edit.mixedNewline': '文件包含混合换行，保存后会统一为 LF',
   'edit.noTarget': '没有可编辑的文件',
@@ -29,7 +33,7 @@ export const zh = {
   'edit.unsaved': '未保存修改',
   'edit.viewEdit': '编辑',
   'edit.viewPreview': '预览',
-  'edit.viewSplit': '分栏',
+  'edit.viewSplit': '编辑与预览分栏',
 } as const
 
 export const en = {
@@ -47,6 +51,10 @@ export const en = {
   'edit.draftSaveFailed': 'Could not save the browser draft; your text is still in the editor',
   'edit.draftStale': 'This edit draft is based on an older version; saving will confirm the current disk file',
   'edit.editorLabel': 'File editor',
+  'edit.modeLabel': 'Revision view',
+  'edit.viewAnnotate': 'Annotate',
+  'edit.annotateFailed': 'Could not open annotations: {message}',
+  'edit.annotateUnavailable': 'This file is not in a linked notebook library, so annotations are unavailable',
   'edit.externalChanged': 'The disk file changed; saving will confirm the current version',
   'edit.mixedNewline': 'This file mixes line endings; saving will normalize them to LF',
   'edit.noTarget': 'No editable file',
@@ -63,5 +71,5 @@ export const en = {
   'edit.unsaved': 'Unsaved changes',
   'edit.viewEdit': 'Edit',
   'edit.viewPreview': 'Preview',
-  'edit.viewSplit': 'Split',
+  'edit.viewSplit': 'Edit and preview split',
 } satisfies Record<keyof typeof zh, string>

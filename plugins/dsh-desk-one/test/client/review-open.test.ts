@@ -2,17 +2,21 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { createReviewBridge } from '../../lib/client/notebook/review-bridge.js'
 import { persistReviewSession } from '../../lib/client/notebook/review/sessions.js'
+import { FILE_EDIT_TAB_KIND, fileEditAddress } from '../../lib/client/file-edit/address.js'
 
 const input = { path: 'notes/a.md', fileId: 'file-open-test', workspaceId: 'w1' }
 
 function fakeSidebar(initialMounted = 'current-session') {
-  const opened: Array<{ kind: string; params: unknown }> = []
+  const opened: Array<{ address: string; kind: string | undefined; params: unknown }> = []
   let mounted: string | undefined = initialMounted
   return {
     opened,
     setMounted: (next: string | undefined) => { mounted = next },
     openTab: (kind: string, options?: { params?: unknown }) => {
-      opened.push({ kind, params: options?.params })
+      opened.push({ address: `tab:${kind}`, kind, params: options?.params })
+    },
+    openResource: (address: string, options?: { kind?: string; params?: unknown }) => {
+      opened.push({ address, kind: options?.kind, params: options?.params })
     },
     mounted: { getSnapshot: () => mounted },
   }
@@ -32,7 +36,7 @@ function fakeSessions(ids: string[]) {
 }
 
 function fakeWorkspaces() {
-  return { list: { getSnapshot: () => ({ archivedSessionIds: [] }) } }
+  return { list: { getSnapshot: () => ({ archivedSessionIds: [], items: [{ workspaceId: 'w1', path: '/ws' }] }) } }
 }
 
 function fakeNavigation() {
@@ -65,8 +69,9 @@ describe('审阅打开模式', () => {
     const result = await bridge.open(input, { mode: 'current' })
     assert.equal(result.ok, true)
     assert.equal(sidebar.opened.length, 1)
-    assert.equal(sidebar.opened[0].kind, 'note-review')
-    assert.deepEqual(sidebar.opened[0].params, input)
+    assert.equal(sidebar.opened[0].kind, FILE_EDIT_TAB_KIND)
+    assert.equal(sidebar.opened[0].address, fileEditAddress('current-session', 'notes/a.md'))
+    assert.deepEqual(sidebar.opened[0].params, { mode: 'annotate', ...input })
     assert.equal((sidebar.opened[0].params as Record<string, unknown>).markOnOpen, undefined)
   })
 
@@ -82,6 +87,9 @@ describe('审阅打开模式', () => {
     assert.equal(result.ok, true)
     assert.deepEqual(nav.calls, ['openWorkspace'])
     assert.equal(sidebar.opened.length, 1)
+    assert.equal(sidebar.opened[0].kind, FILE_EDIT_TAB_KIND)
+    assert.equal(sidebar.opened[0].address, fileEditAddress('created-session', '/ws/notes/a.md'))
+    assert.equal((sidebar.opened[0].params as Record<string, unknown>).mode, 'annotate')
     assert.equal((sidebar.opened[0].params as Record<string, unknown>).markOnOpen, true)
   })
 
@@ -98,6 +106,8 @@ describe('审阅打开模式', () => {
     const result = await bridge.open({ ...input, fileId })
     assert.equal(result.ok, true)
     assert.deepEqual(nav.calls, ['openSession:reuse-session'])
+    assert.equal(sidebar.opened[0].address, fileEditAddress('reuse-session', '/ws/notes/a.md'))
+    assert.equal((sidebar.opened[0].params as Record<string, unknown>).mode, 'annotate')
     assert.equal((sidebar.opened[0].params as Record<string, unknown>).markOnOpen, undefined)
   })
 
@@ -112,6 +122,7 @@ describe('审阅打开模式', () => {
     const result = await bridge.open({ ...input, fileId: 'file-no-reuse' })
     assert.equal(result.ok, true)
     assert.deepEqual(nav.calls, ['openWorkspace'])
+    assert.equal((sidebar.opened[0].params as Record<string, unknown>).mode, 'annotate')
     assert.equal((sidebar.opened[0].params as Record<string, unknown>).markOnOpen, true)
   })
 })

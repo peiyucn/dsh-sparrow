@@ -6,7 +6,6 @@ import { modelFactsParts } from './format.js'
 import { BusyDot } from './BusyDot.js'
 import { CLIENT_ACTION_TIMEOUT_MS, fetchLocal } from './fetch-timeout.js'
 import { syncModelFacts, type ModelFactView } from './model-facts.js'
-import { refreshModels as requestModelRefresh } from './refresh-models.js'
 import { insertSavedNotice, isRowEditTrigger, shouldAutoExpandSetup } from './settings-row.js'
 import { API_PREFIX } from '../constants.js'
 import { CCB_CLASS } from './styles.js'
@@ -14,6 +13,7 @@ import { CCB_CLASS } from './styles.js'
 const STATUS_URL = `${API_PREFIX}/status`
 const KEY_URL = `${API_PREFIX}/key`
 const REMOVE_URL = `${API_PREFIX}/remove-key`
+const REFRESH_URL = `${API_PREFIX}/refresh-models`
 const AUTO_ADAPT_URL = `${API_PREFIX}/auto-adapt`
 
 const STATUS_CHANGED_EVENT = 'codebuddy-credits-status-changed'
@@ -89,14 +89,19 @@ export function CodeBuddyProviderCard({ t, keyConfigured: ownerKeyConfigured }: 
     setRefreshError(undefined)
     setRefreshNote(undefined)
     try {
-      const outcome = await requestModelRefresh()
-      if (!outcome.ok) {
-        setRefreshError(outcome.error ?? t('models.failed'))
+      const response = await fetchLocal(REFRESH_URL, { method: 'POST' }, CLIENT_ACTION_TIMEOUT_MS)
+      const payload = await response.json().catch(() => null) as
+        { error?: string; changed?: boolean; models?: ModelFactView[] } | null
+      if (!response.ok) {
+        setRefreshError(payload?.error ?? t('models.failed'))
         return
       }
-      setStatus(previous => previous === undefined ? previous : { ...previous, models: outcome.models })
-      setRefreshNote(outcome.changed
-        ? t('models.updated', { count: String(outcome.models.length) })
+      const list = Array.isArray(payload?.models) ? payload.models : []
+
+      syncModelFacts(list)
+      setStatus(previous => previous === undefined ? previous : { ...previous, models: list })
+      setRefreshNote(payload?.changed === true
+        ? t('models.updated', { count: String(list.length) })
         : t('models.latest'))
     } catch {
       setRefreshError(t('models.failed'))

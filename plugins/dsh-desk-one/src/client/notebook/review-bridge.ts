@@ -8,6 +8,8 @@ import { pruneReviewTabParams } from './review/tab-memory.js'
 import type {
   ConversationLike, SessionNavigationLike, SessionScopeLike, SessionsLike, SidebarRightLike, WorkspacesLike,
 } from './faces.js'
+import { FILE_EDIT_TAB_KIND, fileEditAddress } from '../file-edit/address.js'
+import type { RevisionNavigationParams } from '../file-edit/revision-types.js'
 
 
 export const REVIEW_TAB_ID = 'dsh-desk-one-note-review'
@@ -38,7 +40,9 @@ export interface ReviewOpenOptions {
 }
 
 
-export type ReviewOpenInput = NoteReviewParams
+export interface ReviewOpenInput extends NoteReviewParams {
+  readonly absolutePath?: string
+}
 
 
 export interface ReviewOpenResult {
@@ -113,16 +117,32 @@ async function waitForMounted(sidebar: SidebarRightLike, sessionId: string): Pro
 }
 
 
-async function openReviewTab(sidebar: SidebarRightLike, params: NoteReviewParams): Promise<boolean> {
+async function openReviewTab(
+  sidebar: SidebarRightLike,
+  sessionId: string,
+  absolutePath: string,
+  params: RevisionNavigationParams,
+): Promise<boolean> {
+  if (sidebar.openResource === undefined) return false
+  const address = fileEditAddress(sessionId, absolutePath)
   for (let attempt = 0; attempt < OPEN_RETRIES; attempt += 1) {
     try {
-      sidebar.openTab(REVIEW_TAB_KIND, { params })
+      sidebar.openResource(address, { kind: FILE_EDIT_TAB_KIND, params })
       return true
     } catch {
       await delay(OPEN_RETRY_MS)
     }
   }
   return false
+}
+
+function absolutePathFor(input: ReviewOpenInput, workspaces: WorkspacesLike | undefined): string {
+  if (input.absolutePath !== undefined && input.absolutePath !== '') return input.absolutePath
+  const root = workspaces?.list?.getSnapshot().items?.find(item => item.workspaceId === input.workspaceId)?.path
+  if (root !== undefined && root !== '' && !/^(?:[A-Za-z]:[\\/]|[\\/])/u.test(input.path)) {
+    return `${root.replace(/[\\/]+$/u, '')}/${input.path.replace(/^[\\/]+/u, '')}`
+  }
+  return input.path
 }
 
 
@@ -178,8 +198,13 @@ export function createReviewBridge(): ReviewBridge {
       if (sidebar === undefined) return { ok: false, message: '右侧栏服务不可用（无法打开批注视图）' }
       const params: NoteReviewParams = { path: input.path, fileId: input.fileId, workspaceId: input.workspaceId }
       const mode = options?.mode ?? 'reuse'
+      const absolutePath = absolutePathFor(input, workspaces)
       if (mode === 'current') {
-        if (!await openReviewTab(sidebar, params)) {
+        const sessionId = options?.sessionId ?? sidebar.mounted?.getSnapshot()
+        if (sessionId === undefined) {
+          return { ok: false, message: '当前会话不可用（无法打开修订视图）' }
+        }
+        if (!await openReviewTab(sidebar, sessionId, absolutePath, { mode: 'annotate', ...params })) {
           return { ok: false, message: '当前会话的右侧栏没有就绪，请再点一次「批注」' }
         }
         pruneStaleTabMemos(options?.sessionId)
@@ -197,14 +222,14 @@ export function createReviewBridge(): ReviewBridge {
             if (sidebar.mounted === undefined) {
 
 
-              if (await openReviewTab(sidebar, params)) {
+              if (await openReviewTab(sidebar, reusable, absolutePath, { mode: 'annotate', ...params })) {
                 rememberReviewSession(reusable)
                 pruneStaleTabMemos(reusable)
                 return { ok: true }
               }
               return { ok: false, message: '批注会话已打开，但右侧栏没有就绪，请再点一次「批注」' }
             }
-            if (await waitForMounted(sidebar, reusable) && await openReviewTab(sidebar, params)) {
+            if (await waitForMounted(sidebar, reusable) && await openReviewTab(sidebar, reusable, absolutePath, { mode: 'annotate', ...params })) {
               rememberReviewSession(reusable)
               pruneStaleTabMemos(reusable)
               return { ok: true }
@@ -234,7 +259,8 @@ export function createReviewBridge(): ReviewBridge {
       } catch (cause) {
         return { ok: false, message: `新建批注会话失败：${cause instanceof Error ? cause.message : String(cause)}` }
       }
-      if (!await openReviewTab(sidebar, createdParams)) {
+      const createdId = createdSessionId ?? sidebar.mounted?.getSnapshot()
+      if (createdId === undefined || !await openReviewTab(sidebar, createdId, absolutePath, { mode: 'annotate', ...createdParams })) {
         return { ok: false, message: '批注会话已创建，但右侧栏没有就绪，请再点一次「批注」' }
       }
       pruneStaleTabMemos(createdSessionId)

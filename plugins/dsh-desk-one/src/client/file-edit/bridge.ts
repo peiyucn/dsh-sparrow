@@ -1,15 +1,17 @@
 import { messageOf } from '../app/utils.js'
 import { fileEditApi } from './api.js'
 import { FILE_EDIT_TAB_KIND, fileEditAddress } from './address.js'
+import type { RevisionNavigationParams, RevisionViewMode } from './revision-types.js'
 
 export interface FileEditSidebarLike {
-  openResource(address: string, options?: { readonly kind?: string }): void
+  openResource(address: string, options?: { readonly kind?: string; readonly params?: unknown }): void
 }
 
 export interface FileEditOpenInput {
   readonly sessionId: string
   readonly path: string
   readonly absolutePath?: string
+  readonly mode?: RevisionViewMode
 }
 
 export interface FileEditOpenResult {
@@ -29,7 +31,11 @@ export function createFileEditBridge(): FileEditBridge {
       if (sidebarRight === undefined) return { ok: false, message: '右栏尚未就绪' }
       try {
         const absolutePath = input.absolutePath ?? (await fileEditApi.resolve({ sessionId: input.sessionId, path: input.path })).absolutePath
-        sidebarRight.openResource(fileEditAddress(input.sessionId, absolutePath), { kind: FILE_EDIT_TAB_KIND })
+        const params: RevisionNavigationParams | undefined = input.mode === undefined ? undefined : { mode: input.mode }
+        sidebarRight.openResource(fileEditAddress(input.sessionId, absolutePath), {
+          kind: FILE_EDIT_TAB_KIND,
+          ...params === undefined ? {} : { params },
+        })
         return { ok: true }
       } catch (error) {
         return { ok: false, message: messageOf(error) }

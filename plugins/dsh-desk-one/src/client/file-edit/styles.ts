@@ -13,12 +13,29 @@ export const FILE_EDIT_CSS = `
 }
 .dsh-desk-edit-head {
   display: flex;
+  flex-direction: column;
   flex: none;
-  align-items: center;
   gap: 6px;
-  min-height: 32px;
   padding-bottom: 8px;
   border-bottom: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
+}
+.dsh-desk-edit-headrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.dsh-desk-edit-modebar {
+  gap: 8px;
+}
+.dsh-desk-edit-modes {
+  flex: 0 1 260px;
+  min-width: 0;
+}
+.dsh-desk-edit-modes [role='tab'] {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dsh-desk-edit-title {
   flex: 1;
@@ -65,6 +82,18 @@ export const FILE_EDIT_CSS = `
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: stretch;
 }
+.dsh-desk-edit-annotate {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  padding-top: 10px;
+}
+.dsh-desk-edit-annotate .dsh-desk-review {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+}
 .dsh-desk-edit-textarea {
   flex: 1;
   box-sizing: border-box;
@@ -72,7 +101,7 @@ export const FILE_EDIT_CSS = `
   min-height: 0;
   resize: none;
   border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm, 8px);
   padding: 10px 12px;
   outline: none;
   background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.02));
@@ -91,8 +120,15 @@ export const FILE_EDIT_CSS = `
 }
 .dsh-desk-edit-preview {
   flex: 1;
+  box-sizing: border-box;
   min-height: 0;
-  padding: 2px 4px 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
+  border-radius: var(--dsw-radius-sm, 8px);
+  padding: 10px 12px;
+  background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.02));
+  color: inherit;
+  font-size: 13px;
+  line-height: 1.65;
   overflow: auto;
 }
 .dsh-desk-edit-pre {
