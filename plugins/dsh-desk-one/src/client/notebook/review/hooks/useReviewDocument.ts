@@ -10,6 +10,7 @@ import type { NotebookApi } from '../../api.js'
 import { lineChanges } from '../changes.js'
 import { pageText, sameReviewPage } from '../page.js'
 import { REVIEW_REFRESH_INTERVAL_MS, shouldRefreshOnShow } from '../refresh.js'
+import { submittedFileFingerprint, textFingerprint } from '../submitted.js'
 import type { ReviewTarget } from '../types.js'
 
 
@@ -232,6 +233,15 @@ export function useReviewDocument(input: {
     expand: (hidden: number) => t('review.expand', { hidden }),
   }), [t])
   const currentText = page === null ? '' : pageText(page)
+  const submittedFingerprint = useMemo(() => submittedFileFingerprint(annotations), [annotations])
+  const currentFingerprint = useMemo(() => page === null ? '' : textFingerprint(currentText), [currentText, page])
+
+  useEffect(() => {
+    if (page === null || submittedFingerprint === undefined) return
+    if (submittedFingerprint === currentFingerprint) return
+    persist([])
+    setNotice(t('review.submittedCleared'))
+  }, [currentFingerprint, page, persist, submittedFingerprint, t])
 
 
   const changes = useMemo(

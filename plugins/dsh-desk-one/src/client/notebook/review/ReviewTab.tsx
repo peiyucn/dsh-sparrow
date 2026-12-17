@@ -16,6 +16,7 @@ import { REVIEW_COMMENT_MAX_CHARS, lineRangeText, quoteBlock } from './format.js
 import { useReviewDocument } from './hooks/useReviewDocument.js'
 import { cancelNeedsConfirmation, useReviewInteraction } from './hooks/useReviewInteraction.js'
 import { useReviewSession } from './hooks/useReviewSession.js'
+import { isSubmittedAnnotation } from './submitted.js'
 import type { NoteReviewParams } from '../review-bridge.js'
 import type { NoteReviewInjected } from './types.js'
 import { showReviewTab } from './tab-visibility.js'
@@ -128,7 +129,11 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
 
   const recordRounds = data.records?.length ?? 0
   const recordAnnotations = data.records?.reduce((sum, entry) => sum + entry.record.annotations.length, 0) ?? 0
-  const pendingLabel = t('review.pendingBar', { count: data.annotations.length })
+  const submitted = data.annotations.length > 0 && data.annotations.every(isSubmittedAnnotation)
+  const pendingCount = data.annotations.filter(annotation => !isSubmittedAnnotation(annotation)).length
+  const pendingLabel = submitted
+    ? t('review.submittedBar', { count: data.annotations.length })
+    : t('review.pendingBar', { count: data.annotations.length })
   const recordsLabel = t('review.recordsBar', { rounds: recordRounds, notes: recordAnnotations })
   const recordsTitle = t('review.recordsTitle', { rounds: recordRounds, notes: recordAnnotations })
   const changesLabel = data.totals === null
@@ -167,7 +172,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
     : props.embeddedHeader({
         loading: data.loading,
         pageReady: data.page !== null,
-        pendingCount: data.annotations.length,
+        pendingCount,
         composerOpen: review.composer !== null,
         onRefresh: () => { void data.load() },
         onWholeDocument: wholeDocument,
@@ -269,6 +274,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
       <ReviewSubmitBar
         t={t}
         annotationCount={data.annotations.length}
+        submitted={submitted}
         overlay={review.overlay}
         pendingLabel={pendingLabel}
         recordsLabel={recordsLabel}

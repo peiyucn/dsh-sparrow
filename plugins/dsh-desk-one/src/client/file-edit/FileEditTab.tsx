@@ -509,7 +509,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
         const relativePath = relativeToWorkspace(current.absolutePath, workspace.path)
         const { file } = await notebook.open({ workspaceId: workspace.workspaceId, path: relativePath })
         const draft = await notebook.draft(file.id)
-        if ((draft?.drafts.length ?? 0) === 0) return
+        if (!(draft?.drafts ?? []).some(annotation => annotation.submittedAt === undefined)) return
         notify(tRef.current('edit.pendingBeforeEdit'))
         enterAnnotate()
       } catch {

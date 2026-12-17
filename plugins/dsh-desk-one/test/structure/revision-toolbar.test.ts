@@ -36,4 +36,17 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(review, /onClearPending:/u)
     assert.doesNotMatch(doc, /reanchorAnnotations/u)
   })
+
+  it('提交批注写入等待修改标记，并在文件内容变化后自动清理', async () => {
+    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const review = await read('src/client/notebook/review/ReviewTab.tsx')
+    const interaction = await read('src/client/notebook/review/hooks/useReviewInteraction.ts')
+    const doc = await read('src/client/notebook/review/hooks/useReviewDocument.ts')
+    assert.match(tab, /annotation\.submittedAt === undefined/u)
+    assert.match(review, /review\.submittedBar/u)
+    assert.match(interaction, /submittedAt, submittedHash/u)
+    assert.match(interaction, /annotations\.every\(isSubmittedAnnotation\)/u)
+    assert.match(doc, /submittedFileFingerprint/u)
+    assert.match(doc, /review\.submittedCleared/u)
+  })
 })
