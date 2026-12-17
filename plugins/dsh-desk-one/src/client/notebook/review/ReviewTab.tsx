@@ -1,6 +1,6 @@
 
 
-import { useEffect, useState, type ReactElement } from 'react'
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { LOCALE_NAMESPACE } from '../../../constants.js'
@@ -20,7 +20,18 @@ import type { NoteReviewParams } from '../review-bridge.js'
 import type { NoteReviewInjected } from './types.js'
 import { showReviewTab } from './tab-visibility.js'
 
-type ReviewProps = PropsRuntime<'sidebar.right.pane.tab'> & InjectFace<NoteReviewInjected> & PropsLocale<typeof LOCALE_NAMESPACE>
+export interface ReviewEmbeddedHeaderProps {
+  readonly loading: boolean
+  readonly pageReady: boolean
+  readonly onRefresh: () => void
+  readonly onWholeDocument: () => void
+}
+
+type ReviewProps =
+  PropsRuntime<'sidebar.right.pane.tab'>
+  & InjectFace<NoteReviewInjected>
+  & PropsLocale<typeof LOCALE_NAMESPACE>
+  & { readonly embeddedHeader?: (props: ReviewEmbeddedHeaderProps) => ReactNode }
 
 
 export function NoteReviewTab(props: ReviewProps): ReactElement {
@@ -117,22 +128,37 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
     editingId: annotation.id,
   })
 
+  const wholeDocument = (): void => {
+    review.startCompose({ scope: 'document', quote: data.page?.title ?? target.path })
+  }
+
+  const header = props.embeddedHeader === undefined
+    ? (
+        <ReviewHeader
+          t={t}
+          path={target.path}
+          title={data.page?.title}
+          loading={data.loading}
+          pageReady={data.page !== null}
+          view={review.view}
+          menuOpen={review.menuOpen}
+          onMenuOpenChange={review.setMenuOpen}
+          onSelectView={(next) => { review.setMenuOpen(false); review.setView(next) }}
+          onCopyPath={copyPath}
+          onRefresh={() => { void data.load() }}
+          onWholeDocument={wholeDocument}
+        />
+      )
+    : props.embeddedHeader({
+        loading: data.loading,
+        pageReady: data.page !== null,
+        onRefresh: () => { void data.load() },
+        onWholeDocument: wholeDocument,
+      })
+
   return (
     <div className="dsh-desk-review" ref={review.rootRef}>
-      <ReviewHeader
-        t={t}
-        path={target.path}
-        title={data.page?.title}
-        loading={data.loading}
-        pageReady={data.page !== null}
-        view={review.view}
-        menuOpen={review.menuOpen}
-        onMenuOpenChange={review.setMenuOpen}
-        onSelectView={(next) => { review.setMenuOpen(false); review.setView(next) }}
-        onCopyPath={copyPath}
-        onRefresh={() => { void data.load() }}
-        onWholeDocument={() => review.startCompose({ scope: 'document', quote: data.page?.title ?? target.path })}
-      />
+      {header}
       {data.error === null ? null : <p className="dsh-desk-notebook-error">{t('state.loadFailed', { message: data.error })}</p>}
       {data.notice === null ? null : <p className="dsh-desk-review-notice">{data.notice}</p>}
       {data.loading && data.page === null

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { readRevisionViewMode, writeRevisionViewMode } from '../../lib/client/file-edit/revision-types.js'
+import {
+  normalizeRevisionViewMode, readRevisionViewMode, writeRevisionViewMode,
+} from '../../lib/client/file-edit/revision-types.js'
 
 function withStorage(run: (values: Map<string, string>, store: Storage) => void): void {
   const values = new Map<string, string>()
@@ -25,13 +27,24 @@ function withStorage(run: (values: Map<string, string>, store: Storage) => void)
 describe('修订视图模式记忆', () => {
   it('按地址保存并读取合法模式，未知值回退 undefined', () => {
     withStorage((values) => {
-      writeRevisionViewMode('dsh-resource://desk-one-edit/session/s/a.md', 'split')
-      assert.equal(readRevisionViewMode('dsh-resource://desk-one-edit/session/s/a.md'), 'split')
+      writeRevisionViewMode('dsh-resource://desk-one-edit/session/s/a.md', 'edit')
+      assert.equal(readRevisionViewMode('dsh-resource://desk-one-edit/session/s/a.md'), 'edit')
       assert.equal(values.size, 1)
+      values.set('dsh-desk-one.revision-view.v1:legacy-preview', 'preview')
+      assert.equal(readRevisionViewMode('legacy-preview'), 'edit')
       values.set('dsh-desk-one.revision-view.v1:bad', 'dropdown')
       assert.equal(readRevisionViewMode('bad'), undefined)
       assert.equal(readRevisionViewMode('missing'), undefined)
     })
+  })
+
+  it('归一化只保留批注 / 编辑，旧预览与分栏视为编辑', () => {
+    assert.equal(normalizeRevisionViewMode('annotate'), 'annotate')
+    assert.equal(normalizeRevisionViewMode('edit'), 'edit')
+    assert.equal(normalizeRevisionViewMode('preview'), 'edit')
+    assert.equal(normalizeRevisionViewMode('split'), 'edit')
+    assert.equal(normalizeRevisionViewMode('other'), undefined)
+    assert.equal(normalizeRevisionViewMode(null), undefined)
   })
 
   it('浏览器存储不可用时读写都静默回退', () => {

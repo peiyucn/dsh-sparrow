@@ -62,17 +62,26 @@ const notebook = {
 }
 
 describe('审阅打开模式', () => {
-  it('current 在当前会话打开，不要求导航服务，也不建新会话', async () => {
+  it('默认在当前会话打开，不要求导航服务，也不建新会话', async () => {
     const sidebar = fakeSidebar()
     const bridge = createReviewBridge()
     bridge.attachSidebar(sidebar as never)
-    const result = await bridge.open(input, { mode: 'current' })
+    const result = await bridge.open(input)
     assert.equal(result.ok, true)
     assert.equal(sidebar.opened.length, 1)
     assert.equal(sidebar.opened[0].kind, FILE_EDIT_TAB_KIND)
     assert.equal(sidebar.opened[0].address, fileEditAddress('current-session', 'notes/a.md'))
     assert.deepEqual(sidebar.opened[0].params, { mode: 'annotate', ...input })
     assert.equal((sidebar.opened[0].params as Record<string, unknown>).markOnOpen, undefined)
+  })
+
+  it('current 可由调用方指定所属会话，不跟随已挂载的别的会话', async () => {
+    const sidebar = fakeSidebar('another-session')
+    const bridge = createReviewBridge()
+    bridge.attachSidebar(sidebar as never)
+    const result = await bridge.open(input, { mode: 'current', sessionId: 'specified-session' })
+    assert.equal(result.ok, true)
+    assert.equal(sidebar.opened[0].address, fileEditAddress('specified-session', 'notes/a.md'))
   })
 
   it('new 总是新建会话，并让审阅 tab 在打开时标记', async () => {
@@ -103,7 +112,7 @@ describe('审阅打开模式', () => {
     bridge.attachSessions(fakeSessions(['reuse-session']) as never)
     bridge.attachWorkspaces(fakeWorkspaces() as never)
     bridge.attachNavigation(nav as never)
-    const result = await bridge.open({ ...input, fileId })
+    const result = await bridge.open({ ...input, fileId }, { mode: 'reuse' })
     assert.equal(result.ok, true)
     assert.deepEqual(nav.calls, ['openSession:reuse-session'])
     assert.equal(sidebar.opened[0].address, fileEditAddress('reuse-session', '/ws/notes/a.md'))
@@ -119,7 +128,7 @@ describe('审阅打开模式', () => {
     bridge.attachSessions(fakeSessions([]) as never)
     bridge.attachWorkspaces(fakeWorkspaces() as never)
     bridge.attachNavigation(nav as never)
-    const result = await bridge.open({ ...input, fileId: 'file-no-reuse' })
+    const result = await bridge.open({ ...input, fileId: 'file-no-reuse' }, { mode: 'reuse' })
     assert.equal(result.ok, true)
     assert.deepEqual(nav.calls, ['openWorkspace'])
     assert.equal((sidebar.opened[0].params as Record<string, unknown>).mode, 'annotate')

@@ -197,7 +197,7 @@ export function createReviewBridge(): ReviewBridge {
       const sidebar = sidebarRight
       if (sidebar === undefined) return { ok: false, message: '右侧栏服务不可用（无法打开批注视图）' }
       const params: NoteReviewParams = { path: input.path, fileId: input.fileId, workspaceId: input.workspaceId }
-      const mode = options?.mode ?? 'reuse'
+      const mode = options?.mode ?? 'current'
       const absolutePath = absolutePathFor(input, workspaces)
       if (mode === 'current') {
         const sessionId = options?.sessionId ?? sidebar.mounted?.getSnapshot()

@@ -333,7 +333,7 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
 }
 .dsh-desk-review-pending-text {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
@@ -343,7 +343,7 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
   padding: 0 0 0 8px;
   border-left: 2px solid var(--dsw-alias-border-l3, rgba(0, 0, 0, 0.12));
   color: var(--dsw-alias-label-secondary, #6b7280);
-  font-size: 11px;
+  font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
@@ -367,7 +367,6 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
 .dsh-desk-review-composer .dsh-desk-review-quote {
   padding-left: 0;
   border-left: 0;
-  font-size: 11px;
 }
 .dsh-desk-review-input {
   box-sizing: border-box;
@@ -380,7 +379,7 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
   background: var(--dsw-alias-bg-base, #ffffff);
   color: var(--dsw-alias-label-primary, #1f2329);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.6;
   resize: vertical;
 }
@@ -418,9 +417,9 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
   border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
   border-radius: var(--dsw-radius-sm, 8px);
   background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.02));
-  font-family: var(--dsw-alias-font-mono, ui-monospace, monospace);
-  font-size: 12px;
-  line-height: 1.55;
+  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: var(--dsh-content-font-size, 14px);
+  line-height: 1.6;
 }
 .dsh-desk-review-line {
   display: flex;
@@ -487,7 +486,7 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
   margin: 4px 0 0;
   color: var(--dsw-alias-label-primary, #1f2329);
   font-family: var(--dsw-alias-font-base, system-ui, sans-serif);
-  font-size: 12px;
+  font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.6;
   white-space: pre-wrap;
 }
@@ -552,7 +551,7 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
   border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
   border-radius: var(--dsw-radius-sm, 8px);
   background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.02));
-  font-size: 13px;
+  font-size: var(--dsh-content-font-size, 14px);
   line-height: 1.7;
 }
 .dsh-desk-edit-annotate .dsh-desk-review-code,

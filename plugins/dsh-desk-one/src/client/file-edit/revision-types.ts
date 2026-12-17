@@ -1,4 +1,4 @@
-export type RevisionViewMode = 'preview' | 'annotate' | 'edit' | 'split'
+export type RevisionViewMode = 'annotate' | 'edit'
 
 export interface RevisionNavigationParams {
   readonly mode?: RevisionViewMode
@@ -10,14 +10,15 @@ export interface RevisionNavigationParams {
 
 const VIEW_STORAGE_PREFIX = 'dsh-desk-one.revision-view.v1:'
 
-function isRevisionViewMode(value: unknown): value is RevisionViewMode {
-  return value === 'preview' || value === 'annotate' || value === 'edit' || value === 'split'
+export function normalizeRevisionViewMode(value: unknown): RevisionViewMode | undefined {
+  if (value === 'annotate') return 'annotate'
+  if (value === 'edit' || value === 'preview' || value === 'split') return 'edit'
+  return undefined
 }
 
 export function readRevisionViewMode(address: string): RevisionViewMode | undefined {
   try {
-    const value = localStorage.getItem(`${VIEW_STORAGE_PREFIX}${address}`)
-    return isRevisionViewMode(value) ? value : undefined
+    return normalizeRevisionViewMode(localStorage.getItem(`${VIEW_STORAGE_PREFIX}${address}`))
   } catch {
     return undefined
   }
