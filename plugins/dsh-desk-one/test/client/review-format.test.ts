@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  annotationsByLine, annotationMessage, lineRangeText, quoteBlock, selectedRangeOf,
+  annotationsByLine, annotationMessage, isSaveShortcut, lineRangeText, quoteBlock, selectedRangeOf,
 } from '../../lib/client/notebook/review/format.js'
 
 
@@ -73,5 +73,16 @@ describe('审阅批注格式化（纯函数）', () => {
 
   it('空批次返回空串', () => {
     assert.equal(annotationMessage('Diary/x.md', []), '')
+  })
+
+  it('批注保存快捷键识别 Ctrl+S / Cmd+S，忽略 Alt 与普通 s', () => {
+    const key = (overrides: { key?: string; metaKey?: boolean; ctrlKey?: boolean; altKey?: boolean } = {}) => ({
+      key: 's', metaKey: false, ctrlKey: false, altKey: false, ...overrides,
+    })
+    assert.equal(isSaveShortcut(key({ ctrlKey: true })), true)
+    assert.equal(isSaveShortcut(key({ metaKey: true, key: 'S' })), true)
+    assert.equal(isSaveShortcut(key()), false)
+    assert.equal(isSaveShortcut(key({ ctrlKey: true, altKey: true })), false)
+    assert.equal(isSaveShortcut(key({ ctrlKey: true, key: 'a' })), false)
   })
 })

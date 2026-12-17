@@ -38,4 +38,13 @@ describe('批注输入框关闭与取消确认', () => {
     )
     assert.match(source, /if \(composer !== null\) \{\n {6}setNotice\(t\('review\.finishCurrentFirst'\)\)/u)
   })
+
+  it('批注输入框支持 Ctrl/Cmd+S 保存并拦截浏览器默认保存', async () => {
+    const source = await readFile(
+      new URL('../../src/client/notebook/review/ReviewTab.tsx', import.meta.url),
+      'utf8',
+    )
+    assert.match(source, /import \{[^}]*\bisSaveShortcut\b[^}]*\} from '\.\/format\.js'/u)
+    assert.match(source, /onKeyDown=\{\(event\) => \{[\s\S]*?if \(!isSaveShortcut\(event\)\) return[\s\S]*?event\.preventDefault\(\)[\s\S]*?review\.saveAnnotation\(\)/u)
+  })
 })

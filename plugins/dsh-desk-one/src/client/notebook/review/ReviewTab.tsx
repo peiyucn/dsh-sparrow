@@ -12,7 +12,7 @@ import { ReviewDocumentView } from './components/ReviewDocumentView.js'
 import { ReviewHeader } from './components/ReviewHeader.js'
 import { ReviewLayers } from './components/ReviewLayers.js'
 import { ReviewSubmitBar } from './components/ReviewSubmitBar.js'
-import { REVIEW_COMMENT_MAX_CHARS, lineRangeText, quoteBlock } from './format.js'
+import { REVIEW_COMMENT_MAX_CHARS, isSaveShortcut, lineRangeText, quoteBlock } from './format.js'
 import { useReviewDocument } from './hooks/useReviewDocument.js'
 import { cancelNeedsConfirmation, useReviewInteraction } from './hooks/useReviewInteraction.js'
 import { useReviewSession } from './hooks/useReviewSession.js'
@@ -106,6 +106,11 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
         placeholder={t('review.placeholder')}
         autoFocus
         onChange={event => review.setComment(event.target.value)}
+        onKeyDown={(event) => {
+          if (!isSaveShortcut(event)) return
+          event.preventDefault()
+          review.saveAnnotation()
+        }}
       />
       <div className="dsh-desk-review-actions">
         <button type="button" className="dsh-desk-btn" data-confirm={confirmCancel ? 'true' : undefined} onClick={requestCancel}>

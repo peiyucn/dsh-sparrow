@@ -7,6 +7,13 @@ import type { DeskTranslator } from '../../app/types.js'
 export const REVIEW_COMMENT_MAX_CHARS = 4_000
 
 
+export function isSaveShortcut(
+  event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'altKey'>,
+): boolean {
+  return (event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 's'
+}
+
+
 export function quoteBlock(quote: string): string {
   return quote.split('\n').map(line => `> ${line}`).join('\n')
 }
