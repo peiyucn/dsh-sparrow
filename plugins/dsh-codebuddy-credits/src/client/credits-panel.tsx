@@ -6,6 +6,7 @@ import { BusyDot } from './BusyDot.js'
 import { formatCredits, formatModelFacts } from './format.js'
 import { PROFILE_URL, safeExternalHref } from './external-links.js'
 import type { ModelFactView } from './model-facts.js'
+import { daysUntil, formatReset, quotaScale } from './quota-format.js'
 import { CCB_CLASS } from './styles.js'
 import type { QuotaView, StatusPayload } from './use-credits-status.js'
 
@@ -16,26 +17,6 @@ export interface PanelPoint {
   top: number
   right: number
   width: number
-}
-
-
-function formatReset(raw: string | undefined): string | undefined {
-  if (raw === undefined) return undefined
-  const match = /^(\d{4}-\d{2}-\d{2}) 00:00:00$/u.exec(raw)
-  return match === null ? raw : match[1]
-}
-
-function daysUntil(date: string): number | null {
-  const time = Date.parse(date.replace(' ', 'T'))
-  if (Number.isNaN(time)) return null
-  const days = Math.ceil((time - Date.now()) / 86_400_000)
-  return days >= 1 ? days : null
-}
-
-
-function percentText(ratio: number): string {
-  const percent = ratio * 100
-  return percent < 1 ? percent.toFixed(3) : String(Math.round(percent))
 }
 
 
@@ -142,11 +123,7 @@ export function CreditsPanel({
         : '')
     : account?.nickname
 
-  const ratio = quota !== undefined && quota.limit > 0
-    ? Math.min(1, Math.max(0, quota.used / quota.limit))
-    : 0
-  const percent = Math.round(ratio * 100)
-  const percentLabel = percentText(ratio)
+  const { percent, percentLabel } = quotaScale(quota)
   const resetAt = formatReset(quota?.resetAt)
   const resetDays = resetAt === undefined ? null : daysUntil(resetAt)
 

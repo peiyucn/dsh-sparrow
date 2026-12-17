@@ -13,6 +13,7 @@ interface SessionTreeRowProps {
   readonly disabled?: boolean
   readonly onOpen?: () => void
   readonly status?: ReactNode
+  readonly statusState?: string
   readonly badges?: ReactNode
   readonly meta?: ReactNode
   readonly actions?: ReactNode
@@ -64,7 +65,9 @@ export function SessionTreeRow(props: SessionTreeRowProps): ReactElement {
         {subagent === true ? <span className="dsh-desk-session-tag">{props.tag ?? props.status}</span> : null}
         {props.badges}
         {props.meta === undefined ? null : <span className="dsh-desk-tree-meta">{props.meta}</span>}
-        {props.status === undefined ? null : <span className="dsh-desk-tree-status">{props.status}</span>}
+        {props.status === undefined
+          ? null
+          : <span className="dsh-desk-tree-status" data-state={props.statusState}>{props.status}</span>}
       </button>
       {props.actions === undefined ? null : <div className="dsh-desk-tree-actions">{props.actions}</div>}
     </div>

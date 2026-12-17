@@ -22,6 +22,16 @@ import { hydrateReviewSessions } from './notebook/review/sessions.js'
 import { createCoauthorBridge } from './coauthor.js'
 import { DESK_TAB_ICONS, DeskBaseIcon } from './tabIcons.js'
 import { installDeskClient, passesClientGate } from './install.js'
+import { createFileEditBridge } from './file-edit/bridge.js'
+import { FILE_EDIT_TAB_KIND } from './file-edit/address.js'
+import { flushEditDraft } from './file-edit/draft.js'
+import { mountFileEditTab } from './file-edit/register.js'
+import { isEditableFilePath } from '../file-edit-contract.js'
+import { SelectionNoteAction } from './selection/SelectionNoteAction.js'
+import { SelectionNotice } from './selection/SelectionNotice.js'
+import { SessionTasksSection } from './tasks/SessionTasksSection.js'
+import { openDeskTab } from './app/openTab.js'
+import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 
 
 
@@ -69,9 +79,15 @@ export function apply(ctx: ClientContext): void {
 
 
   const review = createReviewBridge()
+  const fileEdit = createFileEditBridge()
   ctx.inject(['sidebarRight'], (sidebarCtx) => {
     const detach = review.attachSidebar(sidebarCtx.get('sidebarRight') as never)
     sidebarCtx.effect(() => detach, `${PACKAGE_NAME}: review sidebar`)
+    const detachFileEdit = fileEdit.attachSidebar(sidebarCtx.get('sidebarRight') as never)
+    sidebarCtx.effect(() => detachFileEdit, `${PACKAGE_NAME}: file edit sidebar`)
+    sidebarCtx.effect(() => sidebarCtx.sidebarRight.registerCloseHandler(FILE_EDIT_TAB_KIND, (_sessionId, tab) => {
+      flushEditDraft(tab.contentId)
+    }), `${PACKAGE_NAME}: file edit close handler`)
   })
   ctx.inject(['sessions'], (sessionCtx) => {
     const detach = review.attachSessions(sessionCtx.get('sessions') as never)
@@ -89,6 +105,28 @@ export function apply(ctx: ClientContext): void {
   ctx.inject(['sidebarRightTabs'], (tabCtx) => {
     mountNoteReviewTab(tabCtx, notebookApi, review)
   })
+  ctx.inject(['sidebarRightTabs'], (tabCtx) => {
+    mountFileEditTab(tabCtx)
+  })
+  ctx.inject(['contextMenus'], (menuCtx) => {
+    menuCtx.effect(() => menuCtx.contextMenus.register({
+      id: 'dsh-desk-one.file-edit',
+      target: 'file',
+      order: 90,
+      resolve: (target) => {
+        if (!isEditableFilePath(target.path)) return []
+        return [{
+          id: 'dsh-desk-one.edit-file',
+          label: menuCtx.locale.bind(LOCALE_NAMESPACE)('edit.contextMenu'),
+          failureLabel: menuCtx.locale.bind(LOCALE_NAMESPACE)('edit.openFailed'),
+          run: async () => {
+            const result = await fileEdit.open({ sessionId: target.sessionId, path: target.path })
+            if (!result.ok) throw new Error(result.message ?? menuCtx.locale.bind(LOCALE_NAMESPACE)('edit.openFailed'))
+          },
+        }]
+      },
+    }), `${PACKAGE_NAME}: file edit context menu`)
+  })
 
 
   ctx.slots.inject('sidebar.right.tab.document.actions', () => ctx.slots.register({
@@ -96,8 +134,34 @@ export function apply(ctx: ClientContext): void {
     id: 'desk-one-note-review',
     order: 100,
     locale: LOCALE_NAMESPACE,
-    inject: () => ({ notebook: notebookApi, review, workspaceAccess }),
+    inject: () => ({ notebook: notebookApi, review, workspaceAccess, fileEdit }),
   }, DocReviewAction))
+
+  ctx.slots.inject('conversation.chat.selection-actions', () => ctx.slots.register({
+    name: 'conversation.chat.selection-actions',
+    id: 'dsh-desk-one-note-selection',
+    order: 100,
+    locale: LOCALE_NAMESPACE,
+    inject: () => ({ createNote: api.createNote }),
+  }, SelectionNoteAction))
+
+  ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+    name: 'shell.overlay',
+    id: 'dsh-desk-one-selection-notice',
+    order: 80,
+  }, SelectionNotice))
+
+  ctx.slots.inject('conversation.session.panel.section', () => ctx.slots.register({
+    name: 'conversation.session.panel.section',
+    id: 'desk-one-session-tasks',
+    order: 40,
+    label: () => ctx.locale.bind(LOCALE_NAMESPACE)('task.sessionPanel.title'),
+    locale: LOCALE_NAMESPACE,
+    inject: () => ({
+      listTasks: taskApi.listTasks,
+      openTasks: () => { openDeskTab(ctx, 'tasks') },
+    }),
+  }, SessionTasksSection))
 
   installDeskClient(ctx, {
     page: DeskOnePage,

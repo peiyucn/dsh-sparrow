@@ -5,6 +5,7 @@ import { describe, it } from 'node:test'
 import { LOCALE_NAMESPACE, PACKAGE_NAME, PANEL_ID } from '../../lib/constants.js'
 import { installDeskClient, passesClientGate } from '../../lib/client/install.js'
 import { createReviewBridge, REVIEW_TAB_ID, REVIEW_TAB_KIND } from '../../lib/client/notebook/review-bridge.js'
+import { FILE_EDIT_TAB_ID } from '../../lib/client/file-edit/address.js'
 import { read, readJson } from './helpers.ts'
 
 type SlotEntry = {
@@ -244,10 +245,14 @@ describe('client 入口 / 槽位接线契约', () => {
       'sidebar.right.pane.tab.title',
       'sidebar.right.tab.document.actions',
       'conversation.input.overlay',
+      'conversation.chat.selection-actions',
+      'conversation.session.panel.section',
+      'shell.overlay',
     ]) {
       assert.ok(bundle.includes(slot), `client bundle 缺官方槽位接线 ${slot}`)
     }
     assert.ok(bundle.includes(REVIEW_TAB_ID), 'client bundle 缺审阅 tab id（右栏审阅 tab 未注册）')
+    assert.ok(bundle.includes(FILE_EDIT_TAB_ID), 'client bundle 缺文件编辑 tab id（右栏编辑 tab 未注册）')
     assert.ok(bundle.includes('dsh-desk-one.pinned-tabs'), 'client bundle 缺左栏固定状态持久化 key')
   })
 })

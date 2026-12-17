@@ -86,6 +86,14 @@ export const CCB_CLASS = Object.freeze({
   dialogModel: 'ccb-credit-dialog-model',
 
   busyDot: 'ccb-busy-dot',
+
+  menuOption: 'ccb-model-menu-option',
+  menuOptionLabel: 'ccb-model-menu-option-label',
+  menuChevron: 'ccb-model-menu-chevron',
+  menuPane: 'ccb-model-menu-pane',
+  menuHead: 'ccb-model-menu-head',
+  menuTitle: 'ccb-model-menu-title',
+  menuRefresh: 'ccb-model-menu-refresh',
 })
 
 
@@ -436,6 +444,49 @@ export function buildBusyDotCss(): string {
 }
 
 
+export function buildModelMenuCss(): string {
+  return `.ccb-model-menu-option {
+  box-sizing: border-box; width: 100%; min-height: 34px;
+  display: flex; align-items: center; gap: 6px;
+  padding: 0 8px; border: none; border-radius: var(--dsw-radius-md);
+  background: transparent; color: var(--dsw-alias-label-primary);
+  font: inherit; font-size: 13px; font-weight: 400; line-height: 20px;
+  text-align: left; cursor: pointer; outline: none;
+}
+.ccb-model-menu-option:hover:not(:disabled),
+.ccb-model-menu-option:focus-visible:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+.ccb-model-menu-option:disabled { color: var(--dsw-alias-label-dimmed); cursor: default; }
+.ccb-model-menu-option-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ccb-model-menu-chevron { flex: none; color: var(--dsw-alias-label-tertiary); font-size: 16px; line-height: 1; }
+.ccb-model-menu-pane {
+  box-sizing: border-box; width: 100%;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 6px 6px 8px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px; line-height: 18px; text-align: left; cursor: default;
+}
+.ccb-model-menu-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; line-height: 18px; }
+.ccb-model-menu-head svg { flex: none; }
+.ccb-model-menu-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ccb-model-menu-pane .ccb-indicator-quota-text { padding: 0 4px; overflow: hidden; text-overflow: ellipsis; }
+.ccb-model-menu-refresh {
+  box-sizing: border-box; width: 100%; min-height: 32px;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0 10px; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-md);
+  background: transparent; color: var(--dsw-alias-label-primary);
+  font: inherit; font-size: 12px; line-height: 18px; cursor: pointer;
+}
+.ccb-model-menu-refresh:hover:not(:disabled),
+.ccb-model-menu-refresh:focus-visible:not(:disabled) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+.ccb-model-menu-refresh:disabled { color: var(--dsw-alias-label-dimmed); cursor: default; }
+`
+}
+
+
 export function buildCodeBuddyCss(): string {
   return [
     buildIndicatorCss(),
@@ -445,6 +496,7 @@ export function buildCodeBuddyCss(): string {
     buildModelLabelCss(),
     buildCreditDialogCss(),
     buildBusyDotCss(),
+    buildModelMenuCss(),
   ].join('\n')
 }
 

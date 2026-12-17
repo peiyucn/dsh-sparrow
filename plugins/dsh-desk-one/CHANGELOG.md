@@ -4,6 +4,14 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 All notable changes to `dsh-desk-one` are documented here. The format follows Keep a Changelog and the version numbers mirror the official DSH release line.
 
+## [0.3.0-rc.3] - 2026-12-17
+
+- Selecting text in a conversation now offers **Save to note**: the selection is saved to the Desk One notes wall, the selection is cleared, and a success or failure toast is shown.
+- The session list, task-card session chips and the session activity popover now show full session states — waiting for approval, plan awaiting review, waiting for answer, unread, run failed, running and idle — and fall back to the previous running flag when full status is unavailable.
+- The official conversation session panel adds a **Desk One tasks** section that lists the unarchived tasks linked to the current conversation with their status and due date; clicking a task opens the task board, and the section hides itself when there are no linked tasks.
+- The right pane now edits `.md`, `.markdown` and `.txt` files in a dedicated tab: the preview header's Annotate / Edit actions are combined into one dropdown (Annotate reuses the existing annotation session and only creates one when none exists), and the file context menu adds **Edit in DSH**. The editor provides a textarea, Markdown preview / plain-text `.txt` preview, explicit Save (button, or Ctrl/Cmd+S while the editor is focused), Revert and an unsaved dot; unsaved text is kept in browser localStorage drafts (at most 8 drafts and 2,000,000 UTF-8 bytes in total, 1 MB per file), external changes are checked on save, and a save conflict opens a dialog with three choices (load disk, overwrite with mine or cancel), still using the session sandbox.
+- Adapted to official dsh 0.3.0-rc.3 (web and desktop).
+
 ## [0.3.0-rc.2.1] - 2026-12-15
 
 - Archiving the currently open session from DeskOne's Sessions tab (for example, when only one active session is left) no longer closes the DeskOne panel and jumps back to the home screen; the panel stays in place after the session moves to the archive.

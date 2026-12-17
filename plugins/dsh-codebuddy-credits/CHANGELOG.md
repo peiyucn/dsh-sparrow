@@ -3,6 +3,11 @@
 All notable user-facing changes are documented here.
 See [简体中文](./CHANGELOG.zh-CN.md).
 
+## [0.3.0-rc.3] - 2026-12-17
+
+- When a CodeBuddy model is currently selected, the model selection menu now has a **CodeBuddy credits** entry. It opens a panel showing the current-cycle quota and reset time, the Max mode switch and a model-catalog refresh, reusing the existing quota, Max mode and refresh capabilities.
+- Adapted to official dsh 0.3.0-rc.3 (web and desktop).
+
 ## [0.3.0-rc.2.1] - 2026-12-15
 
 - The model selection menu now truncates a long model name with an ellipsis so the catalog badge and right chevron stay fully visible instead of being clipped at the menu edge.

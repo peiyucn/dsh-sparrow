@@ -21,10 +21,16 @@
 | 协议 | `src/adapter/image-guard.ts` | 图片能力预检（不支持 / 事实未加载时明确失败，带图 400 提示） |
 | 协议 | `src/adapter/rejection.ts` | 上游错误体解析与 LlmError 包装（code / msg 透传、带图提示） |
 | client 入口 | `src/client/index.ts` | 官方槽位注册、词典与样式统一注入 |
+| client 入口 | `src/client/CodeBuddyModelMenuOption.tsx` | 模型菜单根入口（仅当前选中 provider 为 codebuddy-credits） |
+| client 入口 | `src/client/CodeBuddyModelMenuPane.tsx` | 模型菜单二级面板：周期额度 / 重置、Max 开关、刷新目录 |
+| client 入口 | `src/client/model-menu.ts` | 当前目录 snapshot 的 provider 判定与 pane 目标 |
+| client 入口 | `src/client/model-menu-actions.ts` | Max 切换 / 刷新的菜单动作、locked 守卫与失败反馈 |
 | 额度入口 | `src/client/CodeBuddyCreditsIndicator.tsx` | 入口与槽位接线（trigger / hero portal / 面板挂载） |
 | 额度入口 | `src/client/hero.tsx` | hero portal 目标与几何测量 |
 | 额度入口 | `src/client/use-credits-status.ts` | `/status`、`/quota` 请求与序号丢弃、刷新 |
 | 额度入口 | `src/client/credits-panel.tsx` | 面板主体、定位与关闭行为 |
+| 共用格式化 | `src/client/quota-format.ts` | 额度比例 / 百分比 / 重置时间与天数（额度面板与二级面板共用） |
+| 共用请求 | `src/client/refresh-models.ts` | `/refresh-models` 请求与模型事实同步（设置卡与二级面板共用） |
 | 设置卡 | `src/client/CodeBuddyCreditsCard.tsx` | 槽位导出名 re-export（表单在 `CodeBuddyProviderCard.tsx`） |
 | 设置卡 | `src/client/CodeBuddyProviderCard.tsx` | 表单 UI、保存 / 清空 / 手动重扫 |
 | 设置卡 | `src/client/settings-row.ts` | 官方 provider 行头的私有 DOM seam（点击捕获 / 结构判定 / 提示插入） |
@@ -70,7 +76,7 @@ DSH 跑 agent 循环，CodeBuddy 只出模型。不做令牌逆向、不用它�
 
 请求体上限按**字节**计（16 KiB，`Buffer.byteLength`）；非 JSON / 超限 / 未知路径分别回 400 / 400 / 404。
 
-### client 槽位（6 个）
+### client 槽位（8 个）
 
 | 槽位 | id / key | order / priority | 作用 |
 | :--- | :--- | :--- | :--- |
@@ -80,6 +86,15 @@ DSH 跑 agent 循环，CodeBuddy 只出模型。不做令牌逆向、不用它�
 | `conversation.input.dock` | `codebuddy-credits-hero` | `order: 30` | blank 会话 hero 态的额度入口锚点 |
 | `conversation.chat.assistant-actions` | `codebuddy-credits-turn-credit` | `order: 0`（默认） | 每轮积分胶囊（渲染后把自有节点移到行动作行末尾） |
 | `conversation.composer.dock` | `codebuddy-credits-stats` | `order: 2` | 输入框下方会话积分胶囊（官方 activity 0 / usage 1 之后） |
+| `conversation.input.model.options` | id = `codebuddy-credits-model-option` | — | 模型菜单根入口；仅当前选中 provider 为 `codebuddy-credits` 时渲染 |
+| `conversation.input.model.pane` | key = `codebuddy-credits` | — | 模型菜单二级面板：当期额度 / 重置、Max 开关、刷新模型目录 |
+
+模型菜单两项走官方 rc.3 契约：根入口是 `button` + `role="menuitem"`，`data-model-menu-pane` 与 pane 注册 key 同源
+（`MODEL_MENU_PANE_KEY`），点击调用 owner 的 `openPane({ key, title })`；根入口与 pane 接收官方 owner 的
+`locked` / `reportFailure` / `dismiss`，本插件尊重 `locked`、失败用 `reportFailure` 提示；这里不打开其他叠层，
+因此不调用 `dismiss`，关闭 / 焦点返还 / Esc 全部由官方 shell 管。当前 provider 通过官方共享模型目录 store 的 snapshot 判断，不新增状态源。
+pane 只渲染内容（不自建 dialog、不挂键盘 / Esc 监听），初始焦点放在 Max 开关；Max 切换复用 `setMaxMode` / `maxMode` store，
+刷新复用 `/refresh-models` 与模型事实同步，失败经 `reportFailure` 提示；额度与重置信息复用 `/status`、`/quota` 与现有格式化口径。
 
 `conversation.input.model.label` 是 single 槽：dsh 0.2.2 起官方 fallback 渲染「名称 + 目录角标 `model.badge`」
 （触发按钮角标在名称前、菜单/选项在后）。本插件接管后必须按官方位置保留该角标，语言文字经注入的

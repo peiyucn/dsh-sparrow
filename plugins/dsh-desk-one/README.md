@@ -10,7 +10,7 @@ English | [简体中文](README.zh-CN.md)
 
 ## What it is
 
-* Annotations: Link a registered DSH workspace as the notebook library, browse its Markdown / text files, and open a page in the current conversation for annotation (or explicitly in a new Session) — exact source lines, a per-Session round baseline. No editor, no git dependency and no new-note form.
+* Annotations and file editing: Link a registered DSH workspace as the notebook library, browse its Markdown / text files, and open a page for line-level annotation — exact source lines and a per-session round baseline. Annotations reuse an existing annotation session for that file when one is available and only create one when none exists. Markdown and text files (`.md`, `.markdown`, `.txt`) can also be edited in a right-pane tab with explicit save, browser-local drafts and conflict handling. No git dependency and no new-note form.
 * Notes: A free-form sticky canvas with in-place editing, drag, resize, colour, layer order and a trash; **Smash!** clears the wall into the trash after a confirmation.
 * Tasks: To do / Doing / Done lanes with colour tags, day-granular due dates, pointer dragging, one-level groups and a Done archive. Cards can link DSH sessions with **@**.
 * Schedule: WeCom, iCloud and personal Outlook (Microsoft Graph) calendars plus public ICS subscriptions, shown as Start / Today / Upcoming plus month / week / list views.
@@ -18,7 +18,7 @@ English | [简体中文](README.zh-CN.md)
 
 ## Requirements
 
-* DSH >=0.3.0-alpha.1 <0.3.1-0 (plugin version 0.3.0-rc.2.1)
+* DSH >=0.3.0-alpha.1 <0.3.1-0 (plugin version 0.3.0-rc.3)
 * Node.js ^24.22.3 || >=26.13.1, matching DSH 0.3
 * Notes, tasks and session management need no network or account setup. **Schedule aggregation** needs at least one source configured in the panel (WeCom CalDAV sync password, iCloud app-specific password, or personal Outlook via Microsoft Graph); public ICS subscriptions are added from the same settings page.
 
@@ -26,6 +26,20 @@ English | [简体中文](README.zh-CN.md)
 
 * Enable **Custom plugin indexes** under **Plugins → Experimental plugins**, open **Plugins → Discover**, add `https://dsh.pyai.site/market/index.json` as an index source, then search for **Desk One** and install it from the card.
 * Restart DSH after installing; a browser refresh alone is not enough for the client bundle.
+
+## Annotations and editing
+
+* **Where to start:** open a `.md`, `.markdown` or `.txt` file inside a registered workspace in the official file preview. The preview header's dropdown offers **Annotate** and **Edit**. You can also right-click a file and choose **Edit in DSH**.
+* **Annotate:** reuses an existing usable annotation session for that file; only when none exists does Desk One create a new annotation session in the file's workspace. There is no separate "annotate in a new session" entry any more.
+* **Editor:** opens an independent right-pane tab with a textarea and a view menu for Edit / Preview / Split. Markdown files render as Markdown in preview; `.txt` files show as plain text. **Save** is explicit: use the Save button, or press Ctrl/Cmd+S while the editor has focus — nothing is written to disk automatically. **Revert** (click twice to confirm) reloads the disk version. A dot on the tab title marks unsaved changes.
+* **Drafts:** unsaved text is kept only in this browser's `localStorage`, one entry per absolute path under the key prefix `dsh-desk-one.edit-draft.v1:`, and is never written to disk as a draft. Desk One keeps at most 8 drafts with a 2,000,000 UTF-8 byte total limit and a 1 MB single-file limit. Reopening the same path restores the draft; a successful save, Revert or loading the disk version clears it.
+* **Saving and conflicts:** saving checks the file version on disk (CAS). If the file changed on disk, saving opens a conflict dialog that offers **Load disk version**, **Overwrite with mine** or **Cancel**; Cancel keeps your edited text and draft. In a read-only session the editor is read-only and says it cannot save to disk; if the path is outside what the session's sandbox allows, the host's rejection message is shown. Nothing is written in either case.
+
+## In the conversation
+
+* **Save to note:** select text in a conversation and click **Save to note** in the selection capsule. The selection is saved as a note on the Desk One notes wall, the selection is cleared, and a success toast appears; on failure a failure toast appears and the selection stays. Blank selections are ignored, and selections over 20,000 characters are rejected with a toast.
+* **Session status:** the Desk One session list, task-card session chips and the session activity popover show the full state: waiting for approval, plan awaiting review, waiting for answer, unread, run failed, running or idle, plus archived / loading / unavailable for sessions that are not active. When full status is not available, they fall back to the existing running flag.
+* **Desk One tasks in the session panel:** the official session panel has a **Desk One tasks** section listing the unarchived tasks linked to the current conversation, with lane status and due date. Clicking a row opens the Desk One task board. The section hides itself when the conversation has no linked tasks.
 
 ## With harness
 
@@ -46,9 +60,10 @@ That is the **with harness** part: **you say it, harness does it.** Adding a car
 
 ## Data and privacy
 
-* Your notes, tasks, annotations, schedule and session-list details live in your DSH profile. The schedule is a read-only mirror: Desk One reads your calendars but never changes them.
+* Your notes, tasks, annotations, schedule and session-list details live in your DSH profile; text you save with **Save to note** is stored there as a note body. The schedule is a read-only mirror: Desk One reads your calendars but never changes them.
 * Calendar connection passwords, sign-in tokens and subscription links live in DSH's credential store and never appear in Desk One's data, logs, the UI or exported files.
-* Desk One keeps only session-list details such as title, workspace and running state, plus the session IDs linked to task cards — never the conversation content itself.
+* Apart from text you explicitly save with **Save to note**, Desk One keeps only session-list details such as title, workspace and running state, plus the session IDs linked to task cards — never the conversation content itself.
+* File-edit drafts stay only in this browser's `localStorage` under `dsh-desk-one.edit-draft.v1:<absolute path>`, not in the DSH profile or on disk. They stay in that browser until a successful save, Revert / loading the disk version, eviction under the draft limits, or clearing the browser's site data.
 
 ## Known limitations
 
@@ -57,7 +72,9 @@ That is the **with harness** part: **you say it, harness does it.** Adding a car
 * Task drag is pointer-only; there is no keyboard reorder.
 * Session links are display and navigation only: the board never advances a card when a session starts or ends.
 * Notes created by agent tools get an automatic wall position until you drag them yourself; saved positions are re-clamped while the window is small and return when there is room.
-* Annotations have no editor and no new-note form; the page is for browsing and line-level annotation only.
+* Annotations have no new-note form and do not depend on git. File editing covers existing `.md` / `.markdown` / `.txt` files only: no creating, renaming or deleting files, no other extensions, and no autosave to disk.
+* Edit drafts are stored only in the browser's localStorage (`dsh-desk-one.edit-draft.v1:<absolute path>`), not in the DSH profile; they stay in that browser across tab close or plugin uninstall until cleared as above. Because drafts are keyed by absolute path, a draft does not follow a moved or renamed file.
+* Release validation so far used an isolated real rc3 Web host: the plugin loaded, the session-panel Desk One tasks section and its click-through, the preview dropdown, and the editor tab (load, unsaved dot, draft recovery and Revert) were exercised. The host read/write/CAS path was exercised with a temporary file. Desktop visual checks, the right-click entry, Save to note writing, the conflict dialog, read-only/sandbox rejection and richer live session states still need a real-host check before release.
 
 ## Development
 

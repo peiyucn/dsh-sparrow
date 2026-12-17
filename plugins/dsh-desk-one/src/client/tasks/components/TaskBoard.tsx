@@ -6,6 +6,7 @@ import { TASK_BOARD_COMPACT_WIDTH } from '../../../constants.js'
 import type { DeskTask, DeskTaskGroup, TaskStatus } from '../../../contract.js'
 import type { DeskTranslator } from '../../app/types.js'
 import type { SessionChipInfo, SessionLinkApi } from '../../sessions/contract.js'
+import type { DeskSessionStatusMap } from '../../sessions/status.js'
 import type { JobsLinkApi } from '../../sessions/jobs.js'
 import type { GroupsData } from '../hooks/useGroupsData.js'
 import { useSessionLinks } from '../hooks/useSessionLinks.js'
@@ -26,9 +27,10 @@ interface TaskBoardProps {
 
   readonly sessionLink: SessionLinkApi
   readonly jobsLink: JobsLinkApi
+  readonly sessionStatuses?: DeskSessionStatusMap
 }
 
-export function TaskBoard({ t, data, groupsData, board, sessionLink, jobsLink }: TaskBoardProps): ReactElement {
+export function TaskBoard({ t, data, groupsData, board, sessionLink, jobsLink, sessionStatuses }: TaskBoardProps): ReactElement {
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null)
   const [groupDrag, setGroupDrag] = useState<DeskTaskGroup | null>(null)
@@ -302,7 +304,7 @@ export function TaskBoard({ t, data, groupsData, board, sessionLink, jobsLink }:
 
   const archivedRunningIds = useMemo(() => new Set(
     board.archivedTasks
-      .filter(task => hasRunningSession(sessionsFor(task.sessionIds)))
+      .filter(task => hasRunningSession(sessionsFor(task.sessionIds), sessionStatuses))
       .map(task => task.id),
   ), [board.archivedTasks, sessionsFor])
 
@@ -377,6 +379,7 @@ export function TaskBoard({ t, data, groupsData, board, sessionLink, jobsLink }:
                   sessionEnabled={sessionSnapshot.enabled}
                   sessionOptions={sessionOptions}
                   sessionsFor={sessionsFor}
+                  sessionStatuses={sessionStatuses}
                   onLinkSessions={linkSessions}
                   onOpenSession={sessionLink.open}
                   onInspectSession={sessionLink.inspect}

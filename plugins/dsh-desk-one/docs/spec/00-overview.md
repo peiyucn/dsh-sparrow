@@ -1,7 +1,7 @@
 # 00 · 现状总览 — dsh-desk-one
 
 > 状态：**现状总览**（最后校验 2026-11-15，0.2.2-rc.3 首发前）。本文件描述**已经交付**的形态；目标设计与未实现项写在各模块 spec 里并逐一标注。
-> 配套文档：`01-object-model.md`（统一对象模型，本套件的契约核心）、`02-modules.md`（各模块需求明细）、`03-task-board.md`、`04-sessions.md`、`05-schedule.md`、`06-session-index.md`、`07-notebook.md`、`08-coauthoring.md`、`09-ui-copy.md`。
+> 配套文档：`01-object-model.md`（统一对象模型，本套件的契约核心）、`02-modules.md`（各模块需求明细）、`03-task-board.md`、`04-sessions.md`、`05-schedule.md`、`06-session-index.md`、`07-notebook.md`、`08-coauthoring.md`、`09-ui-copy.md`、`16-file-edit-and-session-context.md`（0.3.0-rc.3 增量：选区存便签、完整会话状态、会话面板任务分栏、有限文件编辑）。
 
 ## 定位
 

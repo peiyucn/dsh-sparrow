@@ -22,6 +22,15 @@ type DeskErrorCode =
   | 'SCHEDULE_NOT_CONNECTED'
   | 'SCHEDULE_AUTH_EXPIRED'
   | 'SCHEDULE_UNAVAILABLE'
+  | 'FILE_EDIT_UNAVAILABLE'
+  | 'FILE_EDIT_INVALID'
+  | 'FILE_EDIT_UNSUPPORTED'
+  | 'FILE_EDIT_NOT_TEXT'
+  | 'FILE_EDIT_TOO_LARGE'
+  | 'FILE_EDIT_CONFLICT'
+  | 'FILE_EDIT_DENIED'
+  | 'FILE_EDIT_NOT_FOUND'
+  | 'UNKNOWN_SESSION'
 
 export class DeskError extends Error {
   constructor(readonly code: DeskErrorCode, message: string, readonly status = 400) {

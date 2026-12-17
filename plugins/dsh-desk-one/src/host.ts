@@ -15,6 +15,7 @@ import { installSessionsHost, hasSessionServices, type SessionsConfig } from './
 import { registerDeskTools } from './host/notes/tools.js'
 import { registerGroupTools } from './host/tasks/group-tools.js'
 import { registerTaskTools } from './host/tasks/tools.js'
+import { FileEditHost } from './host/file-edit.js'
 
 export const name = 'dsh-desk-one'
 export const inject = [
@@ -38,7 +39,8 @@ export async function apply(ctx: Context, config: SessionsConfig = {}): Promise<
 
   const schedule = new ScheduleHost(ctx, store)
   const notebook = new NotebookHost(store)
-  const handler = createDeskRequestHandler({ ctx, store, schedule, sessions, notebook })
+  const fileEdit = new FileEditHost(ctx)
+  const handler = createDeskRequestHandler({ ctx, store, schedule, sessions, notebook, fileEdit })
   ctx.effect(() => ctx.webServer.register({
     kind: 'prefix',
     path: PREFIX,

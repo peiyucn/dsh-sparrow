@@ -47,6 +47,7 @@ export function useCreditsStatus(
 
   const statusSeq = useRef(0)
   const quotaSeq = useRef(0)
+  const skipMountStatusLoad = useRef(open)
 
   const loadStatus = useCallback(async () => {
     const seq = ++statusSeq.current
@@ -92,7 +93,8 @@ export function useCreditsStatus(
 
 
   useEffect(() => {
-    void loadStatus()
+    if (!skipMountStatusLoad.current) void loadStatus()
+    skipMountStatusLoad.current = false
     const onStatusChanged = () => { void loadStatus() }
     const onFocus = () => { void loadStatus() }
     window.addEventListener('codebuddy-credits-status-changed', onStatusChanged)

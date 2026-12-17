@@ -8,8 +8,11 @@ import { SESSIONS_CSS } from './sessions/styles.js'
 import { NOTEBOOK_CSS } from './notebook/styles.js'
 import { REVIEW_CSS } from './notebook/review-styles.js'
 import { TASKS_CSS } from './tasks/styles.js'
+import { FILE_EDIT_CSS } from './file-edit/styles.js'
+import { SELECTION_CSS } from './selection/styles.js'
+import { SESSION_TASKS_CSS } from './tasks/session-section-styles.js'
 
-const DESK_CSS = `${APP_CSS}\n${NOTES_CSS}\n${TASKS_CSS}\n${SCHEDULE_CSS}\n${SESSIONS_CSS}\n${NOTEBOOK_CSS}\n${REVIEW_CSS}`
+const DESK_CSS = `${APP_CSS}\n${NOTES_CSS}\n${TASKS_CSS}\n${SCHEDULE_CSS}\n${SESSIONS_CSS}\n${NOTEBOOK_CSS}\n${REVIEW_CSS}\n${FILE_EDIT_CSS}\n${SELECTION_CSS}\n${SESSION_TASKS_CSS}`
 
 
 export function ensureDeskStyles(): HTMLStyleElement {

@@ -43,6 +43,14 @@ export const zh = {
   'sessions.reviewMark': '批注会话',
   'sessions.clearReviewMark': '清除批注标记',
   'sessions.subagent': '子会话',
+  'sessionStatus.failed': '运行出错',
+  'sessionStatus.idle': '空闲',
+  'sessionStatus.planReview': '计划待审',
+  'sessionStatus.running': '进行中',
+  'sessionStatus.unread': '未读',
+  'sessionStatus.waiting': '等待处理',
+  'sessionStatus.waitingAnswer': '等待回答',
+  'sessionStatus.waitingApproval': '等待审批',
 } as const
 
 
@@ -89,4 +97,12 @@ export const en = {
   'sessions.reviewMark': 'Annotation session',
   'sessions.clearReviewMark': 'Clear annotation mark',
   'sessions.subagent': 'Child session',
+  'sessionStatus.failed': 'Run failed',
+  'sessionStatus.idle': 'Idle',
+  'sessionStatus.planReview': 'Plan awaiting review',
+  'sessionStatus.running': 'Running',
+  'sessionStatus.unread': 'Unread',
+  'sessionStatus.waiting': 'Waiting',
+  'sessionStatus.waitingAnswer': 'Waiting for answer',
+  'sessionStatus.waitingApproval': 'Waiting for approval',
 } satisfies Record<keyof typeof zh, string>

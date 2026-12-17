@@ -1,24 +1,32 @@
 
 
 import type { ReactNode } from 'react'
-import { Context as ClientContext } from '@deepseek-ai/cordis'
+import type { Context as ClientContext } from '@deepseek-ai/cordis'
 
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-api-session-controller/client'
 import type {} from '@deepseek-ai/dsh-client-ui-model-selection/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import { hasCapability, warnMissingCapabilities } from '../compat.js'
-import { LOCALE_NAMESPACE, SETTINGS_NAMESPACE } from '../constants.js'
+import {
+  LOCALE_NAMESPACE,
+  MODEL_MENU_OPTION_ID,
+  MODEL_MENU_PANE_KEY,
+  SETTINGS_NAMESPACE,
+} from '../constants.js'
 import { CodeBuddyCreditsCard } from './CodeBuddyCreditsCard.js'
 import { CodeBuddyCreditsHeroAnchor, CodeBuddyCreditsIndicator } from './CodeBuddyCreditsIndicator.js'
 import { CodeBuddyTurnCredit } from './CodeBuddyTurnCredit.js'
 import { CodeBuddyCreditsStats } from './CodeBuddyCreditsStats.js'
 import { CodeBuddyModelLabel } from './CodeBuddyModelLabel.js'
+import { CodeBuddyModelMenuOption } from './CodeBuddyModelMenuOption.js'
+import { CodeBuddyModelMenuPane } from './CodeBuddyModelMenuPane.js'
+import type { ModelDirectoryStoreLike } from './model-menu.js'
 import { injectCodeBuddyStyles } from './styles.js'
 
 export const inject = ['slots', 'locale']
 
-const LOCALE_DICTS = {
+export const LOCALE_DICTS = {
   zh: {
     'key.label': 'API Key',
     'key.placeholder': '输入 API Key',
@@ -70,6 +78,10 @@ const LOCALE_DICTS = {
     'indicator.max.title': 'Max 模式',
     'indicator.max.hint': '开启后所有推理模型强制使用 Max 档位（CodeBuddy 客户端同款）',
     'indicator.max.failed': 'Max 模式切换失败，请重试',
+    'modelMenu.entry': 'CodeBuddy 额度',
+    'modelMenu.refresh': '刷新模型目录',
+    'modelMenu.refreshing': '刷新中…',
+    'modelMenu.unconfigured': '尚未配置 API Key',
   },
   en: {
     'key.label': 'API key',
@@ -122,13 +134,12 @@ const LOCALE_DICTS = {
     'indicator.max.title': 'Max mode',
     'indicator.max.hint': 'Force all reasoning models to the Max effort level (same as the CodeBuddy client)',
     'indicator.max.failed': 'Failed to toggle Max mode, please retry',
+    'modelMenu.entry': 'CodeBuddy credits',
+    'modelMenu.refresh': 'Refresh model catalog',
+    'modelMenu.refreshing': 'Refreshing…',
+    'modelMenu.unconfigured': 'No API key configured',
   },
 } as const
-
-interface DirectoryStoreLike {
-  getSnapshot(): { current: unknown }
-  subscribe(fn: () => void): () => void
-}
 
 interface ClientProbeHost {
   readonly slots?: { readonly inject?: unknown; readonly register?: unknown }
@@ -177,21 +188,37 @@ export function apply(ctx: ClientContext): void {
   }, CodeBuddyModelLabel as unknown as (props: object) => ReactNode))
 
 
-  const directoryFor = (sessionId: string): DirectoryStoreLike | undefined => {
+  let modelDirectories: {
+    directoryFor(sessionId: string): { readonly store: ModelDirectoryStoreLike } | undefined
+  } | undefined
+  ctx.inject(['modelDirectories'], (scope) => {
+    const service = scope.modelDirectories as unknown as typeof modelDirectories
+    modelDirectories = service
+    scope.effect(() => () => {
+      if (modelDirectories === service) modelDirectories = undefined
+    }, 'codebuddy-credits: model directories')
+  })
+
+  const directoryFor = (sessionId: string): ModelDirectoryStoreLike | undefined => {
     try {
-
-      const root = (ctx as unknown as Record<symbol, unknown>)[ClientContext.root] as {
-        get(name: string): unknown
-      } | undefined
-      const resolver = root?.get('modelDirectories') as unknown as {
-        directoryFor(id: string): { store: DirectoryStoreLike } | undefined
-      } | undefined
-
-      return resolver?.directoryFor(sessionId)?.store
+      return modelDirectories?.directoryFor(sessionId)?.store
     } catch {
       return undefined
     }
   }
+
+  ctx.slots.inject('conversation.input.model.options', () => ctx.slots.register({
+    name: 'conversation.input.model.options',
+    id: MODEL_MENU_OPTION_ID,
+    locale: LOCALE_NAMESPACE,
+    inject: () => ({ directoryFor }),
+  }, CodeBuddyModelMenuOption as unknown as (props: object) => ReactNode))
+
+  ctx.slots.inject('conversation.input.model.pane', () => ctx.slots.register({
+    name: 'conversation.input.model.pane',
+    key: MODEL_MENU_PANE_KEY,
+    locale: LOCALE_NAMESPACE,
+  }, CodeBuddyModelMenuPane as unknown as (props: object) => ReactNode))
 
 
   ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
