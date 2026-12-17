@@ -274,7 +274,6 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
       <ReviewSubmitBar
         t={t}
         annotationCount={data.annotations.length}
-        submitted={submitted}
         overlay={review.overlay}
         pendingLabel={pendingLabel}
         recordsLabel={recordsLabel}

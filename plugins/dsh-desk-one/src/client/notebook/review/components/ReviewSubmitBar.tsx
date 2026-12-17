@@ -12,10 +12,9 @@ const TOOLTIP_DELAY_MS = 400
 
 
 export function ReviewSubmitBar(props: {
-    readonly t: DeskTranslator
-    readonly annotationCount: number
-    readonly submitted: boolean
-    readonly overlay: OverlayKind | null
+  readonly t: DeskTranslator
+  readonly annotationCount: number
+  readonly overlay: OverlayKind | null
   readonly pendingLabel: string
   readonly recordsLabel: string
   readonly recordsTitle: string
@@ -26,10 +25,10 @@ export function ReviewSubmitBar(props: {
   readonly onOpenOverlay: (kind: OverlayKind) => void
 }): ReactElement {
   const {
-    t, annotationCount, submitted, overlay, pendingLabel, recordsLabel, recordsTitle, changesLabel, totals,
+    t, annotationCount, overlay, pendingLabel, recordsLabel, recordsTitle, changesLabel, totals,
     onSubmitAll, onToggleOverlay, onOpenOverlay,
   } = props
-  const submitLabel = submitted ? t('review.resubmitAll') : t('review.submitAll')
+  const submitLabel = t('review.submitAll')
   return (
     <div className="dsh-desk-review-bar">
       <span className="dsh-desk-review-split" role="group" aria-label={submitLabel}>

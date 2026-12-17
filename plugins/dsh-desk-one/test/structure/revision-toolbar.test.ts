@@ -49,10 +49,14 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(doc, /review\.submittedCleared/u)
   })
 
-  it('主按钮改叫「交给 AI 处理」，再次填入输入框保持不变', async () => {
+  it('主按钮始终叫「交给 AI 处理」，不再出现「再次填入输入框」', async () => {
     const review = await read('src/client/i18n/review.ts')
+    const bar = await read('src/client/notebook/review/components/ReviewSubmitBar.tsx')
+    const layers = await read('src/client/notebook/review/components/ReviewLayers.tsx')
     assert.match(review, /'review\.submitAll': '交给 AI 处理'/u)
-    assert.match(review, /'review\.resubmitAll': '再次填入输入框'/u)
+    assert.doesNotMatch(review, /resubmitAll|再次填入输入框/u)
+    assert.match(bar, /const submitLabel = t\('review\.submitAll'\)/u)
+    assert.match(layers, /const submitLabel = t\('review\.submitAll'\)/u)
     assert.match(review, /'review\.submittedBar': '已交给 AI 处理 \{count\} 条，等待修改'/u)
   })
 

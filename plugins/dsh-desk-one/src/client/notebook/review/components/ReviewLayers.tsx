@@ -60,7 +60,7 @@ export function ReviewLayers(props: ReviewLayersProps): ReactElement | null {
   } = props
   if (overlay === null) return null
   const submitted = annotations.length > 0 && annotations.every(annotation => annotation.submittedAt !== undefined)
-  const submitLabel = submitted ? t('review.resubmitAll') : t('review.submitAll')
+  const submitLabel = t('review.submitAll')
   return (
     <div className="dsh-desk-review-layer">
       {overlay === 'annotations' ? (
