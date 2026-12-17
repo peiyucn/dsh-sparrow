@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 import {
-  Button, DiffBlock, IconRefreshOutlineRegular, IconSaveOutlineRegular, Modal, SegmentedTabs, Tooltip,
+  Button, DiffBlock, IconCloseOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
+  Modal, SegmentedTabs, Toast, Tooltip,
   type DiffBlockLabels,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -54,6 +55,12 @@ interface EditorState {
   readonly error: string | null
 }
 
+interface RevisionToastState {
+  readonly serial: number
+  readonly text: string
+  readonly success: boolean
+}
+
 const INITIAL_EDITOR_STATE: EditorState = {
   phase: 'loading',
   absolutePath: '',
@@ -99,6 +106,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     normalizeRevisionViewMode(navParams?.mode) ?? readRevisionViewMode(address) ?? 'edit'
   ))
   const [discardArmed, setDiscardArmed] = useState(false)
+  const [toasts, setToasts] = useState<readonly RevisionToastState[]>([])
   const modeId = useId().replace(/:/gu, '')
 
   const stateRef = useRef(state)
@@ -108,6 +116,33 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   const sessionIdRef = useRef<string | undefined>(targetSessionId)
   sessionIdRef.current = targetSessionId
   const annotatingRef = useRef(false)
+  const toastSerialRef = useRef(0)
+  const notifiedFlagsRef = useRef('')
+
+  const notify = useCallback((text: string, tone?: 'success'): void => {
+    toastSerialRef.current += 1
+    setToasts(current => current.some(item => item.text === text)
+      ? current
+      : [...current, { serial: toastSerialRef.current, text, success: tone === 'success' }])
+  }, [])
+
+  useEffect(() => {
+    if (state.notice === null) return
+    const success = state.notice === t('edit.savedNotice')
+      || state.notice === t('edit.discarded')
+      || state.notice === t('edit.draftRestored')
+    notify(state.notice, success ? 'success' : undefined)
+    setState(previous => previous.notice === state.notice ? { ...previous, notice: null } : previous)
+  }, [notify, state.notice, t])
+
+  useEffect(() => {
+    if (state.phase !== 'ready' || state.notice !== null) return
+    const signature = `${state.readOnly ? 'readonly' : ''}|${state.newline}`
+    if (notifiedFlagsRef.current === signature) return
+    notifiedFlagsRef.current = signature
+    if (state.readOnly) notify(t('edit.readOnlyNotice'))
+    else if (state.newline === 'mixed') notify(t('edit.mixedNewline'))
+  }, [notify, state.newline, state.notice, state.phase, state.readOnly, t])
 
   useEffect(() => {
     const requested = normalizeRevisionViewMode(navParams?.mode)
@@ -452,20 +487,12 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     }
   }
 
-  const notices = (
-    <>
-      {state.readOnly ? <p className="dsh-desk-edit-readonly" role="status">{t('edit.readOnlyNotice')}</p> : null}
-      {state.newline === 'mixed' ? <p className="dsh-desk-edit-mixed" role="status">{t('edit.mixedNewline')}</p> : null}
-      {state.notice === null ? null : <p className="dsh-desk-edit-notice" role="status">{state.notice}</p>}
-    </>
-  )
-
   const renderHeader = (annotate?: ReviewEmbeddedHeaderProps): ReactElement => (
     <header className="dsh-desk-edit-head">
       <span className="dsh-desk-edit-brand" aria-hidden="true">
-        <DeskGlyph size={16} strokeWidth={2} tone="brand" />
+        <DeskGlyph size={18} strokeWidth={2} tone="brand" />
       </span>
-      <span className="dsh-desk-edit-brandlabel">{t('review.entryLabel')}</span>
+      <span className="dsh-desk-edit-brandlabel">{t('edit.revisionMode')}</span>
       <SegmentedTabs<RevisionViewMode>
         className="dsh-desk-edit-modes"
         size="sm"
@@ -482,28 +509,28 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
       />
       <div className="dsh-desk-edit-actions">
         {view === 'edit'
-          ? dirty
-            ? (
-                <>
-                  <span className="dsh-desk-edit-status" data-state="unsaved">
-                    {state.readOnly ? t('edit.readOnly') : t('edit.unsaved')}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={state.saving}
-                    onClick={() => { void discard() }}
-                  >{discardArmed ? t('edit.discardConfirm') : t('edit.discard')}</Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    icon={<IconSaveOutlineRegular />}
-                    disabled={state.saving || state.readOnly}
-                    onClick={() => { void save() }}
-                  >{state.saving ? t('edit.saving') : t('edit.save')}</Button>
-                </>
-              )
-            : null
+          ? (
+              <>
+                {state.readOnly
+                  ? <span className="dsh-desk-edit-status" data-state="readonly">{t('edit.readOnly')}</span>
+                  : dirty
+                    ? <span className="dsh-desk-edit-status" data-state="unsaved">{t('edit.unsaved')}</span>
+                    : null}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={!dirty || state.saving}
+                  onClick={() => { void discard() }}
+                >{discardArmed ? t('edit.discardConfirm') : t('edit.discard')}</Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon={<IconSaveOutlineRegular />}
+                  disabled={!dirty || state.saving || state.readOnly}
+                  onClick={() => { void save() }}
+                >{state.saving ? t('edit.saving') : t('edit.save')}</Button>
+              </>
+            )
           : annotate === undefined
             ? null
             : (
@@ -526,9 +553,20 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                   </Tooltip>
                 </>
               )}
+        <Tooltip label={t('edit.closeRevision')} side="bottom" delayMs={400}>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<IconCloseOutlineRegular />}
+            aria-label={t('edit.closeRevision')}
+            onClick={() => { info.tab.actions.close() }}
+          />
+        </Tooltip>
       </div>
     </header>
   )
+
+  const currentToast = toasts[0]
 
   return (
     <div className="dsh-desk-edit" data-view={view}>
@@ -540,14 +578,14 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                 notebook={notebook}
                 bridge={review}
                 sessionId={sessionId}
-                embeddedHeader={embedded => <>{renderHeader(embedded)}{notices}</>}
+                onNotice={notify}
+                embeddedHeader={embedded => renderHeader(embedded)}
               />
             </div>
           )
         : (
             <>
               {renderHeader()}
-              {notices}
               <div className="dsh-desk-edit-body">
                 <textarea
                   className="dsh-desk-edit-textarea"
@@ -563,6 +601,18 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                 />
               </div>
             </>
+          )}
+      {currentToast === undefined
+        ? null
+        : (
+            <Toast
+              key={currentToast.serial}
+              text={currentToast.text}
+              {...currentToast.success ? { tone: 'success' as const } : {}}
+              onDone={() => {
+                setToasts(current => current.filter(item => item.serial !== currentToast.serial))
+              }}
+            />
           )}
       <Modal
         open={state.conflict !== null}

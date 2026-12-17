@@ -1,6 +1,7 @@
 
 
 import type { DraftAnnotation } from '../../../notebook-contract.js'
+import type { DeskTranslator } from '../../app/types.js'
 
 
 export const REVIEW_COMMENT_MAX_CHARS = 4_000
@@ -14,6 +15,13 @@ export function quoteBlock(quote: string): string {
 export interface LineRange {
   readonly start: number
   readonly end: number
+}
+
+export function lineRangeText(t: DeskTranslator, start: number, end: number | undefined): string {
+  const last = end ?? start
+  return last === start
+    ? t('review.lineSingle', { line: start })
+    : t('review.lineHint', { start, end: last })
 }
 
 

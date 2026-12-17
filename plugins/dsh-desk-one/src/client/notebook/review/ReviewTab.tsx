@@ -12,7 +12,7 @@ import { ReviewDocumentView } from './components/ReviewDocumentView.js'
 import { ReviewHeader } from './components/ReviewHeader.js'
 import { ReviewLayers } from './components/ReviewLayers.js'
 import { ReviewSubmitBar } from './components/ReviewSubmitBar.js'
-import { REVIEW_COMMENT_MAX_CHARS, quoteBlock } from './format.js'
+import { REVIEW_COMMENT_MAX_CHARS, lineRangeText, quoteBlock } from './format.js'
 import { useReviewDocument } from './hooks/useReviewDocument.js'
 import { cancelNeedsConfirmation, useReviewInteraction } from './hooks/useReviewInteraction.js'
 import { useReviewSession } from './hooks/useReviewSession.js'
@@ -31,7 +31,10 @@ type ReviewProps =
   PropsRuntime<'sidebar.right.pane.tab'>
   & InjectFace<NoteReviewInjected>
   & PropsLocale<typeof LOCALE_NAMESPACE>
-  & { readonly embeddedHeader?: (props: ReviewEmbeddedHeaderProps) => ReactNode }
+  & {
+    readonly embeddedHeader?: (props: ReviewEmbeddedHeaderProps) => ReactNode
+    readonly onNotice?: (notice: string) => void
+  }
 
 
 export function NoteReviewTab(props: ReviewProps): ReactElement {
@@ -53,6 +56,10 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
   useEffect(() => {
     setConfirmCancel(false)
   }, [review.comment, review.composer])
+
+  useEffect(() => {
+    if (data.notice !== null) props.onNotice?.(data.notice)
+  }, [data.notice, props.onNotice])
 
   if (target === undefined) {
     return (
@@ -81,7 +88,11 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
         <span className="dsh-desk-review-annorange">
           {review.composer?.scope === 'document'
             ? t('review.documentScope')
-            : t('review.lineHint', { start: review.composer?.startLine ?? 0, end: review.composer?.endLine ?? review.composer?.startLine ?? 0 })}
+            : lineRangeText(
+                t,
+                review.composer?.startLine ?? 0,
+                review.composer?.endLine ?? review.composer?.startLine,
+              )}
         </span>
         <span className="dsh-desk-review-annoquote">{t('review.placeholder')}</span>
       </div>
@@ -160,7 +171,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
     <div className="dsh-desk-review" ref={review.rootRef}>
       {header}
       {data.error === null ? null : <p className="dsh-desk-notebook-error">{t('state.loadFailed', { message: data.error })}</p>}
-      {data.notice === null ? null : <p className="dsh-desk-review-notice">{data.notice}</p>}
+      {data.notice === null || props.onNotice !== undefined ? null : <p className="dsh-desk-review-notice">{data.notice}</p>}
       {data.loading && data.page === null
         ? <p className="dsh-desk-notebook-hint">{t('state.loading')}</p>
         : data.page === null

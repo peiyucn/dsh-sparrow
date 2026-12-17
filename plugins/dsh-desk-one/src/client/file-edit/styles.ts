@@ -17,30 +17,37 @@ export const FILE_EDIT_CSS = `
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 8px;
-  min-height: 32px;
-  padding-bottom: 8px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 6px 8px 6px 10px;
+  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-brand-primary, #4176e6) 34%, var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1)));
+  border-radius: var(--dsw-radius-md, 12px);
+  background: linear-gradient(120deg,
+    color-mix(in srgb, var(--dsw-alias-brand-primary, #4176e6) 14%, var(--dsw-alias-bg-layer-2, #f5f6f8)),
+    color-mix(in srgb, var(--dsw-alias-brand-primary, #4176e6) 4%, var(--dsw-alias-bg-layer-1, #f9fafb)));
+  box-shadow: inset 2px 0 0 var(--dsw-alias-brand-primary, #4176e6);
 }
 .dsh-desk-edit-brand {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 24px;
+  width: 22px;
+  height: 26px;
 }
 .dsh-desk-edit-brand svg {
   display: block;
 }
 .dsh-desk-edit-brandlabel {
   flex: none;
-  color: var(--dsw-alias-brand-primary, #4176e6);
+  color: var(--dsw-alias-label-primary, #1f2329);
   font-weight: 600;
+  font-size: var(--dsh-content-font-size-secondary, 13px);
   white-space: nowrap;
 }
 .dsh-desk-edit-modes {
-  flex: 0 1 190px;
-  min-width: 116px;
+  flex: 0 1 150px;
+  min-width: 112px;
 }
 .dsh-desk-edit-modes [role='tab'] {
   white-space: nowrap;
@@ -64,19 +71,8 @@ export const FILE_EDIT_CSS = `
 .dsh-desk-edit-status[data-state='unsaved'] {
   color: var(--dsw-alias-state-business-primary, #4176e6);
 }
-.dsh-desk-edit-readonly,
-.dsh-desk-edit-mixed,
-.dsh-desk-edit-notice {
-  flex: none;
-  margin: 8px 2px 0;
-  color: var(--dsw-alias-label-caption, #8a919f);
-  line-height: 1.5;
-}
-.dsh-desk-edit-notice {
-  padding: 6px 9px;
-  border-radius: 8px;
-  background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.03));
-  color: var(--dsw-alias-label-secondary, #4e5969);
+.dsh-desk-edit-status[data-state='readonly'] {
+  color: var(--dsw-alias-label-secondary, #6b7280);
 }
 .dsh-desk-edit-body {
   display: flex;
