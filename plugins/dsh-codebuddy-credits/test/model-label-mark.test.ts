@@ -9,7 +9,7 @@ const SOURCE = new URL('../src/client/CodeBuddyModelLabel.tsx', import.meta.url)
 const source = await readFile(SOURCE, 'utf8')
 const css = buildModelLabelCss()
 
-describe('输入框下的 CodeBuddy 模型标识', () => {
+describe('输入框下的 CodeBuddy 模型标识与事实', () => {
   it('只在 CodeBuddy provider 的触发器位置显示图标', () => {
     assert.equal(showsProviderMark('codebuddy-credits', 'trigger'), true)
     assert.equal(showsProviderMark('codebuddy-credits', 'menu'), false)
@@ -27,9 +27,26 @@ describe('输入框下的 CodeBuddy 模型标识', () => {
     assert.ok(markAt >= 0 && nameAt > markAt, '图标必须在模型名称之前渲染')
   })
 
-  it('图标不可压缩，样式类名稳定', () => {
+  it('触发器也显示倍率与上下文，非触发器不套触发器布局', () => {
+    assert.match(source, /const isTrigger = props\.placement === 'trigger'/u)
+    assert.match(source, /const facts = providerId === PROVIDER_ID\s*\n\s*\? modelFactsParts\(factsByModel\.get\(modelId\)\)/u)
+    assert.match(source, /!isTrigger && hasFacts \? CCB_CLASS\.modelLabelWide/u)
+    assert.match(source, /isTrigger && hasFacts \? CCB_CLASS\.modelLabelTrigger/u)
+    assert.match(source, /isTrigger \? `\$\{CCB_CLASS\.modelLabelFacts\} \$\{CCB_CLASS\.modelLabelFactsTrigger\}` : CCB_CLASS\.modelLabelFacts/u)
+    assert.match(source, /<Tag tone="info" className=\{`\$\{CCB_CLASS\.factTag\} \$\{CCB_CLASS\.factCredits\}`\}>\{facts\.credits\}<\/Tag>/u)
+    assert.match(source, /<Tag tone="neutral" className=\{`\$\{CCB_CLASS\.factTag\} \$\{CCB_CLASS\.factCapacity\}`\}>\{facts\.capacity\}<\/Tag>/u)
+    assert.ok(source.indexOf('CCB_CLASS.modelLabelName') < source.indexOf('CCB_CLASS.modelLabelFacts'), '事实应显示在模型名之后')
+  })
+
+  it('图标不可压缩，触发器事实紧凑且不换行', () => {
     assert.equal(CCB_CLASS.modelLabelMark, 'ccb-model-label-mark')
+    assert.equal(CCB_CLASS.modelLabelTrigger, 'ccb-model-label-trigger')
+    assert.equal(CCB_CLASS.modelLabelFactsTrigger, 'ccb-model-labelFacts-trigger')
     assert.match(css, /\.ccb-model-label-mark \{[^}]*flex: none/u, '图标不得被挤压')
     assert.match(css, /\.ccb-model-label-mark \{[^}]*display: inline-flex/u)
+    assert.match(css, /\.ccb-model-label-trigger \{[^}]*gap: 4px/u, '触发器更紧凑')
+    assert.match(css, /\.ccb-model-labelFacts-trigger \{[^}]*display: inline-flex/u)
+    assert.match(css, /\.ccb-model-labelFacts-trigger \.ccb-fact-tag \{[^}]*padding: 0 5px/u)
+    assert.match(css, /\.ccb-model-labelFacts-trigger \.ccb-fact-tag \{[^}]*white-space: nowrap/u)
   })
 })

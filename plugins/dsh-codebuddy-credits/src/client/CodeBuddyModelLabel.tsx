@@ -61,12 +61,17 @@ export function CodeBuddyModelLabel(props: CodeBuddyModelLabelProps): React.Reac
     : <Tag tone={badgeTone} className={CCB_CLASS.modelLabelBadge}>{badgeText}</Tag>
 
   const badgeBeforeName = props.placement === 'trigger'
-  const facts = providerId === PROVIDER_ID && props.placement !== 'trigger'
+  const isTrigger = props.placement === 'trigger'
+  const facts = providerId === PROVIDER_ID
     ? modelFactsParts(factsByModel.get(modelId))
     : undefined
-  const labelClass = facts === undefined
-    ? CCB_CLASS.modelLabel
-    : `${CCB_CLASS.modelLabel} ${CCB_CLASS.modelLabelWide}`
+  const hasFacts = facts !== undefined
+    && (facts.credits !== undefined || facts.capacity !== undefined)
+  const labelClass = [
+    CCB_CLASS.modelLabel,
+    !isTrigger && hasFacts ? CCB_CLASS.modelLabelWide : '',
+    isTrigger && hasFacts ? CCB_CLASS.modelLabelTrigger : '',
+  ].filter(part => part !== '').join(' ')
   return (
     <span className={labelClass}>
       {showProviderMark ? (
@@ -77,8 +82,8 @@ export function CodeBuddyModelLabel(props: CodeBuddyModelLabelProps): React.Reac
       {badgeBeforeName && tag !== null ? <>{tag}{' '}</> : null}
       <span className={CCB_CLASS.modelLabelName}>{name}</span>
       {!badgeBeforeName && tag !== null ? <>{' '}{tag}</> : null}
-      {facts === undefined ? null : (
-        <span className={CCB_CLASS.modelLabelFacts}>
+      {!hasFacts ? null : (
+        <span className={isTrigger ? `${CCB_CLASS.modelLabelFacts} ${CCB_CLASS.modelLabelFactsTrigger}` : CCB_CLASS.modelLabelFacts}>
           {facts.credits === undefined ? null : <Tag tone="info" className={`${CCB_CLASS.factTag} ${CCB_CLASS.factCredits}`}>{facts.credits}</Tag>}
           {facts.capacity === undefined ? null : <Tag tone="neutral" className={`${CCB_CLASS.factTag} ${CCB_CLASS.factCapacity}`}>{facts.capacity}</Tag>}
         </span>

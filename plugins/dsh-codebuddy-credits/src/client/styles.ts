@@ -68,9 +68,11 @@ export const CCB_CLASS = Object.freeze({
   modelLabel: 'ccb-model-label',
   modelLabelWide: 'ccb-model-label-wide',
   modelLabelMark: 'ccb-model-label-mark',
+  modelLabelTrigger: 'ccb-model-label-trigger',
   modelLabelName: 'ccb-model-labelName',
   modelLabelBadge: 'ccb-model-label-badge',
   modelLabelFacts: 'ccb-model-labelFacts',
+  modelLabelFactsTrigger: 'ccb-model-labelFacts-trigger',
   factTag: 'ccb-fact-tag',
   factCredits: 'ccb-fact-credits',
   factCapacity: 'ccb-fact-capacity',
@@ -308,10 +310,13 @@ export function buildModelLabelCss(): string {
 .ccb-model-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 .ccb-model-label-wide { display: flex; width: 100%; }
 .ccb-model-label-wide .ccb-model-labelName { flex: 1 1 auto; }
+.ccb-model-label-trigger { gap: 4px; }
 .ccb-model-label-mark { flex: none; display: inline-flex; align-items: center; }
 .ccb-model-labelName { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ccb-model-label-badge { flex: none; }
 .ccb-model-labelFacts { flex: none; display: grid; grid-template-columns: 48px 44px; column-gap: 6px; justify-content: end; align-items: center; color: var(--dsw-alias-label-caption); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.ccb-model-labelFacts-trigger { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; line-height: 16px; }
+.ccb-model-labelFacts-trigger .ccb-fact-tag { width: auto; height: 18px; padding: 0 5px; font-size: 11px; line-height: 16px; white-space: nowrap; }
 .ccb-fact-tag { box-sizing: border-box; justify-content: center; width: 100%; }
 .ccb-fact-credits { grid-column: 1; }
 .ccb-fact-capacity { grid-column: 2; }
