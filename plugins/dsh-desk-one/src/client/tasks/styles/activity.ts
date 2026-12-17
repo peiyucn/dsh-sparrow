@@ -71,6 +71,15 @@ export const TASK_ACTIVITY_CSS = `
 .dsh-task-activity-dot[data-state='available'] {
   background: var(--dsw-alias-state-success-primary, #22a06b);
 }
+.dsh-task-activity-dot[data-state='waiting'] {
+  background: var(--dsw-alias-state-warn-primary, #d9822b);
+}
+.dsh-task-activity-dot[data-state='unread'] {
+  background: var(--dsw-alias-state-success-primary, #22a06b);
+}
+.dsh-task-activity-dot[data-state='failed'] {
+  background: var(--dsw-alias-state-error-primary, #d9534f);
+}
 .dsh-task-activity-stats {
   display: flex;
   flex-wrap: wrap;
@@ -153,6 +162,12 @@ export const TASK_ACTIVITY_CSS = `
   flex: none;
   color: var(--dsw-alias-label-tertiary, #8a919f);
   font-size: 11px;
+}
+.dsh-task-activity-node[data-state='waiting'] .dsh-task-activity-node-state {
+  color: var(--dsw-alias-state-warn-primary, #d9822b);
+}
+.dsh-task-activity-node[data-state='failed'] .dsh-task-activity-node-state {
+  color: var(--dsw-alias-state-error-primary, #d9534f);
 }
 .dsh-task-activity-more,
 .dsh-task-activity-empty {

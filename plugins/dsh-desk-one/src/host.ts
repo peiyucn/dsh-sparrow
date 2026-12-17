@@ -8,6 +8,7 @@ import { DeskStore } from './host/store.js'
 import { NotebookHost } from './host/notebook/host.js'
 import { installDeskSkill } from './host/skill.js'
 import { installTaskCapturePrompt } from './host/prompt.js'
+import { installTaskReferenceLink } from './host/task-reference-link.js'
 import { ScheduleHost } from './host/schedule/host.js'
 import { registerScheduleTools } from './host/schedule/tools.js'
 import { registerNotebookTools } from './host/notebook/tools.js'
@@ -15,6 +16,7 @@ import { installSessionsHost, hasSessionServices, type SessionsConfig } from './
 import { registerDeskTools } from './host/notes/tools.js'
 import { registerGroupTools } from './host/tasks/group-tools.js'
 import { registerTaskTools } from './host/tasks/tools.js'
+import { FileEditHost } from './host/file-edit.js'
 
 export const name = 'dsh-desk-one'
 export const inject = [
@@ -38,7 +40,8 @@ export async function apply(ctx: Context, config: SessionsConfig = {}): Promise<
 
   const schedule = new ScheduleHost(ctx, store)
   const notebook = new NotebookHost(store)
-  const handler = createDeskRequestHandler({ ctx, store, schedule, sessions, notebook })
+  const fileEdit = new FileEditHost(ctx)
+  const handler = createDeskRequestHandler({ ctx, store, schedule, sessions, notebook, fileEdit })
   ctx.effect(() => ctx.webServer.register({
     kind: 'prefix',
     path: PREFIX,
@@ -54,6 +57,7 @@ export async function apply(ctx: Context, config: SessionsConfig = {}): Promise<
 
   installDeskSkill(ctx)
   installTaskCapturePrompt(ctx)
+  installTaskReferenceLink(ctx, store)
   if (sessions !== undefined) {
 
 

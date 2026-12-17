@@ -8,6 +8,7 @@ import type { DeskTask, TaskPatchRequest } from '../../../contract.js'
 import { ActionTooltip } from '../../app/ActionTooltip.js'
 import type { DeskTranslator } from '../../app/types.js'
 import type { SessionChipInfo } from '../../sessions/contract.js'
+import { deskSessionPresentation, type DeskSessionStatusMap } from '../../sessions/status.js'
 import type { JobsLinkApi } from '../../sessions/jobs.js'
 import { useAnchoredPanel } from '../hooks/useAnchoredPanel.js'
 import { readTaskCardUi, writeTaskCardUi } from '../taskCardState.js'
@@ -35,13 +36,14 @@ interface TaskCardProps {
 
   readonly onInspectSession: (sessionId: string) => Promise<void>
   readonly jobsLink: JobsLinkApi
+  readonly sessionStatuses?: DeskSessionStatusMap
 }
 
 type EditableField = 'title' | 'body'
 
 export function TaskCard({
   task, dragging, t, onStartDrag, onPatch, onArchive, onDelete,
-  sessionEnabled, sessionOptions, sessionChips, onLinkSessions, onOpenSession, onInspectSession, jobsLink,
+  sessionEnabled, sessionOptions, sessionChips, onLinkSessions, onOpenSession, onInspectSession, jobsLink, sessionStatuses,
 }: TaskCardProps): ReactElement {
   const titleRef = useRef<HTMLTextAreaElement | null>(null)
   const bodyRef = useRef<HTMLTextAreaElement | null>(null)
@@ -51,7 +53,7 @@ export function TaskCard({
   const [ui, setUi] = useState<TaskCardUiState>(() => readTaskCardUi(task.id))
   const cardCollapsed = ui.card === 'collapsed'
   const bodyExpanded = ui.body === 'expanded'
-  const running = hasRunningSession(sessionChips)
+  const running = hasRunningSession(sessionChips, sessionStatuses)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [sessionPickerOpen, setSessionPickerOpen] = useState(false)
   const [sessionQuery, setSessionQuery] = useState('')
@@ -402,6 +404,7 @@ export function TaskCard({
                           key={chip.id}
                           chip={chip}
                           t={t}
+                          status={sessionStatuses?.get(chip.id)}
                           onActivity={(anchor) => { openActivity(chip, anchor) }}
                           onUnlink={() => onLinkSessions(task.sessionIds.filter(id => id !== chip.id))}
                         />
@@ -465,11 +468,11 @@ export function TaskCard({
                               className="dsh-task-session-option"
                               aria-pressed={linked}
                               disabled={disabled}
-                              data-state={option.availability === 'available' ? (option.running ? 'running' : 'idle') : option.availability}
+                              data-state={deskSessionPresentation(option, sessionStatuses?.get(option.id)).state}
                               onClick={() => toggleSession(option)}
                             >
                                                 <span className="dsh-task-session-option-title">{option.title}</span>
-                              <span className="dsh-task-session-option-state">{sessionStatusText(t, option)}</span>
+                              <span className="dsh-task-session-option-state">{sessionStatusText(t, option, sessionStatuses?.get(option.id))}</span>
                             </button>
                           </li>
                         )
@@ -486,6 +489,7 @@ export function TaskCard({
               t={t}
               chip={activityChip}
               sessions={sessionOptions}
+              statuses={sessionStatuses}
               jobsLink={jobsLink}
               style={activityPanelStyle ?? { visibility: 'hidden' }}
               panelRef={activityPanelRef}

@@ -35,6 +35,9 @@ export const ROUTES = Object.freeze({
   notebookFile: `${PREFIX}/notebook/file`,
   notebookHistory: `${PREFIX}/notebook/history`,
   notebookReviewSessions: `${PREFIX}/notebook/review-sessions`,
+  fileEditResolve: `${PREFIX}/file-edit/resolve`,
+  fileEditRead: `${PREFIX}/file-edit/read`,
+  fileEditWrite: `${PREFIX}/file-edit/write`,
   scheduleConnectionSave: `${PREFIX}/schedule/connections/save`,
   scheduleConnectionTest: `${PREFIX}/schedule/connections/test`,
   scheduleConnectionRemove: `${PREFIX}/schedule/connections/remove`,
@@ -88,6 +91,16 @@ export const NOTEBOOK_MAX_DEPTH = 12
 export const NOTEBOOK_SCAN_TIMEOUT_MS = 20_000
 
 export const NOTEBOOK_MAX_BYTES = 1_048_576
+
+export const FILE_EDIT_MAX_BYTES = 1_048_576
+
+export const FILE_EDIT_WRITE_BODY_BYTES = FILE_EDIT_MAX_BYTES * 4
+
+export const FILE_EDIT_DRAFT_PREFIX = 'dsh-desk-one.edit-draft.v1:'
+
+export const FILE_EDIT_DRAFT_MAX_COUNT = 8
+
+export const FILE_EDIT_DRAFT_MAX_BYTES = 2_000_000
 
 export const NOTEBOOK_MAX_DRAFTS = 100
 

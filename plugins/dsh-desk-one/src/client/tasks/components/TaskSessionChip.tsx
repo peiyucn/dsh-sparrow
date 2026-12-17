@@ -3,33 +3,35 @@ import type { ReactElement } from 'react'
 import { ActionTooltip } from '../../app/ActionTooltip.js'
 import type { DeskTranslator } from '../../app/types.js'
 import type { SessionChipInfo } from '../../sessions/contract.js'
+import {
+  deskSessionPresentation, deskSessionStatusText, type DeskSessionStatus,
+} from '../../sessions/status.js'
 
 interface TaskSessionChipProps {
   readonly chip: SessionChipInfo
   readonly t: DeskTranslator
   readonly onActivity: (anchor: HTMLElement) => void
   readonly onUnlink: () => void
+  readonly status?: DeskSessionStatus
 }
 
 
-export function sessionStatusText(t: DeskTranslator, chip: SessionChipInfo): string {
-  if (chip.availability === 'available') return chip.running ? t('task.session.running') : t('task.session.idle')
-  if (chip.availability === 'loading') return t('task.session.loading')
-  if (chip.availability === 'archived') return t('task.session.archived')
-  return t('task.session.unavailable')
+export function sessionStatusText(t: DeskTranslator, chip: SessionChipInfo, status?: DeskSessionStatus): string {
+  return deskSessionStatusText(t, chip, status)
 }
 
 export function TaskSessionChip({
-  chip, t, onActivity, onUnlink,
+  chip, t, onActivity, onUnlink, status,
 }: TaskSessionChipProps): ReactElement {
+  const presentation = deskSessionPresentation(chip, status)
   return (
     <span
       className="dsh-task-session"
-      data-state={chip.availability === 'available' ? (chip.running ? 'running' : 'idle') : chip.availability}
+      data-state={presentation.state}
       onClick={(event) => { onActivity(event.currentTarget) }}
       onPointerDown={(event) => event.stopPropagation()}
     >
-      <ActionTooltip label={`${chip.title} · ${sessionStatusText(t, chip)}`}>
+      <ActionTooltip label={`${chip.title} · ${sessionStatusText(t, chip, status)}`}>
         <button type="button" className="dsh-task-session-title">
           {chip.title}
         </button>

@@ -9,6 +9,7 @@ import type { NotebookApi } from '../../api.js'
 import type { ReviewBridge } from '../../review-bridge.js'
 import { annotationsByLine, annotationMessage, selectedRangeOf } from '../format.js'
 import { persistReviewSession } from '../sessions.js'
+import { isSubmittedAnnotation, textFingerprint } from '../submitted.js'
 import type {
   ComposeTarget, OverlayKind, ReviewTarget, ReviewView, SelectionTarget,
 } from '../types.js'
@@ -47,7 +48,7 @@ export interface ReviewInteractionController {
   readonly cancelSelection: () => void
   readonly startCompose: (target: ComposeTarget) => void
   readonly saveAnnotation: () => void
-  readonly submitAll: () => void
+  readonly submitAll: () => boolean
 }
 
 
@@ -180,26 +181,31 @@ export function useReviewInteraction(input: {
   }, [annotations, comment, composer, notebook, persist, sessionId, target])
 
 
-  const submitAll = useCallback((): void => {
-    if (target === undefined || annotations.length === 0) return
+  const submitAll = useCallback((): boolean => {
+    if (target === undefined || annotations.length === 0) return false
     const text = annotationMessage(target.path, annotations)
     if (!bridge.sendQuote(sessionId, text)) {
       setNotice(t('review.submitFailed'))
-      return
+      return false
     }
     persistReviewSession(notebook, { sessionId, workspaceId: target.workspaceId, fileId: target.fileId, annotated: true })
-    void notebook.recordReview({
-      sessionId,
-      workspaceId: target.workspaceId,
-      fileId: target.fileId,
-      annotations,
-    })
-      .then(() => { void loadRecords() })
-      .catch((cause: unknown) => setNotice(t('review.historySaveFailed', { message: messageOf(cause) })))
-    persist([])
-    setOverlay(null)
+    if (!annotations.every(isSubmittedAnnotation)) {
+      void notebook.recordReview({
+        sessionId,
+        workspaceId: target.workspaceId,
+        fileId: target.fileId,
+        annotations,
+      })
+        .then(() => { void loadRecords() })
+        .catch((cause: unknown) => setNotice(t('review.historySaveFailed', { message: messageOf(cause) })))
+      const submittedAt = new Date().toISOString()
+      const submittedHash = textFingerprint(data.currentText)
+      persist(annotations.map(annotation => ({ ...annotation, submittedAt, submittedHash })))
+      setOverlay(null)
+    }
     setNotice(t('review.submitted'))
-  }, [annotations, bridge, loadRecords, notebook, persist, sessionId, setNotice, t, target])
+    return true
+  }, [annotations, bridge, data.currentText, loadRecords, notebook, persist, sessionId, setNotice, t, target])
 
   const lineAnnotations = useMemo(() => annotationsByLine(annotations), [annotations])
   const documentAnnotations = useMemo(() => annotations.filter(annotation => annotation.scope === 'document'), [annotations])

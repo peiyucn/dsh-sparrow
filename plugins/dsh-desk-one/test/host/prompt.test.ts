@@ -48,6 +48,7 @@ describe('任务捕获 system prompt', () => {
     assert.match(sections[0].text, /file, code, config, data or document changes/u)
     assert.match(sections[0].text, /linked_to_current_session=true/u)
     assert.match(sections[0].text, /desk_task_update with link_current_session=true/u)
+    assert.match(sections[0].text, /Desk One links this session to that task automatically/u)
     assert.match(sections[0].text, /Never create a task or change a link without the user's explicit consent/u)
   })
 

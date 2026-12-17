@@ -1,4 +1,5 @@
 import type { SessionChipInfo } from '../../sessions/contract.js'
+import type { DeskSessionStatusMap } from '../../sessions/status.js'
 
 
 function localToday(): Date {
@@ -20,6 +21,6 @@ export function autoGrow(element: HTMLTextAreaElement | null): void {
   element.style.height = `${element.scrollHeight}px`
 }
 
-export function hasRunningSession(chips: readonly SessionChipInfo[]): boolean {
-  return chips.some(chip => chip.availability === 'available' && chip.running)
+export function hasRunningSession(chips: readonly SessionChipInfo[], statuses?: DeskSessionStatusMap): boolean {
+  return chips.some(chip => chip.availability === 'available' && (statuses?.get(chip.id)?.running ?? chip.running))
 }

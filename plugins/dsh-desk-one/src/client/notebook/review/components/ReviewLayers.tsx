@@ -59,20 +59,25 @@ export function ReviewLayers(props: ReviewLayersProps): ReactElement | null {
     onToggleDiff, onSubmitAll, onClose,
   } = props
   if (overlay === null) return null
+  const submitted = annotations.length > 0 && annotations.every(annotation => annotation.submittedAt !== undefined)
+  const submitLabel = t('review.submitAll')
   return (
     <div className="dsh-desk-review-layer">
       {overlay === 'annotations' ? (
         <>
           <LayerHead t={t}
             icon={<IconListPenOutlineRegular />}
-            title={<>{t('review.pendingTitle', { count: annotations.length })}</>}
+            title={<>{t(submitted ? 'review.submittedTitle' : 'review.pendingTitle', { count: annotations.length })}</>}
             onClose={onClose}
           >
             <Button variant="primary" size="sm" disabled={annotations.length === 0} onClick={onSubmitAll}>
-              {t('review.submitAll')}
+              {submitLabel}
             </Button>
           </LayerHead>
           <div className="dsh-desk-review-layerbody">
+            {submitted
+              ? <p className="dsh-desk-notebook-hint">{t('review.submittedHint')}</p>
+              : null}
             {annotations.length === 0
               ? <p className="dsh-desk-notebook-hint">{t('review.pendingEmpty')}</p>
               : annotations.map((annotation, index) => (

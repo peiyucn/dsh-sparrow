@@ -79,6 +79,7 @@ export function useNotebookPage(input: {
     workspaces: library.workspaces,
     error: library.error,
     notice: library.notice,
+    clearNotice: () => { library.setNotice(null) },
     busy: library.busy,
     mode,
     query,

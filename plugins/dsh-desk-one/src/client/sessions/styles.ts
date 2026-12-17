@@ -140,6 +140,16 @@ export const SESSIONS_CSS = `
   white-space: nowrap;
 }
 .dsh-desk-tree-meta { margin-left: auto; }
+.dsh-desk-tree-status[data-state='running'],
+.dsh-desk-tree-status[data-state='unread'] {
+  color: var(--dsw-alias-state-success-primary, #2e9e5b);
+}
+.dsh-desk-tree-status[data-state='waiting'] {
+  color: var(--dsw-alias-state-warn-primary, #d9822b);
+}
+.dsh-desk-tree-status[data-state='failed'] {
+  color: var(--dsw-alias-state-error-primary, #d9534f);
+}
 .dsh-desk-tree-actions {
   flex: none;
   display: flex;

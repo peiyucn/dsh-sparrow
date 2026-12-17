@@ -2,28 +2,35 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { createReviewBridge } from '../../lib/client/notebook/review-bridge.js'
 import { persistReviewSession } from '../../lib/client/notebook/review/sessions.js'
+import { FILE_EDIT_TAB_KIND, fileEditAddress } from '../../lib/client/file-edit/address.js'
 
 const input = { path: 'notes/a.md', fileId: 'file-open-test', workspaceId: 'w1' }
 
-function fakeSidebar(initialMounted = 'current-session') {
-  const opened: Array<{ kind: string; params: unknown }> = []
-  let mounted: string | undefined = initialMounted
+function fakeSidebar(initialMounted: string | null = 'current-session') {
+  const opened: Array<{ address: string; kind: string | undefined; params: unknown }> = []
+  let mounted: string | undefined = initialMounted ?? undefined
   return {
     opened,
     setMounted: (next: string | undefined) => { mounted = next },
     openTab: (kind: string, options?: { params?: unknown }) => {
-      opened.push({ kind, params: options?.params })
+      opened.push({ address: `tab:${kind}`, kind, params: options?.params })
+    },
+    openResource: (address: string, options?: { kind?: string; params?: unknown }) => {
+      opened.push({ address, kind: options?.kind, params: options?.params })
     },
     mounted: { getSnapshot: () => mounted },
   }
 }
 
-function fakeSessions(ids: string[]) {
+function fakeSessions(ids: string[], mainViewId?: string) {
   return {
     scope: () => undefined,
     list: {
       getSnapshot: () => ({
         ids,
+        byId: Object.fromEntries(ids.map(id => [id, {
+          retainedBy: id === mainViewId ? { mainView: 1 } : {},
+        }])),
         projectionsBySession: Object.fromEntries(ids.map(id => [id, { values: { sessionStats: { turns: 0 } } }])),
       }),
     },
@@ -32,7 +39,7 @@ function fakeSessions(ids: string[]) {
 }
 
 function fakeWorkspaces() {
-  return { list: { getSnapshot: () => ({ archivedSessionIds: [] }) } }
+  return { list: { getSnapshot: () => ({ archivedSessionIds: [], items: [{ workspaceId: 'w1', path: '/ws' }] }) } }
 }
 
 function fakeNavigation() {
@@ -58,16 +65,51 @@ const notebook = {
 }
 
 describe('审阅打开模式', () => {
-  it('current 在当前会话打开，不要求导航服务，也不建新会话', async () => {
+  it('默认在当前会话打开，不要求导航服务，也不建新会话', async () => {
     const sidebar = fakeSidebar()
     const bridge = createReviewBridge()
     bridge.attachSidebar(sidebar as never)
-    const result = await bridge.open(input, { mode: 'current' })
+    const result = await bridge.open(input)
     assert.equal(result.ok, true)
     assert.equal(sidebar.opened.length, 1)
-    assert.equal(sidebar.opened[0].kind, 'note-review')
-    assert.deepEqual(sidebar.opened[0].params, input)
+    assert.equal(sidebar.opened[0].kind, FILE_EDIT_TAB_KIND)
+    assert.equal(sidebar.opened[0].address, fileEditAddress('current-session', 'notes/a.md'))
+    assert.deepEqual(sidebar.opened[0].params, { mode: 'annotate', ...input })
     assert.equal((sidebar.opened[0].params as Record<string, unknown>).markOnOpen, undefined)
+  })
+
+  it('current 可由调用方指定所属会话，不跟随已挂载的别的会话', async () => {
+    const sidebar = fakeSidebar('another-session')
+    const bridge = createReviewBridge()
+    bridge.attachSidebar(sidebar as never)
+    const result = await bridge.open(input, { mode: 'current', sessionId: 'specified-session' })
+    assert.equal(result.ok, true)
+    assert.equal(sidebar.opened[0].address, fileEditAddress('specified-session', 'notes/a.md'))
+  })
+
+  it('笔记批注从主面板打不开时：sidebar 未挂载时取 mainView 当前会话并先回到它', async () => {
+    const sidebar = fakeSidebar(null)
+    const nav = fakeNavigation()
+    const bridge = createReviewBridge()
+    bridge.attachSidebar(sidebar as never)
+    bridge.attachSessions(fakeSessions(['other-session', 'main-session'], 'main-session') as never)
+    bridge.attachWorkspaces(fakeWorkspaces() as never)
+    bridge.attachNavigation(nav as never)
+    const result = await bridge.open(input)
+    assert.equal(result.ok, true)
+    assert.deepEqual(nav.calls, ['openSession:main-session'])
+    assert.equal(sidebar.opened[0].address, fileEditAddress('main-session', '/ws/notes/a.md'))
+  })
+
+  it('current 既无挂载会话也无 mainView 会话时明确失败', async () => {
+    const sidebar = fakeSidebar(null)
+    const bridge = createReviewBridge()
+    bridge.attachSidebar(sidebar as never)
+    bridge.attachSessions(fakeSessions(['other-session']) as never)
+    const result = await bridge.open(input)
+    assert.equal(result.ok, false)
+    assert.equal(result.message, '当前会话不可用（无法打开修订视图）')
+    assert.equal(sidebar.opened.length, 0)
   })
 
   it('new 总是新建会话，并让审阅 tab 在打开时标记', async () => {
@@ -82,6 +124,9 @@ describe('审阅打开模式', () => {
     assert.equal(result.ok, true)
     assert.deepEqual(nav.calls, ['openWorkspace'])
     assert.equal(sidebar.opened.length, 1)
+    assert.equal(sidebar.opened[0].kind, FILE_EDIT_TAB_KIND)
+    assert.equal(sidebar.opened[0].address, fileEditAddress('created-session', '/ws/notes/a.md'))
+    assert.equal((sidebar.opened[0].params as Record<string, unknown>).mode, 'annotate')
     assert.equal((sidebar.opened[0].params as Record<string, unknown>).markOnOpen, true)
   })
 
@@ -95,9 +140,11 @@ describe('审阅打开模式', () => {
     bridge.attachSessions(fakeSessions(['reuse-session']) as never)
     bridge.attachWorkspaces(fakeWorkspaces() as never)
     bridge.attachNavigation(nav as never)
-    const result = await bridge.open({ ...input, fileId })
+    const result = await bridge.open({ ...input, fileId }, { mode: 'reuse' })
     assert.equal(result.ok, true)
     assert.deepEqual(nav.calls, ['openSession:reuse-session'])
+    assert.equal(sidebar.opened[0].address, fileEditAddress('reuse-session', '/ws/notes/a.md'))
+    assert.equal((sidebar.opened[0].params as Record<string, unknown>).mode, 'annotate')
     assert.equal((sidebar.opened[0].params as Record<string, unknown>).markOnOpen, undefined)
   })
 
@@ -109,9 +156,10 @@ describe('审阅打开模式', () => {
     bridge.attachSessions(fakeSessions([]) as never)
     bridge.attachWorkspaces(fakeWorkspaces() as never)
     bridge.attachNavigation(nav as never)
-    const result = await bridge.open({ ...input, fileId: 'file-no-reuse' })
+    const result = await bridge.open({ ...input, fileId: 'file-no-reuse' }, { mode: 'reuse' })
     assert.equal(result.ok, true)
     assert.deepEqual(nav.calls, ['openWorkspace'])
+    assert.equal((sidebar.opened[0].params as Record<string, unknown>).mode, 'annotate')
     assert.equal((sidebar.opened[0].params as Record<string, unknown>).markOnOpen, true)
   })
 })

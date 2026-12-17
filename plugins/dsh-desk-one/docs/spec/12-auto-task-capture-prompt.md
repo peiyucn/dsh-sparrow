@@ -1,6 +1,6 @@
 # 12 · 会话识别任务：常驻 system prompt + 已有任务补挂
 
-> 状态：**已实现（2026-11-19）；2026-11-22 放宽触发语义，待 owner 真机验收。**目标版本：下一次插件版本（rc.5 已发布，不再改动）。
+> 状态：**已实现（2026-11-19）；2026-11-22 放宽触发语义；2026-12-17 增加引用会话自动补挂，待 owner 真机验收。**目标版本：下一次插件版本（rc.5 已发布，不再改动）。
 > 前置：`10-task-capture.md`（Phase 1：skill + 工具）、PR #9（`desk_task_update` 可给已有任务补挂当前会话）。
 
 ## 背景与问题
@@ -17,7 +17,7 @@ Phase 1 只有 desk-one skill + 工具，触发依赖模型是否加载 skill，
 | # | 决策 | 取值 |
 | :-- | :--- | :--- |
 | 1 | 触发层 | 常驻 system prompt section（不是 dynamic context，也不是仅 skill） |
-| 2 | 触发后动作 | 先问后建 / 先问后补挂；绝不静默创建或改写关联 |
+| 2 | 触发后动作 | 先问后建 / 先问后补挂；**引用会话已关联任务时例外**：自动把当前会话补挂到唯一匹配的任务（见下） |
 | 3 | 去重 | `desk_task_list` 增加「当前会话已关联」过滤 |
 | 4 | 已有未挂任务 | 先问是否把本会话补挂到已有任务；同意后用 PR #9 的 `desk_task_update` + `link_current_session`，不新建卡 |
 | 5 | 版本 | 并入 `0.2.2-rc.5`；发布继续暂缓到 spec / 证据齐全，且 owner 当次确认 |
@@ -55,6 +55,7 @@ Before asking:
 - Do not trigger for pure Q&A, explanations or read-only lookups with no follow-up; do not trigger for subagent sessions or when this session is already linked to a task.
 - Call desk_task_list with linked_to_current_session=true. If it returns a task, this session is already linked: do nothing.
 - If this conversation already created a matching task that is not linked, or the user names an existing task, ask whether to link this session to that task. On consent call desk_task_update with link_current_session=true and the task's current revision; do not create a duplicate.
+- When the user references another session that is linked to exactly one existing task and this session has no task yet, Desk One links this session to that task automatically; do not create a duplicate for that task.
 - If several existing tasks could match, ask the user which one; never guess.
 - If no existing task matches, ask whether to create one. On consent call desk_task_add with link_current_session=true, status todo, a title taken from the user's own wording, and a one-sentence body.
 Never create a task or change a link without the user's explicit consent. If the user declines, do not ask again in this session.
@@ -79,12 +80,21 @@ Never create a task or change a link without the user's explicit consent. If the
 
 新增 `desk_task_delete(id, expected_revision)`：仅用户明确要求删除时使用；只删任务卡，不删关联会话 / 分组。UI 的二次确认删除保持不变。
 
+### 引用会话自动补挂（2026-12-17 追加）
+
+换会话继续原来的工作时，用户常会 `@` 引用上一个会话（DSH 的 session-reference）。Host 半在 `agent/pre-step`（`prepend: true`，`await next()` 后）检查本轮消息中的 `session-reference.references[].sessionId`，以及原始用户消息中 canonical `dsh-session:` mention 的解码结果；随后调用 `linkTasksFromReferences`：
+
+- 若当前会话已关联任何任务（`sessionIds` 含当前 agent id），不做任何改动；不创建新任务。
+- 候选 = 未归档、且 `sessionIds` 与任一被引用会话相交的任务。仅当候选**恰好一个**时，用 `store.updateTask(task.id, task.revision, { sessionIds: [...task.sessionIds, currentSessionId] })` 自动补挂当前会话（带乐观并发 revision，保留原有顺序）；零个或多个候选都不猜、不写。
+- subagent 会话（`agent.session.header.origin === 'subagent'`）不自动补挂；写入失败只记日志，不阻塞模型步骤。
+- 这是对「不静默改关联」的显式例外：owner 要求「换会话继续原工作、甚至 @ 了之前的会话」时自动挂任务板。来源仅限正式会话引用，不扫描正文语义、不跨会话自动搜索；用户仍可在任务卡 UI 解绑。
+
 ## 数据与边界
 
 - 不新增存储字段；复用任务 `sessionIds`。
 - 不自动改任务状态、截止日期、分组、颜色。
-- 不跨会话自动扫描 / 自动匹配任务；跨会话任务只能由用户点名后补挂。
-- 不静默创建任务、不静默改关联；读 `desk_task_list` 可以发生在询问之前。
+- 不按正文语义跨会话自动搜索 / 猜测任务；只按本轮消息的正式会话引用与已有关联自动补挂唯一候选。
+- 不静默创建任务；除上述「引用会话自动补挂」外不静默改关联；读 `desk_task_list` 可以发生在询问之前。
 - 与 `10-task-capture.md` 的触发语义保持一致；本次放宽只改触发边界，不改变先问后建。
 - system prompt 服务是可选的：宿主没有 `systemPrompt` 服务时退化为 skill-only，不影响插件启动。
 - 需要为 desk-one 增加 `@deepseek-ai/dsh-system-prompt` 的 peer/devDependency（rc.4 版本线）。
@@ -96,6 +106,7 @@ Never create a task or change a link without the user's explicit consent. If the
 - `plugins/dsh-desk-one/src/host/tasks/tools.ts`：`desk_task_list` 的 `linked_to_current_session`；复用 update 的 `link_current_session`（PR #9）。
 - `plugins/dsh-desk-one/src/host/skill.ts`：补「已有任务未挂会话时先问补挂」的 agent 指南，与 prompt 不重复冲突。
 - `plugins/dsh-desk-one/test/host/tasks/tools.test.ts`：过滤、缺上下文、组合查询、原行为不变。
+- `plugins/dsh-desk-one/src/host/task-reference-link.ts` / `test/host/task-reference-link.test.ts`：引用提取、唯一候选判定、自动补挂、subagent 跳过。
 - `plugins/dsh-desk-one/test/structure/...`：prompt section 注册与文本关键句的守卫。
 - `plugins/dsh-desk-one/docs/spec/10-task-capture.md`：Phase 2 状态改为已决策并指向本文。
 - `AGENTS.md`：只在实现后补一句 phase 2 已启用（如需要）。
