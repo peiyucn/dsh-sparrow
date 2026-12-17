@@ -33,6 +33,7 @@ export interface NotebookPageController {
   readonly workspaces: readonly WorkspacePathView[]
   readonly error: string | null
   readonly notice: string | null
+  readonly clearNotice: () => void
   readonly busy: boolean
   readonly mode: NotebookMode
   readonly query: string

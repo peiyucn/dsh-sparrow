@@ -468,15 +468,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     restoreCurrentModeParam()
   }
 
-  const submitPendingEdit = (): void => {
-    if (pendingEdit === null) return
-    if (!pendingEdit.onSubmitPending()) return
-    pendingDraftCheckedRef.current = address
-    setPendingEdit(null)
-    notify(t('review.submitted'))
-    commitView('edit')
-  }
-
   const clearPendingEdit = (): void => {
     if (pendingEdit === null) return
     pendingEdit.onClearPending()
@@ -508,7 +499,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
         const relativePath = relativeToWorkspace(current.absolutePath, workspace.path)
         const { file } = await notebook.open({ workspaceId: workspace.workspaceId, path: relativePath })
         const draft = await notebook.draft(file.id)
-        if (!(draft?.drafts ?? []).some(annotation => annotation.submittedAt === undefined)) return
+        if ((draft?.drafts ?? []).length === 0) return
         notify(tRef.current('edit.pendingBeforeEdit'))
         enterAnnotate()
       } catch {
@@ -728,8 +719,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
         footer={(
           <>
             <Button variant="ghost" size="sm" onClick={cancelPendingEdit}>{t('review.cancel')}</Button>
-            <Button variant="outline" size="sm" onClick={clearPendingEdit}>{t('edit.pendingClearAndEdit')}</Button>
-            <Button variant="primary" size="sm" onClick={submitPendingEdit}>{t('edit.pendingSubmitAndEdit')}</Button>
+            <Button variant="primary" size="sm" onClick={clearPendingEdit}>{t('edit.pendingClearAndEdit')}</Button>
           </>
         )}
       >

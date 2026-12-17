@@ -19,6 +19,9 @@ export interface SessionsLike {
 
   readonly list?: SnapshotLike<{
     readonly ids?: readonly string[]
+    readonly byId?: Readonly<Record<string, {
+      readonly retainedBy?: Readonly<Record<string, number | undefined>>
+    }>>
 
     readonly projectionsBySession?: Readonly<Record<string, {
       readonly values?: { readonly sessionStats?: { readonly turns?: number } | null }

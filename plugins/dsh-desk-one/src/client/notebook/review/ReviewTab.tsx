@@ -28,7 +28,6 @@ export interface ReviewEmbeddedHeaderProps {
   readonly composerOpen: boolean
   readonly onRefresh: () => void
   readonly onWholeDocument: () => void
-  readonly onSubmitPending: () => boolean
   readonly onClearPending: () => void
 }
 
@@ -133,7 +132,6 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
   const recordRounds = data.records?.length ?? 0
   const recordAnnotations = data.records?.reduce((sum, entry) => sum + entry.record.annotations.length, 0) ?? 0
   const submitted = data.annotations.length > 0 && data.annotations.every(isSubmittedAnnotation)
-  const pendingCount = data.annotations.filter(annotation => !isSubmittedAnnotation(annotation)).length
   const pendingLabel = submitted
     ? t('review.submittedBar', { count: data.annotations.length })
     : t('review.pendingBar', { count: data.annotations.length })
@@ -172,14 +170,13 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
           onWholeDocument={wholeDocument}
         />
       )
-    : props.embeddedHeader({
+      : props.embeddedHeader({
         loading: data.loading,
         pageReady: data.page !== null,
-        pendingCount,
+        pendingCount: data.annotations.length,
         composerOpen: review.composer !== null,
         onRefresh: () => { void data.load() },
         onWholeDocument: wholeDocument,
-        onSubmitPending: () => review.submitAll(),
         onClearPending: () => {
           data.persist([])
           review.cancelSelection()

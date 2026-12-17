@@ -145,6 +145,15 @@ function absolutePathFor(input: ReviewOpenInput, workspaces: WorkspacesLike | un
   return input.path
 }
 
+function mainViewSessionId(sessions: SessionsLike | undefined): string | undefined {
+  const byId = sessions?.list?.getSnapshot().byId
+  if (byId === undefined) return undefined
+  for (const [sessionId, summary] of Object.entries(byId)) {
+    if ((summary.retainedBy?.mainView ?? 0) > 0) return sessionId
+  }
+  return undefined
+}
+
 
 export function createReviewBridge(): ReviewBridge {
   let sidebarRight: SidebarRightLike | undefined
@@ -200,10 +209,12 @@ export function createReviewBridge(): ReviewBridge {
       const mode = options?.mode ?? 'current'
       const absolutePath = absolutePathFor(input, workspaces)
       if (mode === 'current') {
-        const sessionId = options?.sessionId ?? sidebar.mounted?.getSnapshot()
+        const mounted = sidebar.mounted?.getSnapshot()
+        const sessionId = options?.sessionId ?? mounted ?? mainViewSessionId(sessions)
         if (sessionId === undefined) {
           return { ok: false, message: '当前会话不可用（无法打开修订视图）' }
         }
+        if (mounted !== sessionId) navigation?.openSession?.(sessionId)
         if (!await openReviewTab(sidebar, sessionId, absolutePath, { mode: 'annotate', ...params })) {
           return { ok: false, message: '当前会话的右侧栏没有就绪，请再点一次「批注」' }
         }

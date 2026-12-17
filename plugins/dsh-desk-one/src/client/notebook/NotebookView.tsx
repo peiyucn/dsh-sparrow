@@ -4,7 +4,7 @@ import { useState } from 'react'
 import type { ReactElement } from 'react'
 import {
   Button, IconChevronLeftOutlineMedium, IconChevronRightOutlineRegular,
-  IconSearchOutlineRegular, Input, Modal, SegmentedTabs, Tag,
+  IconSearchOutlineRegular, Input, Modal, SegmentedTabs, Tag, Toast,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import { formatDateTime, formatKilobytes } from '../app/utils.js'
 import { DeskGlyph } from '../brand.js'
@@ -293,7 +293,7 @@ export function NotebookView({ page }: { readonly page: NotebookPageController }
   return (
     <div className="dsh-desk-notebookview">
       {page.error === null ? null : <p className="dsh-desk-notebook-error">{t('state.loadFailed', { message: page.error })}</p>}
-      {page.notice === null ? null : <p className="dsh-desk-notebook-notice">{page.notice}</p>}
+      {page.notice === null ? null : <Toast key={page.notice} text={page.notice} onDone={page.clearNotice} />}
       {!page.ready
         ? <div className="dsh-desk-notebook-center"><p className="dsh-desk-notebook-hint">{t('state.loading')}</p></div>
         : (

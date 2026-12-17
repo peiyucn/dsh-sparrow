@@ -23,26 +23,25 @@ describe('修订工具栏与 tab 图标', () => {
     assert.doesNotMatch(styles, /\.dsh-desk-edit-notice\s*\{/u)
   })
 
-  it('未提交批注时切编辑经过弹窗守卫，且不再自动重定位批注', async () => {
+  it('所有批注未清理前切编辑都经过弹窗守卫，且不再有「交给 AI 处理并编辑」', async () => {
     const tab = await read('src/client/file-edit/FileEditTab.tsx')
     const review = await read('src/client/notebook/review/ReviewTab.tsx')
     const doc = await read('src/client/notebook/review/hooks/useReviewDocument.ts')
     assert.match(tab, /edit\.pendingEditTitle/u)
-    assert.match(tab, /edit\.pendingSubmitAndEdit/u)
     assert.match(tab, /edit\.pendingClearAndEdit/u)
+    assert.doesNotMatch(tab, /pendingSubmitAndEdit|submitPendingEdit|onSubmitPending/u)
     assert.match(tab, /pendingDraftCheckedRef/u)
     assert.match(tab, /notebook\.draft\(file\.id\)/u)
-    assert.match(review, /onSubmitPending: \(\) => review\.submitAll\(\)/u)
+    assert.match(review, /pendingCount: data\.annotations\.length/u)
     assert.match(review, /onClearPending:/u)
+    assert.match(tab, /\(draft\?\.drafts \?\? \[\]\)\.length === 0/u)
     assert.doesNotMatch(doc, /reanchorAnnotations/u)
   })
 
   it('提交批注写入等待修改标记，并在文件内容变化后自动清理', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
     const review = await read('src/client/notebook/review/ReviewTab.tsx')
     const interaction = await read('src/client/notebook/review/hooks/useReviewInteraction.ts')
     const doc = await read('src/client/notebook/review/hooks/useReviewDocument.ts')
-    assert.match(tab, /annotation\.submittedAt === undefined/u)
     assert.match(review, /review\.submittedBar/u)
     assert.match(interaction, /submittedAt, submittedHash/u)
     assert.match(interaction, /annotations\.every\(isSubmittedAnnotation\)/u)
