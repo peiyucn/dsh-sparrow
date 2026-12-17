@@ -88,6 +88,9 @@ DSH 跑 agent 循环，CodeBuddy 只出模型。不做令牌逆向、不用它�
 `min-width: 0` 省略、目录角标 `flex: none`，避免在 240px 宽的模型菜单根行里把角标 / 右箭头挤出菜单边界。
 目录角标缺失时只渲染模型名称（与官方 fallback 一致）；旧版 `1017` 回退已随
 `model-label-1017.ts` / `legacy-1017-badge.ts` 删除，`no-official-shadow.test.ts` 守卫不得恢复。
+输入框下方的模型选择器触发器（`placement: 'trigger'`）且 provider 为 CodeBuddy 时，模型名称前额外
+渲染 14px 的 `CodeBuddyMark` 图标（`ccb-model-label-mark`，`flex: none`），用于区分不同供应商的
+同名模型；菜单根行与模型选项（`menu` / `option`）不重复显示该图标，其它 provider 也不显示。
 
 ### 窗口事件（2 个自定义事件）
 

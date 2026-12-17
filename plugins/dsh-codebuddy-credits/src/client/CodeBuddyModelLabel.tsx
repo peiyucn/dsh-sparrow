@@ -5,6 +5,8 @@ import { PROVIDER_ID } from '../constants.js'
 import { getModelFacts, subscribeModelFacts } from './model-facts.js'
 import { modelFactsParts } from './format.js'
 import { CCB_CLASS } from './styles.js'
+import { CodeBuddyMark } from './CodeBuddyMark.js'
+import { showsProviderMark } from './provider-mark.js'
 
 
 type BadgeText = string | { readonly en: string; readonly [locale: string]: string }
@@ -53,6 +55,7 @@ export function CodeBuddyModelLabel(props: CodeBuddyModelLabelProps): React.Reac
 
   const badgeText = badge === undefined ? undefined : (props.resolveText ?? fallbackText)(badge.text)
   const badgeTone = badge === undefined ? 'info' as const : badge.tone
+  const showProviderMark = showsProviderMark(providerId, props.placement ?? 'menu')
   const tag = badgeText === undefined
     ? null
     : <Tag tone={badgeTone} className={CCB_CLASS.modelLabelBadge}>{badgeText}</Tag>
@@ -66,6 +69,11 @@ export function CodeBuddyModelLabel(props: CodeBuddyModelLabelProps): React.Reac
     : `${CCB_CLASS.modelLabel} ${CCB_CLASS.modelLabelWide}`
   return (
     <span className={labelClass}>
+      {showProviderMark ? (
+        <span className={CCB_CLASS.modelLabelMark}>
+          <CodeBuddyMark size={14} />
+        </span>
+      ) : null}
       {badgeBeforeName && tag !== null ? <>{tag}{' '}</> : null}
       <span className={CCB_CLASS.modelLabelName}>{name}</span>
       {!badgeBeforeName && tag !== null ? <>{' '}{tag}</> : null}
