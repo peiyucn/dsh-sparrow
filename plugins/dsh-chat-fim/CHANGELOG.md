@@ -2,6 +2,10 @@
 
 English | [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.3.0-rc.3] - 2026-12-17
+
+- Adapted to official dsh 0.3.0-rc.3 (web and desktop); no user-perceivable changes.
+
 ## [0.3.0-rc.2] - 2026-12-14
 
 - Adapted to official dsh 0.3.0-rc.2 (web and desktop); no user-perceivable changes.
@@ -98,4 +102,3 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 - Suggestions that only repeat the conversation are dropped.
 - The switch is off by default and its state is remembered; it stays hidden while the main model is not a DeepSeek model.
 - Uses the DeepSeek API key configured in dsh, never sends it to the browser, and also works on the new-session page.
-

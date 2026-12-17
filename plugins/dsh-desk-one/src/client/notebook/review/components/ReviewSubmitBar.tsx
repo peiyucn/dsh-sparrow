@@ -28,26 +28,27 @@ export function ReviewSubmitBar(props: {
     t, annotationCount, overlay, pendingLabel, recordsLabel, recordsTitle, changesLabel, totals,
     onSubmitAll, onToggleOverlay, onOpenOverlay,
   } = props
+  const submitLabel = t('review.submitAll')
   return (
     <div className="dsh-desk-review-bar">
-      <span className="dsh-desk-review-split" role="group" aria-label={t('review.submitAll')}>
+      <span className="dsh-desk-review-split" role="group" aria-label={submitLabel}>
         <button
           type="button"
           className="dsh-desk-review-split-main"
           disabled={annotationCount === 0}
           title={annotationCount === 0 ? t('review.submitDisabled') : pendingLabel}
-          aria-label={t('review.submitAll')}
+          aria-label={submitLabel}
           onClick={onSubmitAll}
         >
           <span className="dsh-desk-review-split-icon"><IconListPenOutlineRegular /></span>
-          <span className="dsh-desk-review-split-label">{t('review.submitAll')}</span>
+          <span className="dsh-desk-review-split-label">{submitLabel}</span>
           {annotationCount === 0 ? null : <span className="dsh-desk-review-split-count">{annotationCount}</span>}
         </button>
         <Tooltip label={pendingLabel} side="top" delayMs={TOOLTIP_DELAY_MS}>
           <button
             type="button"
             className="dsh-desk-review-split-arrow"
-            aria-label={t('review.pendingTitle', { count: annotationCount })}
+            aria-label={pendingLabel}
             aria-expanded={overlay === 'annotations'}
             onClick={() => onToggleOverlay('annotations')}
           >

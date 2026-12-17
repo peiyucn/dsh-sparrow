@@ -6,6 +6,7 @@ import type { DeskNote } from '../../../contract.js'
 import type { DeskPanelInjected } from '../../install.js'
 import type { DeskTranslator } from '../../app/types.js'
 import { messageOf, createLoadTickets } from '../../app/utils.js'
+import { subscribeNotesChanged } from '../events.js'
 
 type Patch = Parameters<DeskPanelInjected['updateNote']>[0]['patch']
 type Actions = Pick<DeskPanelInjected, 'listNotes' | 'updateNote' | 'deleteNote'>
@@ -56,6 +57,8 @@ export function useNotesData(t: DeskTranslator, actions: Actions): NotesData {
   }, [listNotes])
 
   useEffect(() => { void reload() }, [reload])
+
+  useEffect(() => subscribeNotesChanged(() => { void reload() }), [reload])
 
   const enqueueWrite = useCallback((noteId: string, task: () => Promise<void>): void => {
     const previous = writeChains.current.get(noteId) ?? Promise.resolve()

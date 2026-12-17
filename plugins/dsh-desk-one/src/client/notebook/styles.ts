@@ -12,8 +12,7 @@ export const NOTEBOOK_CSS = `
   container-type: inline-size;
   padding: calc(var(--dsh-desk-header-h) + 16px) var(--dsh-desk-content-inline) 16px;
 }
-.dsh-desk-notebook-error,
-.dsh-desk-notebook-notice {
+.dsh-desk-notebook-error {
   box-sizing: border-box;
   flex: none;
   width: 100%;
@@ -27,10 +26,6 @@ export const NOTEBOOK_CSS = `
 .dsh-desk-notebook-error {
   background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #c62828) 8%, transparent);
   color: var(--dsw-alias-state-error-primary, #c62828);
-}
-.dsh-desk-notebook-notice {
-  background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.03));
-  color: var(--dsw-alias-label-secondary, #6b7280);
 }
 .dsh-desk-notebook-search {
   flex: 1 1 260px;

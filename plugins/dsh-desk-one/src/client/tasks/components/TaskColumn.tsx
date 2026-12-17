@@ -5,6 +5,7 @@ import type { PointerEvent as ReactPointerEvent, ReactElement } from 'react'
 import type { DeskTask, DeskTaskGroup, TaskPatchRequest, TaskStatus } from '../../../contract.js'
 import type { DeskTranslator } from '../../app/types.js'
 import type { SessionChipInfo } from '../../sessions/contract.js'
+import type { DeskSessionStatusMap } from '../../sessions/status.js'
 import type { LaneView } from '../types.js'
 import type { TaskDraft } from '../hooks/useTaskBoard.js'
 import { LaneHeader } from './LaneHeader.js'
@@ -56,6 +57,7 @@ interface TaskColumnProps {
   readonly onArchiveGroup: (group: DeskTaskGroup) => void
   readonly sessionEnabled: boolean
   readonly jobsLink: JobsLinkApi
+  readonly sessionStatuses?: DeskSessionStatusMap
   readonly sessionOptions: readonly SessionChipInfo[]
   readonly sessionsFor: (ids: readonly string[]) => readonly SessionChipInfo[]
   readonly onLinkSessions: (task: DeskTask, sessionIds: readonly string[]) => void
@@ -69,7 +71,7 @@ export function TaskColumn({
   onAdd, onCommitDraft, onCancelDraft, onStartDrag, onGroupStartDrag,
   onPatch, onArchive, onDelete,
   isGroupCollapsed, onToggleGroup, onCreateGroup, onRenameGroup, onRemoveGroup, onArchiveGroup,
-  sessionEnabled, sessionOptions, sessionsFor, onLinkSessions, onOpenSession, onInspectSession, jobsLink }: TaskColumnProps): ReactElement {
+  sessionEnabled, sessionOptions, sessionsFor, onLinkSessions, onOpenSession, onInspectSession, jobsLink, sessionStatuses }: TaskColumnProps): ReactElement {
   const [addingGroup, setAddingGroup] = useState(false)
   const laneOver = (dropTarget?.status === status && dropTarget.block === true)
     || groupDrop?.status === status
@@ -90,6 +92,7 @@ export function TaskColumn({
       sessionEnabled={sessionEnabled}
       sessionOptions={sessionOptions}
       sessionChips={sessionsFor(task.sessionIds)}
+      sessionStatuses={sessionStatuses}
       onLinkSessions={(sessionIds) => onLinkSessions(task, sessionIds)}
       onOpenSession={onOpenSession}
       onInspectSession={onInspectSession}

@@ -176,6 +176,8 @@ const annotationSchema = z.object({
   startLine: z.number().int().positive().optional(),
   endLine: z.number().int().positive().optional(),
   createdAt: z.string().min(1),
+  submittedAt: z.string().min(1).optional(),
+  submittedHash: z.string().min(1).optional(),
 })
 
 

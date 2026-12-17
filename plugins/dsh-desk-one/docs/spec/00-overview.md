@@ -1,7 +1,7 @@
 # 00 · 现状总览 — dsh-desk-one
 
 > 状态：**现状总览**（最后校验 2026-11-15，0.2.2-rc.3 首发前）。本文件描述**已经交付**的形态；目标设计与未实现项写在各模块 spec 里并逐一标注。
-> 配套文档：`01-object-model.md`（统一对象模型，本套件的契约核心）、`02-modules.md`（各模块需求明细）、`03-task-board.md`、`04-sessions.md`、`05-schedule.md`、`06-session-index.md`、`07-notebook.md`、`08-coauthoring.md`、`09-ui-copy.md`。
+> 配套文档：`01-object-model.md`（统一对象模型，本套件的契约核心）、`02-modules.md`（各模块需求明细）、`03-task-board.md`、`04-sessions.md`、`05-schedule.md`、`06-session-index.md`、`07-notebook.md`、`08-coauthoring.md`、`09-ui-copy.md`、`16-file-edit-and-session-context.md`（0.3.0-rc.3 增量：选区存便签、完整会话状态、会话面板任务分栏、有限文件编辑）。
 
 ## 定位
 
@@ -73,7 +73,7 @@ src/
     schedule/sources/**                                           # 日历设置子页（来源卡 / Outlook Graph 卡 / ICS 订阅卡）
     sessions/**                                                   # 会话目录与归档管理 UI
     notebook/                                                     # 笔记页 + 批注
-      NotebookView.tsx HeaderActions.tsx DocReviewAction.tsx ReviewPromptDock.tsx ReviewSessionIcon.tsx ReviewSessionTrailingIcon.tsx
+      NotebookView.tsx HeaderActions.tsx DocReviewAction.tsx ReviewSessionIcon.tsx ReviewSessionTrailingIcon.tsx
       hooks/{useNotebookPage,useNotebookLibrary,useNotebookRows,useNotebookActions}.ts
       paging.ts page-types.ts api.ts workspaces.ts
       review/ReviewTab.tsx
@@ -102,7 +102,7 @@ test/
 * **统一对象**：便签 / 任务 / 分组 / 日程镜像 / 日历源 / 会话索引 / 笔记批注对象族同库同域（`desk_one` 的 `nodes` 表），工具与界面读写同一批记录。
 * **任务 ↔ 会话**：任务卡存不透明 `sessionIds`；标题 / 运行状态由客户端从宿主会话服务实时解析，不落库、不外发；界面支持一对多关联与预览。
 * **日程页联动**：今日卡四枚计数（日程 / 便签 / 未完成任务 / 活跃会话）可点击跳到对应 tab；日程页的开始卡（笔记批注 / 便签 / 任务）直接切页。
-* **批注 → 会话**：提交批注把编号批注插入该批注会话的输入框（不自动发送）；批注记录 / 轮次基线按批注会话保存。
+* **批注 → 会话**：交给 AI 处理把编号批注插入该批注会话的输入框（不自动发送）；批注记录 / 轮次基线按批注会话保存。
 
 **设计预留（尚未实现，见 01 的 Edge 定义）**
 

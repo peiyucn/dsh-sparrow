@@ -11,6 +11,7 @@ import { ArchiveSections } from './ArchiveSections.js'
 import { SessionCopyActions } from './SessionCopyActions.js'
 import { SessionRowAction } from './SessionRowAction.js'
 import { SessionTreeRow } from './SessionTreeRow.js'
+import { deskSessionPresentation, type DeskSessionStatus, type DeskSessionStatusMap } from './status.js'
 import { formatDateTime, formatTokens } from '../app/utils.js'
 
 interface SessionsViewProps {
@@ -18,13 +19,7 @@ interface SessionsViewProps {
   readonly t: DeskTranslator
   readonly onOpen: (sessionId: string) => void
   readonly archive: SessionsArchiveApi
-}
-
-function stateText(t: DeskTranslator, session: SessionChipInfo): string {
-  if (session.availability === 'archived') return t('task.session.archived')
-  if (session.availability === 'unavailable') return t('task.session.unavailable')
-  if (session.availability === 'loading') return t('task.session.loading')
-  return session.running ? t('task.session.running') : t('task.session.idle')
+  readonly sessionStatuses?: DeskSessionStatusMap
 }
 
 function sessionMeta(t: DeskTranslator, session: SessionChipInfo): string {
@@ -37,7 +32,7 @@ function sessionMeta(t: DeskTranslator, session: SessionChipInfo): string {
 }
 
 function SessionRow({
-  session, depth, t, onOpen, childCount, collapsed, onToggle, actions, badges,
+  session, depth, t, onOpen, childCount, collapsed, onToggle, actions, badges, status,
 }: {
   readonly session: SessionChipInfo
   readonly depth?: number
@@ -48,7 +43,9 @@ function SessionRow({
   readonly onToggle: () => void
   readonly actions?: ReactElement
   readonly badges?: ReactElement
+  readonly status?: DeskSessionStatus
 }): ReactElement {
+  const presentation = deskSessionPresentation(session, status)
   const archived = session.availability === 'archived'
   const unavailable = session.availability === 'unavailable' || session.availability === 'loading'
   const openable = !archived && !unavailable
@@ -62,7 +59,8 @@ function SessionRow({
         tag={t('sessions.subagent')}
         live={archived}
         disabled={!openable}
-        status={stateText(t, session)}
+        status={t(presentation.labelKey)}
+        statusState={presentation.state}
         meta={sessionMeta(t, session)}
         hasChildren={childCount > 0}
         expanded={!collapsed}
@@ -76,7 +74,7 @@ function SessionRow({
     </li>
   )
 }
-export function SessionsView({ snapshot, t, onOpen, archive }: SessionsViewProps): ReactElement {
+export function SessionsView({ snapshot, t, onOpen, archive, sessionStatuses }: SessionsViewProps): ReactElement {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -136,6 +134,7 @@ export function SessionsView({ snapshot, t, onOpen, archive }: SessionsViewProps
       <li key={node.session.id}>
         <SessionRow
           session={node.session}
+          status={sessionStatuses?.get(node.session.id)}
           depth={0}
           t={t}
           onOpen={onOpen}

@@ -5,6 +5,7 @@ import type { CSSProperties, ReactElement, RefObject } from 'react'
 import { formatDuration, formatTokenCount, relativeTimeOf } from '../../app/utils.js'
 import type { DeskTranslator } from '../../app/types.js'
 import type { SessionChipInfo } from '../../sessions/contract.js'
+import { deskSessionPresentation, type DeskSessionStatusMap } from '../../sessions/status.js'
 import type { JobRowInfo, JobsLinkApi } from '../../sessions/jobs.js'
 import { sessionStatusText } from './TaskSessionChip.js'
 
@@ -21,6 +22,7 @@ interface ActivityProps {
   readonly panelRef: RefObject<HTMLDivElement | null>
   readonly onOpenSession: (sessionId: string) => void
   readonly onClose: () => void
+  readonly statuses?: DeskSessionStatusMap
 }
 
 interface ActivityNode {
@@ -99,10 +101,11 @@ function tokenTotalOf(chip: SessionChipInfo): number | undefined {
 }
 
 
-function ActivityNodeList({ t, nodes, onOpenSession }: {
+function ActivityNodeList({ t, nodes, onOpenSession, statuses }: {
   readonly t: DeskTranslator
   readonly nodes: readonly ActivityNode[]
   readonly onOpenSession: (sessionId: string) => void
+  readonly statuses?: DeskSessionStatusMap
 }): ReactElement {
   return (
     <ul className="dsh-task-activity-tree">
@@ -111,17 +114,17 @@ function ActivityNodeList({ t, nodes, onOpenSession }: {
           <button
             type="button"
             className="dsh-task-activity-node"
-            data-state={node.chip.availability === 'available' ? (node.chip.running ? 'running' : 'idle') : node.chip.availability}
+            data-state={deskSessionPresentation(node.chip, statuses?.get(node.chip.id)).state}
             disabled={node.chip.availability !== 'available'}
             onClick={() => onOpenSession(node.chip.id)}
           >
             <span className="dsh-task-activity-dot" aria-hidden="true" />
             <span className="dsh-task-activity-node-title">{node.chip.title}</span>
-            <span className="dsh-task-activity-node-state">{sessionStatusText(t, node.chip)}</span>
+            <span className="dsh-task-activity-node-state">{sessionStatusText(t, node.chip, statuses?.get(node.chip.id))}</span>
           </button>
           {node.children.length === 0
             ? null
-            : <ActivityNodeList t={t} nodes={node.children} onOpenSession={onOpenSession} />}
+            : <ActivityNodeList t={t} nodes={node.children} onOpenSession={onOpenSession} statuses={statuses} />}
         </li>
       ))}
     </ul>
@@ -129,7 +132,7 @@ function ActivityNodeList({ t, nodes, onOpenSession }: {
 }
 
 export function SessionActivityPopover({
-  t, chip, sessions, jobsLink, style, panelRef, onOpenSession, onClose,
+  t, chip, sessions, jobsLink, style, panelRef, onOpenSession, onClose, statuses,
 }: ActivityProps): ReactElement {
   const children = useMemo(() => childMapOf(sessions), [sessions])
   const tree = useMemo(() => buildTree(chip, children), [chip, children])
@@ -170,7 +173,11 @@ export function SessionActivityPopover({
       aria-label={t('task.activity.subagents')}
     >
       <div className="dsh-task-activity-head">
-        <span className="dsh-task-activity-dot" data-state={chip.running ? 'running' : 'idle'} aria-hidden="true" />
+        <span
+          className="dsh-task-activity-dot"
+          data-state={deskSessionPresentation(chip, statuses?.get(chip.id)).state}
+          aria-hidden="true"
+        />
         <span className="dsh-task-activity-title" title={chip.title}>{chip.title}</span>
         <button
           type="button"
@@ -197,7 +204,7 @@ export function SessionActivityPopover({
       </div>
       {tree.nodes.length === 0
         ? null
-        : <ActivityNodeList t={t} nodes={tree.nodes} onOpenSession={onOpenSession} />}
+        : <ActivityNodeList t={t} nodes={tree.nodes} onOpenSession={onOpenSession} statuses={statuses} />}
       {tree.hidden === 0
         ? null
         : <div className="dsh-task-activity-more">{t('task.activity.more', { count: tree.hidden })}</div>}

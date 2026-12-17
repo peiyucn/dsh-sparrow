@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  annotationsByLine, annotationMessage, quoteBlock, selectedRangeOf,
+  annotationsByLine, annotationMessage, lineRangeText, quoteBlock, selectedRangeOf,
 } from '../../lib/client/notebook/review/format.js'
 
 
@@ -28,6 +28,15 @@ describe('审阅批注格式化（纯函数）', () => {
     assert.deepEqual(selectedRangeOf(null, { startLine: 1, endLine: 2 }), { start: 1, end: 2 })
     assert.equal(selectedRangeOf({ scope: 'document' }, null), undefined)
     assert.equal(selectedRangeOf(null, null), undefined)
+  })
+
+  it('单行选区显示“第 11 行”，多行才显示起止范围', () => {
+    const t = (key: string, vars?: Record<string, string | number>) => (
+      key === 'review.lineSingle' ? `第 ${vars?.line} 行` : `第 ${vars?.start}–${vars?.end} 行`
+    )
+    assert.equal(lineRangeText(t as never, 11, 11), '第 11 行')
+    assert.equal(lineRangeText(t as never, 11, undefined), '第 11 行')
+    assert.equal(lineRangeText(t as never, 11, 14), '第 11–14 行')
   })
 
   it('annotationsByLine 展开覆盖的每一行，整篇批注不参与', () => {

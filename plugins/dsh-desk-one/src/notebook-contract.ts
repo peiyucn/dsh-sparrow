@@ -81,6 +81,8 @@ export interface DraftAnnotation {
 
   readonly endLine?: number
   readonly createdAt: string
+  readonly submittedAt?: string
+  readonly submittedHash?: string
 }
 
 

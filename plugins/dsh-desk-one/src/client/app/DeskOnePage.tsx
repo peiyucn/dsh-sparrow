@@ -26,6 +26,8 @@ import type { DeskTranslator, Tab } from './types.js'
 import { DeskHeader } from './DeskHeader.js'
 import { readInitialTab } from './utils.js'
 import { subscribePanelReset } from './panelReset.js'
+import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
+import type { DeskSessionStatusMap } from '../sessions/status.js'
 
 
 type DeskPanelProps = PropsRuntime<'main'> & InjectFace<DeskPanelInjected> & PropsLocale<typeof LOCALE_NAMESPACE>
@@ -35,8 +37,12 @@ export function DeskOnePage(props: DeskPanelProps) {
     listNotes, updateNote, deleteNote, createNote, t,
     listTasks, createTask, updateTask, deleteTask,
     listGroups, createGroup, updateGroup, moveGroup, archiveGroup, deleteGroup, sessionLink, jobsLink, sessionsArchive, schedule,
-    notebook, workspaceAccess, openReview, openBrowser, startWithPrompt, initialTab, pin,
+    notebook, workspaceAccess, openReview, openBrowser, startWithPrompt, initialTab, pin, useSessionStatus,
   } = props
+
+  const sessionStatuses = useSessionStatus === undefined
+    ? undefined
+    : useSessionStatus(snapshot => snapshot) as unknown as DeskSessionStatusMap
 
   const [tab, setTab] = useState<Tab>(() => initialTab ?? readInitialTab())
   const scheduleActionsRef = useRef<ScheduleHeaderActions | null>(null)
@@ -75,7 +81,7 @@ export function DeskOnePage(props: DeskPanelProps) {
 
 
   useEffect(() => {
-    if (initialTab === undefined) return undefined
+    if (initialTab === undefined) return subscribePanelReset(setTab)
     return subscribePanelReset(requested => {
       if (requested === initialTab) setTab(initialTab)
     })
@@ -244,7 +250,13 @@ export function DeskOnePage(props: DeskPanelProps) {
               }}
             />
           ) : tab === 'sessions' ? (
-            <SessionsView snapshot={sessionSnapshot} t={t} onOpen={sessionLink.open} archive={sessionsArchive} />
+            <SessionsView
+              snapshot={sessionSnapshot}
+              t={t}
+              onOpen={sessionLink.open}
+              archive={sessionsArchive}
+              sessionStatuses={sessionStatuses}
+            />
           ) : (
             <TaskBoard
               t={t}
@@ -253,6 +265,7 @@ export function DeskOnePage(props: DeskPanelProps) {
               board={board}
               sessionLink={sessionLink}
               jobsLink={jobsLink}
+              sessionStatuses={sessionStatuses}
             />
           )}
       </div>

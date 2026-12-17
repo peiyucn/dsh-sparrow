@@ -14,6 +14,8 @@ import type { ScheduleHost } from './schedule/host.js'
 import type { NotebookHost } from './notebook/host.js'
 import { NOTEBOOK_ROUTES } from './notebook/routes.js'
 import type { SessionsHost } from './sessions/install.js'
+import type { FileEditHost } from './file-edit.js'
+import { FILE_EDIT_ROUTES } from './file-edit-routes.js'
 
 
 export interface DeskRouteContext {
@@ -25,6 +27,8 @@ export interface DeskRouteContext {
   readonly notebook?: NotebookHost
 
   readonly sessions?: SessionsHost
+
+  readonly fileEdit?: FileEditHost
 }
 
 export type RouteHandler = (route: DeskRouteContext, req: IncomingMessage, res: ServerResponse) => Promise<void>
@@ -37,7 +41,7 @@ export interface DeskRouteEntry {
 
 
 const BASE_ROUTE_TABLE: readonly DeskRouteEntry[] = [
-  ...NOTE_ROUTES, ...TASK_ROUTES, ...GROUP_ROUTES, ...SCHEDULE_ROUTES, ...NOTEBOOK_ROUTES,
+  ...NOTE_ROUTES, ...TASK_ROUTES, ...GROUP_ROUTES, ...SCHEDULE_ROUTES, ...NOTEBOOK_ROUTES, ...FILE_EDIT_ROUTES,
 ]
 
 

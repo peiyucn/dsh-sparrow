@@ -197,6 +197,21 @@ export const TASK_CARD_CSS = `
   border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #2e9e5b) 24%, transparent);
   background: color-mix(in srgb, var(--dsw-alias-state-success-primary, #2e9e5b) 6%, var(--dsw-alias-bg-layer-1, #ffffff));
 }
+.dsh-task-session[data-state='waiting'],
+.dsh-task-session-option[data-state='waiting'] {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #d9822b) 45%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #d9822b) 11%, var(--dsw-alias-bg-layer-1, #ffffff));
+}
+.dsh-task-session[data-state='unread'],
+.dsh-task-session-option[data-state='unread'] {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #2e9e5b) 42%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary, #2e9e5b) 13%, var(--dsw-alias-bg-layer-1, #ffffff));
+}
+.dsh-task-session[data-state='failed'],
+.dsh-task-session-option[data-state='failed'] {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #d9534f) 48%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #d9534f) 10%, var(--dsw-alias-bg-layer-1, #ffffff));
+}
 .dsh-task-session[data-state='loading'] {
   border-color: color-mix(in srgb, #d9a441 45%, transparent);
   background: color-mix(in srgb, #d9a441 12%, var(--dsw-alias-bg-layer-1, #ffffff));

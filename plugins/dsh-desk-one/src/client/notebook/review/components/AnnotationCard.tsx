@@ -4,6 +4,7 @@ import type { ReactElement } from 'react'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { DraftAnnotation } from '../../../../notebook-contract.js'
 import type { DeskTranslator } from '../../../app/types.js'
+import { lineRangeText } from '../format.js'
 
 
 export function AnnotationCard(props: {
@@ -15,9 +16,7 @@ export function AnnotationCard(props: {
   const { t, annotation, onEdit, onDelete } = props
   const range = annotation.startLine === undefined
     ? t('review.documentScope')
-    : annotation.endLine === undefined || annotation.endLine === annotation.startLine
-      ? t('review.lineHint', { start: annotation.startLine, end: annotation.startLine })
-      : t('review.lineHint', { start: annotation.startLine, end: annotation.endLine })
+    : lineRangeText(t, annotation.startLine, annotation.endLine)
   return (
     <div className="dsh-desk-review-anno">
       <div className="dsh-desk-review-annohead">

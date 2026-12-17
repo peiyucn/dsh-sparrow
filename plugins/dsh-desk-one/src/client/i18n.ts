@@ -7,6 +7,8 @@ import { en as actionEn, zh as actionZh } from './i18n/action.js'
 import { en as tasksEn, zh as tasksZh } from './i18n/tasks.js'
 import { en as scheduleEn, zh as scheduleZh } from './i18n/schedule.js'
 import { en as sessionsEn, zh as sessionsZh } from './i18n/sessions.js'
+import { en as editorEn, zh as editorZh } from './i18n/editor.js'
+import { en as selectionEn, zh as selectionZh } from './i18n/selection.js'
 
 const ZH = {
   ...appZh,
@@ -17,6 +19,8 @@ const ZH = {
   ...tasksZh,
   ...scheduleZh,
   ...sessionsZh,
+  ...editorZh,
+  ...selectionZh,
 } as const
 
 const EN = {
@@ -28,6 +32,8 @@ const EN = {
   ...tasksEn,
   ...scheduleEn,
   ...sessionsEn,
+  ...editorEn,
+  ...selectionEn,
 } as const
 
 

@@ -19,45 +19,6 @@ export const REVIEW_CSS = `
   color: var(--dsw-alias-label-primary, #1f2329);
   font-size: 12px;
 }
-/* Placeholder-style review guidance inside the composer card. Reproduces the official
-   composer placeholder (DraftEditor's placeholder div) box for box: that element is inset 4px
-   inside the grow box, which starts below the card's 8px top pad, so the caret line starts 12px
-   from the card's border box where the overlay anchor sits; the text column starts 14px in and
-   the scrollport's 4px right margin widens the right inset to 12px. Type is inherited from the
-   card, exactly like the official placeholder. */
-.dsh-desk-review-composer-hint {
-  position: absolute;
-  top: 12px;
-  left: 14px;
-  right: 12px;
-  z-index: 0;
-  pointer-events: none;
-  user-select: none;
-  color: var(--dsw-alias-label-caption, #8a919f);
-  font: inherit;
-  line-height: inherit;
-  /* Docked composers keep the official one-line ellipsis. */
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* The hero (centred empty-state) composer clamps its placeholder to two lines instead. */
-[data-phase='hero'] .dsh-desk-review-composer-hint {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  white-space: normal;
-}
-/* The official composer draws its placeholder as a [data-composer-placeholder] div (the
-   editable surface is Lexical, not a textarea): hide that div while our hint stands in, and hide
-   the hint once the official placeholder disappears (i.e. the user typed something). */
-body:has(.dsh-desk-review-composer-hint) [data-composer-placeholder] {
-  display: none;
-}
-body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
-  display: none;
-}
 /* Review entry marks: the sidebar Session-row mark and the official document-preview header action
    both use the Desk One glyph (「✦」) in the official business blue, no filled badge. The official
    Session row owns the 16px leading cell and swaps in a status dot for busy rows, so the mark
@@ -89,12 +50,10 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
 .dsh-desk-review-session-mark-clear:hover {
   background: var(--dsw-alias-bg-layer-2, rgba(0, 0, 0, 0.05));
 }
-/* The document-preview header entry is the official compact split control (the preview's own
-   open-in-app button): one dominant action plus a chevron that opens the remaining destination,
-   24px tall, a hairline drawn INSIDE the box (inset shadow, no outer border), segments separated by
-   the same 0.5px rule, glyphs 14px. Matching that geometry is what keeps the pair reading as one
-   more header control instead of a second, heavier widget beside it. The names are prefixed
-   "entry"/"tool" so the pane-floor bar below (.dsh-desk-review-split) can never restyle this row. */
+/* The document-preview header entry is one compact control matching the official sibling buttons:
+   24px tall, a hairline drawn INSIDE the box (inset shadow, no outer border), a 16px glyph. The
+   names are prefixed "entry"/"tool" so the pane-floor bar below (.dsh-desk-review-split) can
+   never restyle this row. */
 .dsh-desk-review-header-actions {
   display: inline-flex;
   flex: none;
@@ -128,21 +87,9 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
   cursor: pointer;
 }
 .dsh-desk-review-tool svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   display: block;
-}
-/* The joining rule between the main action and the chevron, drawn inside the shared frame. */
-.dsh-desk-review-tool-split {
-  border-left: 0.5px solid var(--dsw-alias-border-l4, #4a4d52);
-}
-/* The chevron is a disclosure, not a second action: it keeps the official narrower arrow box and
-   the secondary ink, so the star stays the only dominant target in the pair. */
-.dsh-desk-review-tool-arrow {
-  min-width: 22px;
-  padding-right: 4px;
-  padding-left: 3px;
-  color: var(--dsw-alias-label-secondary, #9aa1ad);
 }
 .dsh-desk-review-tool:disabled {
   cursor: default;
@@ -347,7 +294,7 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
 }
 .dsh-desk-review-pending-text {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
@@ -357,7 +304,7 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
   padding: 0 0 0 8px;
   border-left: 2px solid var(--dsw-alias-border-l3, rgba(0, 0, 0, 0.12));
   color: var(--dsw-alias-label-secondary, #6b7280);
-  font-size: 11px;
+  font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
@@ -381,7 +328,6 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
 .dsh-desk-review-composer .dsh-desk-review-quote {
   padding-left: 0;
   border-left: 0;
-  font-size: 11px;
 }
 .dsh-desk-review-input {
   box-sizing: border-box;
@@ -394,7 +340,7 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
   background: var(--dsw-alias-bg-base, #ffffff);
   color: var(--dsw-alias-label-primary, #1f2329);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.6;
   resize: vertical;
 }
@@ -427,10 +373,14 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
   overflow-x: auto;
   /* The code view is its own vertical scroller (overflow-x forces overflow-y to auto), so the
      floating bar's clearance belongs to THIS padding: the last line must stop above the buttons. */
-  padding: 6px 0 var(--dsh-desk-review-bar-clear);
-  font-family: var(--dsw-alias-font-mono, ui-monospace, monospace);
-  font-size: 12px;
-  line-height: 1.55;
+  box-sizing: border-box;
+  padding: 10px 12px var(--dsh-desk-review-bar-clear);
+  border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.02));
+  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: var(--dsh-content-font-size, 14px);
+  line-height: 1.6;
 }
 .dsh-desk-review-line {
   display: flex;
@@ -497,7 +447,7 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
   margin: 4px 0 0;
   color: var(--dsw-alias-label-primary, #1f2329);
   font-family: var(--dsw-alias-font-base, system-ui, sans-serif);
-  font-size: 12px;
+  font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.6;
   white-space: pre-wrap;
 }
@@ -555,11 +505,20 @@ body:not(:has([data-composer-placeholder])) .dsh-desk-review-composer-hint {
 }
 .dsh-desk-review-rendered {
   flex: 1;
+  box-sizing: border-box;
   min-height: 0;
   overflow-y: auto;
-  padding: 8px 4px var(--dsh-desk-review-bar-clear);
-  font-size: 13px;
+  padding: 10px 12px var(--dsh-desk-review-bar-clear);
+  border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.02));
+  font-size: var(--dsh-content-font-size, 14px);
   line-height: 1.7;
+}
+.dsh-desk-edit-annotate .dsh-desk-review-code,
+.dsh-desk-edit-annotate .dsh-desk-review-rendered {
+  border-color: var(--dsw-alias-state-business-primary, #4176e6);
+  box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary, #4176e6);
 }
 
 /* Official composer-pill reading: transparent, centred pills on the pane floor. */
