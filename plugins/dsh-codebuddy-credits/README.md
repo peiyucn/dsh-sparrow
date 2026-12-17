@@ -31,7 +31,7 @@ The plugin adds a `CodeBuddy Credits` provider to the DSH model picker.
 
 ## Usage
 
-Open **Settings → Models**, paste your API key into **CodeBuddy Credits**, save, then choose its models in the DSH model picker. CodeBuddy models show the CodeBuddy icon before their name in both the model picker list and the current-model label under the composer; in the composer label the name is additionally followed by two small tags for its credit multiplier and context capacity, so it stays distinguishable from same-named models from other providers. The session header shows your quota and usage; the key is stored in the DSH credential vault.
+Open **Settings → Models**, paste your API key into **CodeBuddy Credits**, save, then choose its models in the DSH model picker. When a CodeBuddy model is selected, its name under the composer is prefixed with the CodeBuddy icon and followed by two small tags for its credit multiplier and context capacity, so it stays distinguishable from same-named models from other providers. The session header shows your quota and usage; the key is stored in the DSH credential vault.
 
 ## Screenshots
 
