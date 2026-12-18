@@ -170,4 +170,35 @@ describe('修订工具栏与 tab 图标', () => {
     assert.doesNotMatch(header, /onWholeDocument|wholeDoc/u)
     assert.doesNotMatch(reviewTab, /onWholeDocument|wholeDocument|documentAnnotations|scope: 'document'|review\.documentScope|review\.wholeDoc/u)
   })
+
+  it('右键文件的修订项使用 Desk One 图标，文案与预览头 tooltip 统一为进入修订模式', async () => {
+    const index = await read('src/client/index.ts')
+    const action = await read('src/client/notebook/DocReviewAction.tsx')
+    const editor = await read('src/client/i18n/editor.ts')
+    const review = await read('src/client/i18n/review.ts')
+    const { LOCALE_DICTS } = await import('../../lib/client/i18n.js')
+    const { DeskGlyph } = await import('../../lib/client/brand.js')
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { createElement } = await import('react')
+
+    assert.equal(LOCALE_DICTS.zh['edit.contextMenu'], '进入修订模式')
+    assert.equal(LOCALE_DICTS.en['edit.contextMenu'], 'Enter revision mode')
+    assert.equal(LOCALE_DICTS.zh['review.entryLabel'], '进入修订模式')
+    assert.equal(LOCALE_DICTS.en['review.entryLabel'], 'Enter revision mode')
+
+    assert.match(index, /import \{ DeskGlyph \} from '\.\/brand\.js'/u, '右键菜单图标复用 Desk One 品牌图标')
+    assert.match(index, /ctx\.slots\.inject\('contextMenu\.icon', \(\) => ctx\.slots\.register\(\{\s*name: 'contextMenu\.icon',\s*key: REVISION_MENU_ICON_KEY,\s*\}, DeskGlyph\)\)/u, '菜单图标按官方 keyed slot 注册')
+    assert.match(index, /icon: \{ key: REVISION_MENU_ICON_KEY \}/u, '文件右键菜单项引用同一个图标 key')
+    assert.doesNotMatch(index, /edit\.contextMenu': '在 DSH 中编辑|edit\.contextMenu': 'Edit in DSH'/u)
+    assert.match(index, /label: menuCtx\.locale\.bind\(LOCALE_NAMESPACE\)\('edit\.contextMenu'\)/u, '右键菜单项文字走本地化字典')
+    assert.doesNotMatch(editor, /在 DSH 中编辑|Edit in DSH/u, '旧右键文案不应残留')
+    assert.doesNotMatch(review, /'review\.entryLabel': '修订'|'review\.entryLabel': 'Revise'/u, '旧 tooltip 文案不应残留')
+
+    const iconHtml = renderToStaticMarkup(createElement(DeskGlyph, { size: 16, strokeWidth: 2 }))
+    assert.match(iconHtml, /^<svg [^>]*width="16"[^>]*aria-hidden="true"/u, 'Desk One 图标可独立渲染为菜单前导图标')
+    assert.match(action, /<DeskGlyph size=\{16\} strokeWidth=\{2\} tone="brand" \/>/u, '预览头入口沿用 Desk One 图标')
+    assert.match(action, /aria-label=\{t\('review\.entryLabel'\)\}/u, '预览头按钮的无障碍名称与 tooltip 共用同一文案')
+    assert.match(action, /const label = failed \?\? t\('review\.entryLabel'\)/u, '预览头 tooltip 文案来自字典')
+  })
+
 })

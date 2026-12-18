@@ -20,6 +20,7 @@ import { ReviewSessionTrailingIcon } from './notebook/ReviewSessionTrailingIcon.
 import { hydrateReviewSessions } from './notebook/review/sessions.js'
 import { createCoauthorBridge } from './coauthor.js'
 import { DESK_TAB_ICONS, DeskBaseIcon } from './tabIcons.js'
+import { DeskGlyph } from './brand.js'
 import { installDeskClient, passesClientGate } from './install.js'
 import { createFileEditBridge } from './file-edit/bridge.js'
 import { FILE_EDIT_TAB_KIND } from './file-edit/address.js'
@@ -35,6 +36,8 @@ import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 
 
 
+
+const REVISION_MENU_ICON_KEY = 'dsh-desk-one.revision-mode'
 
 export const inject = ['slots', 'locale']
 
@@ -107,6 +110,11 @@ export function apply(ctx: ClientContext): void {
   ctx.inject(['sidebarRightTabs'], (tabCtx) => {
     mountFileEditTab(tabCtx, { notebook: notebookApi, workspaceAccess, review })
   })
+  ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({
+    name: 'contextMenu.icon',
+    key: REVISION_MENU_ICON_KEY,
+  }, DeskGlyph))
+
   ctx.inject(['contextMenus'], (menuCtx) => {
     menuCtx.effect(() => menuCtx.contextMenus.register({
       id: 'dsh-desk-one.file-edit',
@@ -117,6 +125,7 @@ export function apply(ctx: ClientContext): void {
         return [{
           id: 'dsh-desk-one.edit-file',
           label: menuCtx.locale.bind(LOCALE_NAMESPACE)('edit.contextMenu'),
+          icon: { key: REVISION_MENU_ICON_KEY },
           failureLabel: menuCtx.locale.bind(LOCALE_NAMESPACE)('edit.openFailed'),
           run: async () => {
             const result = await fileEdit.open({ sessionId: target.sessionId, path: target.path, mode: 'edit' })
