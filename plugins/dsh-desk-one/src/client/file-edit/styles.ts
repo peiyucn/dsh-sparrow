@@ -50,6 +50,7 @@ export const FILE_EDIT_CSS = `
 .dsh-desk-edit-head .dsh-desk-edit-modes {
   flex: 0 1 132px;
   min-width: 104px;
+  margin-left: 6px;
   gap: 2px;
   box-sizing: border-box;
   height: 28px;

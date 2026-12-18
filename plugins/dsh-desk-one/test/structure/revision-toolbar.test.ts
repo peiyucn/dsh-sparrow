@@ -37,6 +37,7 @@ describe('修订工具栏与 tab 图标', () => {
       assert.ok(styles.includes(selector), `样式缺少 ${selector}`)
     }
     assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-act \{[^}]*height: 28px[^}]*border-radius: var\(--dsw-radius-sm, 8px\)[^}]*font-size: 12px[^}]*font-weight: 500/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes \{[^}]*margin-left: 6px/u, '模式切换与「修订模式」标题之间留出间距')
     assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-act-outline \{[^}]*background: transparent/u, '还原是描边次级按钮，不填充')
     assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-act-primary \{[^}]*background: var\(--dsw-alias-label-primary/u, '保存用反色主按钮，不新增强调色相')
     assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-act-icon \{[^}]*width: 28px[^}]*padding: 0/u, '纯图标按钮与带文字按钮同高同圆角')
