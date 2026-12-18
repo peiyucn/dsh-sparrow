@@ -3,9 +3,10 @@
 All notable user-facing changes are documented here.
 See [简体中文](./CHANGELOG.zh-CN.md).
 
-## [0.3.0-rc.3] - 2026-12-17
+## [0.3.0-rc.4] - 2026-12-18
 
-- Adapted to official dsh 0.3.0-rc.3 (web and desktop).
+- Fixed the vertical alignment of the icon, model name and multiplier/context tags inside the CodeBuddy model trigger below the composer: the label no longer sits 1px high from inline-flex baseline alignment, and the icon, name, tags, reasoning effort and chevron share one vertical center line.
+- Adapted to official dsh 0.3.0-rc.3 and 0.3.0-rc.4 (web and desktop). rc.3 was not released separately; its adaptation is included in this release.
 
 ## [0.3.0-rc.2.1] - 2026-12-15
 
