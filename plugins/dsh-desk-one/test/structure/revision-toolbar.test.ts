@@ -74,26 +74,46 @@ describe('修订工具栏与 tab 图标', () => {
     assert.doesNotMatch(doc, /reanchorAnnotations/u)
   })
 
-  it('编辑守卫弹窗把「取消」呈现为主安全操作，「清空所有批注并编辑」降为弱化的次级按钮', async () => {
+  it('编辑守卫弹窗把「取消」呈现为主安全操作，「清空所有批注并编辑」降为红色 ghost 且需再点一次确认', async () => {
     const tab = await read('src/client/file-edit/FileEditTab.tsx')
-    const start = tab.indexOf("title={t('edit.pendingEditTitle'")
+    const styles = await read('src/client/file-edit/styles.ts')
+    const editor = await read('src/client/i18n/editor.ts')
+    const start = tab.indexOf('open={pendingEdit !== null}')
     assert.ok(start > 0, '应能找到未清理批注的守卫弹窗')
     const guard = tab.slice(start)
     assert.match(
       guard,
-      /<Button variant="ghost" size="sm" onClick=\{clearPendingEdit\}>\{t\('edit\.pendingClearAndEdit'\)\}<\/Button>\s*<Button variant="primary" size="sm" onClick=\{cancelPendingEdit\}>\{t\('review\.cancel'\)\}<\/Button>/u,
-      '清空批注必须是左侧弱化的 ghost 按钮；取消必须是右侧唯一填色的 primary 主按钮，视觉上默认引导用户安全地取消',
+      /<Button\s+variant="ghost"\s+size="sm"\s+className="dsh-desk-edit-pending-clear"\s+data-armed=\{clearPendingArmed \? 'true' : undefined\}\s+onClick=\{clearPendingEdit\}\s+onBlur=\{\(\) => \{ setClearPendingArmed\(false\) \}\}\s+>\{clearPendingArmed \? t\('edit\.pendingClearConfirm'\) : t\('edit\.pendingClearAndEdit'\)\}<\/Button>/u,
+      '清空批注必须是左侧弱化的 ghost 按钮，带红色危险样式与两段式确认标签',
     )
-    assert.doesNotMatch(
+    assert.match(
       guard,
-      /<Button variant="primary" size="sm" onClick=\{clearPendingEdit\}/u,
-      '清空批注绝不能再是 primary 主按钮',
+      /<Button variant="primary" size="sm" onClick=\{cancelPendingEdit\}>\{t\('review\.cancel'\)\}<\/Button>/u,
+      '取消仍必须是右侧唯一填色的 primary 主按钮',
     )
-    assert.doesNotMatch(
-      guard,
-      /<Button variant="ghost" size="sm" onClick=\{cancelPendingEdit\}/u,
-      '取消不能再是弱化的 ghost 按钮',
+    assert.doesNotMatch(guard, /<Button variant="primary" size="sm" onClick=\{clearPendingEdit\}/u, '清空批注绝不能再是 primary 主按钮')
+    assert.doesNotMatch(guard, /<Button variant="ghost" size="sm" onClick=\{cancelPendingEdit\}/u, '取消不能再是弱化的 ghost 按钮')
+    assert.match(guard, /className="dsh-desk-edit-dialog dsh-desk-edit-dialog-pending"/u, '危险样式限定在本守卫弹窗的 class 下')
+
+    assert.match(tab, /const \[clearPendingArmed, setClearPendingArmed\] = useState\(false\)/u, '需要独立的二段确认状态')
+    assert.match(
+      tab,
+      /const clearPendingEdit = \(\): void => \{\s*if \(pendingEdit === null\) return\s*if \(!clearPendingArmed\) \{\s*setClearPendingArmed\(true\)\s*return\s*\}\s*setClearPendingArmed\(false\)\s*pendingEdit\.onClearPending\(\)/u,
+      '第一次点击清空只进入确认态，第二次才真正 onClearPending 并进入编辑',
     )
+    assert.match(tab, /const cancelPendingEdit = \(\): void => \{\s*setClearPendingArmed\(false\)\s*setPendingEdit\(null\)/u, '取消时必须复位确认态')
+    assert.match(tab, /onClick=\{clearPendingEdit\}\s+onBlur=\{\(\) => \{ setClearPendingArmed\(false\) \}\}/u, '失焦后复位确认态，避免回来后一键清空')
+
+    assert.match(editor, /'edit\.pendingClearConfirm': '再点一次清空批注'/u)
+    assert.match(editor, /'edit\.pendingClearConfirm': 'Click again to clear annotations'/u)
+    assert.match(editor, /'edit\.pendingClearAndEdit': '清空所有批注并编辑'/u)
+    assert.match(editor, /'edit\.pendingClearAndEdit': 'Clear all annotations and edit'/u)
+
+    assert.match(styles, /\.dsh-desk-edit-dialog \.dsh-desk-edit-pending-clear \{[^}]*color: var\(--dsw-alias-state-error-primary, #c62828\)[^}]*background: transparent/u, '清空按钮默认是透明底红色文字')
+    assert.match(styles, /\.dsh-desk-edit-dialog \.dsh-desk-edit-pending-clear:hover:not\(:disabled\) \{[^}]*background: color-mix\(in srgb, var\(--dsw-alias-state-error-primary, #c62828\) 10%, transparent\)/u, '悬停时显示淡红底')
+    assert.match(styles, /\.dsh-desk-edit-dialog \.dsh-desk-edit-pending-clear\[data-armed='true'\] \{[^}]*background: color-mix\(in srgb, var\(--dsw-alias-state-error-primary, #c62828\) 16%, transparent\)[^}]*box-shadow: inset 0 0 0 0\.5px color-mix\(in srgb, var\(--dsw-alias-state-error-primary, #c62828\) 45%, transparent\)/u, '确认态加强红色底与红色描边')
+    assert.match(styles, /\.dsh-desk-edit-dialog \.dsh-desk-edit-pending-clear\[data-armed='true'\]:hover:not\(:disabled\) \{[^}]*22%, transparent/u)
+    assert.doesNotMatch(styles, /\.dsh-desk-edit-pending-clear[^{]*\{[^}]*background: var\(--dsw-alias-state-error-primary/u, '清空按钮不应是整块实心红底（避免盖过安全操作）')
   })
 
   it('提交批注写入等待修改标记，并在文件内容变化后自动清理', async () => {

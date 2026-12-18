@@ -126,6 +126,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   const [discardArmed, setDiscardArmed] = useState(false)
   const [toasts, setToasts] = useState<readonly RevisionToastState[]>([])
   const [pendingEdit, setPendingEdit] = useState<ReviewEmbeddedHeaderProps | null>(null)
+  const [clearPendingArmed, setClearPendingArmed] = useState(false)
   const [reviewTarget, setReviewTarget] = useState<NoteReviewParams | null>(null)
   const modeId = useId().replace(/:/gu, '')
 
@@ -614,6 +615,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
         return
       }
       if (api.pendingCount > 0) {
+        setClearPendingArmed(false)
         setPendingEdit(api)
         return
       }
@@ -623,12 +625,18 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   }
 
   const cancelPendingEdit = (): void => {
+    setClearPendingArmed(false)
     setPendingEdit(null)
     restoreCurrentModeParam()
   }
 
   const clearPendingEdit = (): void => {
     if (pendingEdit === null) return
+    if (!clearPendingArmed) {
+      setClearPendingArmed(true)
+      return
+    }
+    setClearPendingArmed(false)
     pendingEdit.onClearPending()
     pendingDraftCheckedRef.current = address
     setPendingEdit(null)
@@ -883,12 +891,20 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
       <Modal
         open={pendingEdit !== null}
         onClose={cancelPendingEdit}
+        className="dsh-desk-edit-dialog dsh-desk-edit-dialog-pending"
         closeLabel={t('review.cancel')}
         title={t('edit.pendingEditTitle', { count: pendingEdit?.pendingCount ?? 0 })}
         description={t('edit.pendingEditDescription')}
         footer={(
           <>
-            <Button variant="ghost" size="sm" onClick={clearPendingEdit}>{t('edit.pendingClearAndEdit')}</Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="dsh-desk-edit-pending-clear"
+              data-armed={clearPendingArmed ? 'true' : undefined}
+              onClick={clearPendingEdit}
+              onBlur={() => { setClearPendingArmed(false) }}
+            >{clearPendingArmed ? t('edit.pendingClearConfirm') : t('edit.pendingClearAndEdit')}</Button>
             <Button variant="primary" size="sm" onClick={cancelPendingEdit}>{t('review.cancel')}</Button>
           </>
         )}
