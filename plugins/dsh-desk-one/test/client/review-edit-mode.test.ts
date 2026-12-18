@@ -13,20 +13,18 @@ describe('批注编辑态：清楚区分修改原有批注与新建', () => {
   it('编辑已有批注时隐藏原卡片，编辑框出现在原位置', async () => {
     const tab = await readSource('notebook/review/ReviewTab.tsx')
     const view = await readSource('notebook/review/components/ReviewCodeView.tsx')
-    assert.match(tab, /\.filter\(annotation => annotation\.id !== review\.composer\?\.editingId\)/u)
     assert.match(tab, /hiddenAnnotationId=\{review\.composer\?\.editingId\}/u)
     assert.match(view, /annotation\.id !== hiddenAnnotationId/u)
   })
 
-  it('编辑时预填原批注正文，新建与整篇批注仍为空', async () => {
+  it('编辑时预填原批注正文，新建批注仍为空', async () => {
     const tab = await readSource('notebook/review/ReviewTab.tsx')
     const hook = await readSource('notebook/review/hooks/useReviewInteraction.ts')
     const prefillCalls = tab.match(/\}, annotation\.text\)/gu) ?? []
-    assert.equal(prefillCalls.length, 2, '行内编辑与整篇批注编辑都要传入原文')
+    assert.equal(prefillCalls.length, 1, '只保留行内批注编辑')
     assert.match(hook, /readonly startCompose: \(target: ComposeTarget, initialComment\?: string\) => void/u)
     assert.match(hook, /const startCompose = useCallback\(\(next: ComposeTarget, initialComment = ''\): void => \{[\s\S]*?setComment\(initialComment\)/u)
-    assert.ok(!/startCompose\(\{ scope: 'document', quote: data\.page\?\.title \?\? target\.path \}, /.test(tab),
-      '新建整篇批注不应预填')
+    assert.doesNotMatch(tab, /整篇批注|wholeDoc|onWholeDocument|documentScope/u)
   })
 
   it('编辑态有独立标题、占位符和保存按钮文案', async () => {

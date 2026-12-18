@@ -82,12 +82,10 @@ function RecordDialog(props: {
                     <div className="dsh-desk-notebook-recordannohead">
                       <span className="dsh-desk-notebook-recordanno-no">{index + 1}</span>
                       <span className="dsh-desk-notebook-recordanno-range">
-                        {annotation.scope === 'document'
-                          ? t('review.documentScope')
-                          : t('review.lineHint', {
-                              start: annotation.startLine ?? 0,
-                              end: annotation.endLine ?? annotation.startLine ?? 0,
-                            })}
+                        {t('review.lineHint', {
+                          start: annotation.startLine ?? 0,
+                          end: annotation.endLine ?? annotation.startLine ?? 0,
+                        })}
                       </span>
                     </div>
                     {annotation.quote === '' ? null : <p className="dsh-desk-notebook-recordquote">{annotation.quote}</p>}

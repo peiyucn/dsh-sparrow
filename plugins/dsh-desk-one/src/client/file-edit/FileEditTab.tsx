@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 import {
   Button, DiffBlock, IconCloseOutlineRegular, IconEditOutlineRegular, IconQuoteOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
   Modal, SegmentedControl, Toast, Tooltip,
@@ -140,6 +140,13 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   const notifiedFlagsRef = useRef('')
   const annotateApiRef = useRef<ReviewEmbeddedHeaderProps | null>(null)
   const pendingDraftCheckedRef = useRef('')
+  const editorInputRef = useRef<HTMLTextAreaElement | null>(null)
+  const gutterRef = useRef<HTMLDivElement | null>(null)
+  const syncGutter = useCallback((): void => {
+    const gutter = gutterRef.current
+    const input = editorInputRef.current
+    if (gutter !== null && input !== null) gutter.scrollTop = input.scrollTop
+  }, [])
 
   const notify = useCallback((text: string, tone?: 'success'): void => {
     toastSerialRef.current += 1
@@ -244,6 +251,11 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   }, [])
 
   useEffect(() => registerEditDraftFlusher(address, flushDraft), [address, flushDraft])
+
+  useLayoutEffect(() => {
+    syncGutter()
+  }, [state.text, state.phase, view, syncGutter])
+
 
   useEffect(() => {
     window.addEventListener('pagehide', flushDraft)
@@ -631,25 +643,18 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
           : annotate === undefined
             ? null
             : (
-                <>
+              <>
+                <Tooltip label={t('review.refresh')} side="bottom" delayMs={400}>
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="dsh-desk-edit-act dsh-desk-edit-act-outline"
-                    disabled={!annotate.pageReady}
-                    onClick={annotate.onWholeDocument}
-                  >{t('review.wholeDoc')}</Button>
-                  <Tooltip label={t('review.refresh')} side="bottom" delayMs={400}>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="dsh-desk-edit-act dsh-desk-edit-act-icon"
-                      icon={<IconRefreshOutlineRegular />}
-                      aria-label={t('review.refresh')}
-                      disabled={annotate.loading}
-                      onClick={annotate.onRefresh}
-                    />
-                  </Tooltip>
+                    className="dsh-desk-edit-act dsh-desk-edit-act-icon"
+                    icon={<IconRefreshOutlineRegular />}
+                    aria-label={t('review.refresh')}
+                    disabled={annotate.loading}
+                    onClick={annotate.onRefresh}
+                  />
+                </Tooltip>
                 </>
               )}
         <Tooltip label={t('edit.closeRevision')} side="bottom" delayMs={400}>
@@ -689,18 +694,28 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
             <>
               {renderHeader()}
               <div className="dsh-desk-edit-body">
-                <textarea
-                  className="dsh-desk-edit-textarea"
-                  aria-label={t('edit.editorLabel')}
-                  spellCheck={false}
-                  readOnly={state.readOnly || state.saving}
-                  value={state.text}
-                  onChange={(event) => {
-                    const text = event.target.value
-                    setState(previous => ({ ...previous, text, notice: null }))
-                  }}
-                  onKeyDown={onEditorKeyDown}
-                />
+                <div className="dsh-desk-edit-shell">
+                  <div ref={gutterRef} className="dsh-desk-edit-linenos" aria-hidden="true">
+                    {state.text.split('\n').map((_, index) => (
+                      <span key={index} className="dsh-desk-edit-lineno">{index + 1}</span>
+                    ))}
+                  </div>
+                  <textarea
+                    ref={editorInputRef}
+                    className="dsh-desk-edit-textarea"
+                    aria-label={t('edit.editorLabel')}
+                    spellCheck={false}
+                    wrap="off"
+                    readOnly={state.readOnly || state.saving}
+                    value={state.text}
+                    onScroll={syncGutter}
+                    onChange={(event) => {
+                      const text = event.target.value
+                      setState(previous => ({ ...previous, text, notice: null }))
+                    }}
+                    onKeyDown={onEditorKeyDown}
+                  />
+                </div>
               </div>
             </>
           )}

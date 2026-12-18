@@ -219,28 +219,63 @@ export const FILE_EDIT_CSS = `
   min-height: 0;
   padding: 0;
 }
+.dsh-desk-edit-shell {
+  display: flex;
+  flex: 1;
+  align-items: stretch;
+  min-height: 0;
+  overflow: hidden;
+  border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.02));
+}
+.dsh-desk-edit-shell:focus-within {
+  border-color: var(--dsw-alias-state-business-primary, #4176e6);
+  box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary, #4176e6);
+}
+.dsh-desk-edit-linenos {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 3.2em;
+  padding: 10px 8px 10px 10px;
+  overflow: hidden;
+  text-align: right;
+  color: var(--dsw-alias-label-caption, #8a919f);
+  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: var(--dsh-content-font-size, 14px);
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  white-space: pre;
+}
+.dsh-desk-edit-lineno {
+  display: block;
+  line-height: inherit;
+}
 .dsh-desk-edit-textarea {
   flex: 1;
   box-sizing: border-box;
   width: 100%;
+  min-width: 0;
   min-height: 0;
   resize: none;
-  border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
-  border-radius: var(--dsw-radius-sm, 8px);
-  padding: 10px 12px;
+  border: 0;
+  border-radius: 0;
+  padding: 10px 12px 10px 6px;
   outline: none;
-  background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.02));
+  background: transparent;
   color: inherit;
   font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
   font-size: var(--dsh-content-font-size, 14px);
   line-height: 1.65;
   tab-size: 2;
-}
-.dsh-desk-edit-textarea:focus-visible {
-  border-color: var(--dsw-alias-state-business-primary, #4176e6);
-  box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary, #4176e6);
+  white-space: pre;
+  overflow: auto;
 }
 .dsh-desk-edit-textarea[readonly] {
+  opacity: 0.82;
+}
+.dsh-desk-edit-shell:has(.dsh-desk-edit-textarea[readonly]) .dsh-desk-edit-linenos {
   opacity: 0.82;
 }
 .dsh-desk-edit-error-actions {

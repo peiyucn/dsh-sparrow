@@ -23,10 +23,9 @@ describe('审阅批注格式化（纯函数）', () => {
   })
 
   it('选区范围：composer 优先，否则用 live selection', () => {
-    assert.deepEqual(selectedRangeOf({ scope: 'selection', startLine: 4, endLine: 6 }, { startLine: 1, endLine: 2 }), { start: 4, end: 6 })
-    assert.deepEqual(selectedRangeOf({ scope: 'selection', startLine: 4 }, null), { start: 4, end: 4 })
+    assert.deepEqual(selectedRangeOf({ startLine: 4, endLine: 6 }, { startLine: 1, endLine: 2 }), { start: 4, end: 6 })
+    assert.deepEqual(selectedRangeOf({ startLine: 4 }, null), { start: 4, end: 4 })
     assert.deepEqual(selectedRangeOf(null, { startLine: 1, endLine: 2 }), { start: 1, end: 2 })
-    assert.equal(selectedRangeOf({ scope: 'document' }, null), undefined)
     assert.equal(selectedRangeOf(null, null), undefined)
   })
 
@@ -39,10 +38,10 @@ describe('审阅批注格式化（纯函数）', () => {
     assert.equal(lineRangeText(t as never, 11, 14), '第 11–14 行')
   })
 
-  it('annotationsByLine 展开覆盖的每一行，整篇批注不参与', () => {
+  it('annotationsByLine 展开覆盖的每一行，没有 endLine 的批注不参与', () => {
     const byLine = annotationsByLine([
       annotation(),
-      annotation({ id: 'doc', scope: 'document', startLine: undefined, endLine: undefined }),
+      annotation({ id: 'noend', startLine: 2, endLine: undefined }),
     ])
     assert.deepEqual([...byLine.keys()], [2, 3])
     assert.deepEqual(byLine.get(2)?.map(item => item.id), ['a1'])
@@ -66,9 +65,9 @@ describe('审阅批注格式化（纯函数）', () => {
     ].join('\n'))
   })
 
-  it('整篇批注用标题作范围，不带行号', () => {
-    const text = annotationMessage('Diary/x.md', [annotation({ scope: 'document', startLine: undefined, endLine: undefined })])
-    assert.equal(text, '【批注 1】文件：Diary/x.md\n范围：整篇笔记\n> line one\n> line two\n意见：please tighten this')
+  it('没有行号的旧批注不输出行号行，也不再有整篇范围特例', () => {
+    const text = annotationMessage('Diary/x.md', [annotation({ startLine: undefined, endLine: undefined })])
+    assert.equal(text, '【批注 1】文件：Diary/x.md\n> line one\n> line two\n意见：please tighten this')
   })
 
   it('空批次返回空串', () => {

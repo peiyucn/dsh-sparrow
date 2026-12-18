@@ -14,7 +14,6 @@ export const zh = {
   'review.copyPath': '复制路径',
   'review.delete': '删除',
   'review.diffEmpty': '本轮还没有改动',
-  'review.documentScope': '整篇',
   'review.draftConflict': '批注草稿已在其他窗口修改，已重新加载最新版本',
   'review.draftSaveFailed': '批注草稿保存失败：{message}',
   'review.edit': '编辑',
@@ -61,7 +60,6 @@ export const zh = {
   'review.unwrap': '不换行',
   'review.viewRender': 'Markdown',
   'review.viewSource': '代码',
-  'review.wholeDoc': '整篇批注',
   'review.wrap': '换行',
 } as const
 
@@ -80,7 +78,6 @@ export const en = {
   'review.copyPath': 'Copy path',
   'review.delete': 'Delete',
   'review.diffEmpty': 'No changes since the baseline',
-  'review.documentScope': 'Whole file',
   'review.draftConflict': 'The annotation draft changed in another window; reloaded the latest version',
   'review.draftSaveFailed': 'Could not save the annotation draft: {message}',
   'review.edit': 'Edit',
@@ -127,6 +124,5 @@ export const en = {
   'review.unwrap': 'No wrap',
   'review.viewRender': 'Markdown',
   'review.viewSource': 'Code',
-  'review.wholeDoc': 'Whole note',
   'review.wrap': 'Wrap',
 } satisfies Record<keyof typeof zh, string>

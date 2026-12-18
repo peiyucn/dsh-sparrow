@@ -37,7 +37,7 @@ export function ReviewCodeView(props: {
         const own = (annotationsByLine.get(line) ?? [])
           .filter(annotation => annotation.endLine === line && annotation.id !== hiddenAnnotationId)
         const selected = selectedRange !== undefined && line >= selectedRange.start && line <= selectedRange.end
-        const composeHere = composer !== null && composer.scope === 'selection'
+        const composeHere = composer !== null
           && (composer.endLine ?? composer.startLine ?? 0) === line
         return (
           <Fragment key={line}>

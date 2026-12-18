@@ -6,7 +6,6 @@ import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-cli
 import { LOCALE_NAMESPACE } from '../../../constants.js'
 import type { DraftAnnotation } from '../../../notebook-contract.js'
 import { DeskTabGlyph } from '../../tabIcons.js'
-import { AnnotationCard } from './components/AnnotationCard.js'
 import { ReviewCodeView } from './components/ReviewCodeView.js'
 import { ReviewDocumentView } from './components/ReviewDocumentView.js'
 import { ReviewHeader } from './components/ReviewHeader.js'
@@ -23,11 +22,9 @@ import type { NoteReviewInjected } from './types.js'
 
 export interface ReviewEmbeddedHeaderProps {
   readonly loading: boolean
-  readonly pageReady: boolean
   readonly pendingCount: number
   readonly composerOpen: boolean
   readonly onRefresh: () => void
-  readonly onWholeDocument: () => void
   readonly onClearPending: () => void
 }
 
@@ -98,13 +95,11 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
     >
       <div className="dsh-desk-review-annohead">
         <span className="dsh-desk-review-annorange">
-          {review.composer?.scope === 'document'
-            ? t('review.documentScope')
-            : lineRangeText(
-                t,
-                review.composer?.startLine ?? 0,
-                review.composer?.endLine ?? review.composer?.startLine,
-              )}
+          {lineRangeText(
+            t,
+            review.composer?.startLine ?? 0,
+            review.composer?.endLine ?? review.composer?.startLine,
+          )}
         </span>
         <span className="dsh-desk-review-annoquote">
           {review.composer?.editingId === undefined ? t('review.placeholder') : t('review.editTitle')}
@@ -155,16 +150,11 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
     : `${t('review.changes')} +${data.totals.added} −${data.totals.removed}`
 
   const editInline = (annotation: DraftAnnotation): void => review.startCompose({
-    scope: 'selection',
     quote: annotation.quote,
     ...annotation.startLine === undefined ? {} : { startLine: annotation.startLine },
     ...annotation.endLine === undefined ? {} : { endLine: annotation.endLine },
     editingId: annotation.id,
   }, annotation.text)
-
-  const wholeDocument = (): void => {
-    review.startCompose({ scope: 'document', quote: data.page?.title ?? target.path })
-  }
 
   const header = props.embeddedHeader === undefined
     ? (
@@ -173,23 +163,19 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
           path={target.path}
           title={data.page?.title}
           loading={data.loading}
-          pageReady={data.page !== null}
           view={review.view}
           menuOpen={review.menuOpen}
           onMenuOpenChange={review.setMenuOpen}
           onSelectView={(next) => { review.setMenuOpen(false); review.setView(next) }}
           onCopyPath={copyPath}
           onRefresh={() => { void data.load() }}
-          onWholeDocument={wholeDocument}
         />
       )
       : props.embeddedHeader({
         loading: data.loading,
-        pageReady: data.page !== null,
         pendingCount: data.annotations.length,
         composerOpen: review.composer !== null,
         onRefresh: () => { void data.load() },
-        onWholeDocument: wholeDocument,
         onClearPending: () => {
           data.persist([])
           review.cancelSelection()
@@ -215,20 +201,6 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
             )
           : (
               <div className="dsh-desk-review-scroll">
-                {review.documentAnnotations.filter(annotation => annotation.id !== review.composer?.editingId).map(annotation => (
-                  <AnnotationCard
-                    key={annotation.id}
-                    t={t}
-                    annotation={annotation}
-                    onEdit={() => review.startCompose({
-                      scope: 'document',
-                      quote: annotation.quote,
-                      editingId: annotation.id,
-                    }, annotation.text)}
-                    onDelete={() => data.persist(data.annotations.filter(item => item.id !== annotation.id))}
-                  />
-                ))}
-                {review.composer !== null && review.composer.scope === 'document' ? composerCard : null}
                 {review.view === 'render'
                   ? <p className="dsh-desk-review-notice">{t('review.renderHint')}</p>
                   : null}
@@ -261,7 +233,6 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
               className="dsh-desk-action dsh-desk-action-primary dsh-desk-review-float"
               style={review.floatPos}
               onClick={() => review.startCompose({
-                scope: 'selection',
                 quote: review.selection?.quote ?? '',
                 startLine: review.selection?.startLine,
                 endLine: review.selection?.endLine,

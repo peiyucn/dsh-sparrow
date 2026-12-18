@@ -33,10 +33,10 @@ export function lineRangeText(t: DeskTranslator, start: number, end: number | un
 
 
 export function selectedRangeOf(
-  composer: { readonly scope: 'selection' | 'document'; readonly startLine?: number; readonly endLine?: number } | null,
+  composer: { readonly startLine?: number; readonly endLine?: number } | null,
   selection: { readonly startLine: number; readonly endLine: number } | null,
 ): LineRange | undefined {
-  if (composer !== null && composer.scope === 'selection') {
+  if (composer !== null) {
     const start = composer.startLine ?? 0
     return { start, end: composer.endLine ?? composer.startLine ?? 0 }
   }
@@ -47,7 +47,7 @@ export function selectedRangeOf(
 export function annotationsByLine(annotations: readonly DraftAnnotation[]): Map<number, DraftAnnotation[]> {
   const byLine = new Map<number, DraftAnnotation[]>()
   for (const annotation of annotations) {
-    if (annotation.scope === 'document' || annotation.endLine === undefined) continue
+    if (annotation.endLine === undefined) continue
     for (let line = annotation.startLine ?? annotation.endLine; line <= annotation.endLine; line += 1) {
       const list = byLine.get(line) ?? []
       list.push(annotation)
@@ -62,9 +62,6 @@ export function annotationMessage(path: string, annotations: readonly DraftAnnot
   return annotations
     .map((annotation, index) => {
       const header = `【批注 ${index + 1}】文件：${path}`
-      if (annotation.scope === 'document') {
-        return `${header}\n范围：整篇笔记\n${quoteBlock(annotation.quote)}\n意见：${annotation.text}`
-      }
       const range = annotation.startLine === undefined
         ? ''
         : `行号：${annotation.endLine !== undefined && annotation.endLine !== annotation.startLine ? `${annotation.startLine}-${annotation.endLine}` : annotation.startLine}\n`

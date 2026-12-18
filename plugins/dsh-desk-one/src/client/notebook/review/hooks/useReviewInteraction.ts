@@ -36,7 +36,6 @@ export interface ReviewInteractionController {
   readonly floatPos: { readonly top: number; readonly left: number } | undefined
   readonly selectedRange: { readonly start: number; readonly end: number } | undefined
   readonly annotationsByLine: ReadonlyMap<number, readonly DraftAnnotation[]>
-  readonly documentAnnotations: readonly DraftAnnotation[]
   readonly setComment: (value: string) => void
   readonly setOverlay: (overlay: OverlayKind | null) => void
   readonly toggleOverlay: (kind: OverlayKind) => void
@@ -165,10 +164,8 @@ export function useReviewInteraction(input: {
       id: composer.editingId ?? `${Date.now()}-${annotations.length}`,
       quote: composer.quote,
       text,
-      ...composer.scope === 'document' ? { scope: 'document' as const } : {
-        ...composer.startLine === undefined ? {} : { startLine: composer.startLine },
-        ...composer.endLine === undefined ? {} : { endLine: composer.endLine },
-      },
+      ...composer.startLine === undefined ? {} : { startLine: composer.startLine },
+      ...composer.endLine === undefined ? {} : { endLine: composer.endLine },
       createdAt: previous?.createdAt ?? new Date().toISOString(),
     }
     persist(composer.editingId === undefined
@@ -211,7 +208,6 @@ export function useReviewInteraction(input: {
   }, [annotations, bridge, data.currentText, loadRecords, notebook, persist, sessionId, setNotice, t, target])
 
   const lineAnnotations = useMemo(() => annotationsByLine(annotations), [annotations])
-  const documentAnnotations = useMemo(() => annotations.filter(annotation => annotation.scope === 'document'), [annotations])
   const selectedRange = selectedRangeOf(composer, selection)
   const rootRect = rootRef.current?.getBoundingClientRect()
   const floatPos = selection === null || rootRect === undefined
@@ -233,7 +229,6 @@ export function useReviewInteraction(input: {
     floatPos,
     selectedRange,
     annotationsByLine: lineAnnotations,
-    documentAnnotations,
     setComment,
     setOverlay,
     toggleOverlay: (kind) => setOverlay(current => current === kind ? null : kind),
