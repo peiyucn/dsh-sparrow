@@ -24,7 +24,8 @@ export function cancelNeedsConfirmation(comment: string): boolean {
 export interface ReviewInteractionController {
   readonly selection: SelectionTarget | null
   readonly composer: ComposeTarget | null
-  readonly comment: string
+  readonly composerKey: number
+  readonly initialComment: string
   readonly overlay: OverlayKind | null
   readonly view: ReviewView
   readonly menuOpen: boolean
@@ -36,7 +37,6 @@ export interface ReviewInteractionController {
   readonly floatPos: { readonly top: number; readonly left: number } | undefined
   readonly selectedRange: { readonly start: number; readonly end: number } | undefined
   readonly annotationsByLine: ReadonlyMap<number, readonly DraftAnnotation[]>
-  readonly setComment: (value: string) => void
   readonly setOverlay: (overlay: OverlayKind | null) => void
   readonly toggleOverlay: (kind: OverlayKind) => void
   readonly openOverlay: (kind: OverlayKind) => void
@@ -46,7 +46,7 @@ export interface ReviewInteractionController {
   readonly handleSelect: () => void
   readonly cancelSelection: () => void
   readonly startCompose: (target: ComposeTarget, initialComment?: string) => void
-  readonly saveAnnotation: () => void
+  readonly saveAnnotation: (comment: string) => void
   readonly submitAll: () => boolean
 }
 
@@ -63,7 +63,9 @@ export function useReviewInteraction(input: {
   const { annotations, persist, loadRecords, setNotice } = data
   const [selection, setSelection] = useState<SelectionTarget | null>(null)
   const [composer, setComposer] = useState<ComposeTarget | null>(null)
-  const [comment, setComment] = useState('')
+  const [composerKey, setComposerKey] = useState(0)
+  const [initialComment, setInitialComment] = useState('')
+  const composerRefValue = useRef<ComposeTarget | null>(null)
   const [overlay, setOverlay] = useState<OverlayKind | null>(null)
   const [view, setView] = useState<ReviewView>('source')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -97,8 +99,8 @@ export function useReviewInteraction(input: {
 
 
   const cancelSelection = useCallback((): void => {
+    composerRefValue.current = null
     setComposer(null)
-    setComment('')
     setSelection(null)
     window.getSelection()?.removeAllRanges()
   }, [])
@@ -144,43 +146,44 @@ export function useReviewInteraction(input: {
     })
   }, [])
 
-  const startCompose = useCallback((next: ComposeTarget, initialComment = ''): void => {
-    if (composer !== null) {
+  const startCompose = useCallback((next: ComposeTarget, initial = ''): void => {
+    if (composer !== null || composerRefValue.current !== null) {
       setNotice(t('review.finishCurrentFirst'))
       return
     }
+    composerRefValue.current = next
+    setInitialComment(initial)
+    setComposerKey(current => current + 1)
     setComposer(next)
-    setComment(initialComment)
   }, [composer, setNotice, t])
 
-  const saveAnnotation = useCallback((): void => {
-    if (composer === null) return
+  const saveAnnotation = useCallback((comment: string): void => {
+    const activeComposer = composerRefValue.current
+    if (activeComposer === null) return
     const text = comment.trim()
     if (text === '') return
-    const previous = composer.editingId === undefined
+    const previous = activeComposer.editingId === undefined
       ? undefined
-      : annotations.find(item => item.id === composer.editingId)
+      : annotations.find(item => item.id === activeComposer.editingId)
     const next: DraftAnnotation = {
-      id: composer.editingId ?? `${Date.now()}-${annotations.length}`,
-      quote: composer.quote,
+      id: activeComposer.editingId ?? `${Date.now()}-${annotations.length}`,
+      quote: activeComposer.quote,
       text,
-      ...composer.startLine === undefined ? {} : { startLine: composer.startLine },
-      ...composer.endLine === undefined ? {} : { endLine: composer.endLine },
+      ...activeComposer.startLine === undefined ? {} : { startLine: activeComposer.startLine },
+      ...activeComposer.endLine === undefined ? {} : { endLine: activeComposer.endLine },
       createdAt: previous?.createdAt ?? new Date().toISOString(),
     }
-    persist(composer.editingId === undefined
+    persist(activeComposer.editingId === undefined
       ? [...annotations, next]
-      : annotations.map(item => item.id === composer.editingId ? next : item))
+      : annotations.map(item => item.id === activeComposer.editingId ? next : item))
     if (target !== undefined) {
       persistReviewSession(notebook, { sessionId, workspaceId: target.workspaceId, fileId: target.fileId, annotated: true })
     }
+    composerRefValue.current = null
     setComposer(null)
-    setComment('')
     setSelection(null)
     window.getSelection()?.removeAllRanges()
-  }, [annotations, comment, composer, notebook, persist, sessionId, target])
-
-
+  }, [annotations, notebook, persist, sessionId, target])
   const submitAll = useCallback((): boolean => {
     if (target === undefined || annotations.length === 0) return false
     const text = annotationMessage(target.path, annotations)
@@ -217,7 +220,8 @@ export function useReviewInteraction(input: {
   return {
     selection,
     composer,
-    comment,
+    composerKey,
+    initialComment,
     overlay,
     view,
     menuOpen,
@@ -229,7 +233,6 @@ export function useReviewInteraction(input: {
     floatPos,
     selectedRange,
     annotationsByLine: lineAnnotations,
-    setComment,
     setOverlay,
     toggleOverlay: (kind) => setOverlay(current => current === kind ? null : kind),
     openOverlay: (kind) => setOverlay(kind),
