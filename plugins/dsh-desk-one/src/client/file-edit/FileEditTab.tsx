@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 import {
-  Button, DiffBlock, IconCloseOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
+  Button, DiffBlock, IconCloseOutlineRegular, IconEditOutlineRegular, IconQuoteOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
   Modal, SegmentedControl, Toast, Tooltip,
   type DiffBlockLabels,
 } from '@deepseek-ai/dsh-client-ui-primitives'
@@ -28,9 +28,23 @@ import {
 
 const DRAFT_SAVE_DELAY_MS = 350
 
+const MODE_ICONS: Record<RevisionViewMode, ReactElement> = {
+  annotate: <IconQuoteOutlineRegular size={13} />,
+  edit: <IconEditOutlineRegular size={13} />,
+}
+
+function ModeSegment({ value, label }: { readonly value: RevisionViewMode; readonly label: string }): ReactElement {
+  return (
+    <span className="dsh-desk-edit-seg">
+      <span className="dsh-desk-edit-seg-icon" aria-hidden="true">{MODE_ICONS[value]}</span>
+      <span className="dsh-desk-edit-seg-label">{label}</span>
+    </span>
+  )
+}
+
 function RestoreIcon(): ReactElement {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       <path d="M9 14 4 9l5-5" />
       <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
     </svg>
@@ -552,8 +566,8 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
 
   const fileName = fileEditBaseName(state.absolutePath || targetPath || '')
   const modeOptions = [
-    { value: 'annotate' as const, label: t('edit.viewAnnotate') },
-    { value: 'edit' as const, label: t('edit.viewEdit') },
+    { value: 'annotate' as const, label: <ModeSegment value="annotate" label={t('edit.viewAnnotate')} /> as unknown as string },
+    { value: 'edit' as const, label: <ModeSegment value="edit" label={t('edit.viewEdit')} /> as unknown as string },
   ]
   const changeMode = (next: RevisionViewMode): void => {
     if (next === 'annotate') {

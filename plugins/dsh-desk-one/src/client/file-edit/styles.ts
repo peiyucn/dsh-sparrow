@@ -16,10 +16,10 @@ export const FILE_EDIT_CSS = `
   flex: none;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 10px;
+  gap: 6px 8px;
   box-sizing: border-box;
-  min-height: 44px;
-  padding: 6px 8px 6px 10px;
+  min-height: 38px;
+  padding: 4px 6px 4px 8px;
   border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
   border-radius: var(--dsw-radius-md, 12px);
   background: var(--dsw-alias-bg-layer-1, #f9fafb);
@@ -43,21 +43,21 @@ export const FILE_EDIT_CSS = `
   line-height: 18px;
   white-space: nowrap;
 }
-/* The mode switch and the action buttons share one compact control scale: 30px hit area,
+/* The mode switch and the action buttons share one compact control scale: 28px hit area,
    8px radius, 12px label, 500 weight. The segmented track stays recessed; only the active
    segment and the single primary action (Save) carry surface or color emphasis. Every
    selector is scoped under the toolbar because official primitive styles arrive later. */
 .dsh-desk-edit-head .dsh-desk-edit-modes {
-  flex: 0 1 144px;
-  min-width: 112px;
+  flex: 0 1 132px;
+  min-width: 104px;
   gap: 2px;
   box-sizing: border-box;
-  height: 30px;
+  height: 28px;
   padding: 2px;
   border-radius: var(--dsw-radius-sm, 8px);
   background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.06));
 }
-.dsh-desk-edit-head .dsh-desk-edit-modes [aria-hidden='true'] {
+.dsh-desk-edit-head .dsh-desk-edit-modes > span[aria-hidden='true']:first-child {
   top: 2px;
   left: 2px;
   width: calc((100% - 4px - 2px * (var(--dsh-segment-count) - 1)) / var(--dsh-segment-count));
@@ -68,8 +68,8 @@ export const FILE_EDIT_CSS = `
   box-shadow: inset 0 0 0 0.5px var(--dsw-alias-border-l3, rgba(0, 0, 0, 0.14)), 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 .dsh-desk-edit-head .dsh-desk-edit-modes [role='tab'] {
-  height: 26px;
-  padding: 0 10px;
+  height: 24px;
+  padding: 0 8px;
   border-radius: var(--dsw-radius-sm, 8px);
   font-size: 12px;
   line-height: 18px;
@@ -78,6 +78,26 @@ export const FILE_EDIT_CSS = `
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.dsh-desk-edit-seg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  height: 100%;
+}
+.dsh-desk-edit-head .dsh-desk-edit-seg-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  opacity: 0.72;
+}
+.dsh-desk-edit-seg svg { display: block; width: 13px; height: 13px; }
+.dsh-desk-edit-head .dsh-desk-edit-modes [role='tab'][aria-selected='true'] .dsh-desk-edit-seg-icon { opacity: 1; }
+.dsh-desk-edit-seg-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dsh-desk-edit-head .dsh-desk-edit-modes [role='tab'][aria-selected='true'] {
   color: var(--dsw-alias-label-primary, #1f2329);
   font-weight: 600;
@@ -90,7 +110,7 @@ export const FILE_EDIT_CSS = `
   align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
   margin-left: auto;
 }
 .dsh-desk-edit-status {
@@ -107,10 +127,10 @@ export const FILE_EDIT_CSS = `
   color: var(--dsw-alias-label-secondary, #6b7280);
 }
 .dsh-desk-edit-head .dsh-desk-edit-act {
-  height: 30px;
+  height: 28px;
   min-width: 0;
-  gap: 0;
-  padding: 0 12px;
+  gap: 4px;
+  padding: 0 9px;
   border: 0.5px solid transparent;
   border-radius: var(--dsw-radius-sm, 8px);
   font-size: 12px;
@@ -119,9 +139,10 @@ export const FILE_EDIT_CSS = `
   transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 .dsh-desk-edit-head .dsh-desk-edit-act svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
 }
+.dsh-desk-edit-head .dsh-desk-edit-act > span:first-child:has(svg) { display: inline-flex; width: 14px; height: 14px; }
 .dsh-desk-edit-head .dsh-desk-edit-act:focus-visible {
   outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4176e6));
   outline-offset: 1px;
@@ -163,7 +184,7 @@ export const FILE_EDIT_CSS = `
 }
 /* Icon-only actions: quiet ghost squares with the same hit area as their labeled siblings. */
 .dsh-desk-edit-head .dsh-desk-edit-act-icon {
-  width: 30px;
+  width: 28px;
   padding: 0;
   color: var(--dsw-alias-label-secondary, #6b7280);
   background: transparent;

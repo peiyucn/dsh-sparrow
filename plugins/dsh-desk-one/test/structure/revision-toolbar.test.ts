@@ -24,7 +24,7 @@ describe('修订工具栏与 tab 图标', () => {
     assert.doesNotMatch(styles, /\.dsh-desk-edit-notice\s*\{/u)
   })
 
-  it('模式切换与操作按钮共用一套控件规格（30px / 8px / 12px 500），只有保存带主按钮强调', async () => {
+  it('模式切换与操作按钮共用一套紧凑控件规格（28px / 8px / 12px 500），只有保存带主按钮强调', async () => {
     const tab = await read('src/client/file-edit/FileEditTab.tsx')
     const styles = await read('src/client/file-edit/styles.ts')
     assert.match(tab, /<SegmentedControl<RevisionViewMode>/u)
@@ -36,12 +36,18 @@ describe('修订工具栏与 tab 图标', () => {
     for (const selector of ['.dsh-desk-edit-act', '.dsh-desk-edit-act-outline', '.dsh-desk-edit-act-primary', '.dsh-desk-edit-act-icon', ".dsh-desk-edit-head .dsh-desk-edit-modes [role='tab']"]) {
       assert.ok(styles.includes(selector), `样式缺少 ${selector}`)
     }
-    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-act \{[^}]*height: 30px[^}]*border-radius: var\(--dsw-radius-sm, 8px\)[^}]*font-size: 12px[^}]*font-weight: 500/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-act \{[^}]*height: 28px[^}]*border-radius: var\(--dsw-radius-sm, 8px\)[^}]*font-size: 12px[^}]*font-weight: 500/u)
     assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-act-outline \{[^}]*background: transparent/u, '还原是描边次级按钮，不填充')
     assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-act-primary \{[^}]*background: var\(--dsw-alias-label-primary/u, '保存用反色主按钮，不新增强调色相')
-    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-act-icon \{[^}]*width: 30px[^}]*padding: 0/u, '纯图标按钮与带文字按钮同高同圆角')
-    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes [^{]*\{[^}]*height: 30px/u, '切换条外框与操作按钮同高')
-    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes \[role='tab'\] \{[^}]*height: 26px[^}]*font-size: 12px/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-act-icon \{[^}]*width: 28px[^}]*padding: 0/u, '纯图标按钮与带文字按钮同高同圆角')
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes [^{]*\{[^}]*height: 28px/u, '切换条外框与操作按钮同高')
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes \[role='tab'\] \{[^}]*height: 24px[^}]*font-size: 12px/u)
+    assert.match(tab, /function ModeSegment\(/, '模式切换带图标')
+    assert.match(tab, /MODE_ICONS: Record<RevisionViewMode, ReactElement> = \{[\s\S]*?annotate: <IconQuoteOutlineRegular size=\{13\} \/>[\s\S]*?edit: <IconEditOutlineRegular size=\{13\} \/>/u)
+    assert.match(tab, /<ModeSegment value="annotate" label=\{t\('edit\.viewAnnotate'\)\} \/>/u)
+    assert.match(tab, /<ModeSegment value="edit" label=\{t\('edit\.viewEdit'\)\} \/>/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-seg-icon \{[^}]*width: 13px[^}]*height: 13px/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes \[role='tab'\] \{[^}]*padding: 0 8px/u)
   })
 
   it('批注样式用品牌蓝 token，不在深色主题下变白', async () => {
