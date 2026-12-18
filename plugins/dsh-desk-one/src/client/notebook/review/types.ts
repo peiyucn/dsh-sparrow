@@ -18,7 +18,6 @@ export type ReviewView = 'source' | 'render'
 
 
 export interface ComposeTarget {
-  readonly scope: 'selection' | 'document'
   readonly quote: string
   readonly startLine?: number
   readonly endLine?: number

@@ -16,17 +16,15 @@ export function ReviewHeader(props: {
   readonly path: string
   readonly title: string | undefined
   readonly loading: boolean
-  readonly pageReady: boolean
   readonly view: ReviewView
   readonly menuOpen: boolean
   readonly onMenuOpenChange: (open: boolean) => void
   readonly onSelectView: (view: ReviewView) => void
   readonly onCopyPath: () => void
   readonly onRefresh: () => void
-  readonly onWholeDocument: () => void
 }): ReactElement {
   const {
-    t, path, title, loading, pageReady, view, menuOpen, onMenuOpenChange, onSelectView, onCopyPath, onRefresh, onWholeDocument,
+    t, path, title, loading, view, menuOpen, onMenuOpenChange, onSelectView, onCopyPath, onRefresh,
   } = props
   return (
     <header className="dsh-desk-review-head">
@@ -62,9 +60,6 @@ export function ReviewHeader(props: {
       <Tooltip label={t('review.refresh')} side="bottom" delayMs={TOOLTIP_DELAY_MS}>
         <Button variant="ghost" size="sm" icon={<IconRefreshOutlineRegular />} aria-label={t('review.refresh')} disabled={loading} onClick={onRefresh} />
       </Tooltip>
-      <Button variant="outline" size="sm" disabled={!pageReady} onClick={onWholeDocument}>
-        {t('review.wholeDoc')}
-      </Button>
     </header>
   )
 }

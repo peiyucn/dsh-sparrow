@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 import {
-  Button, DiffBlock, IconCloseOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
-  Modal, SegmentedTabs, Toast, Tooltip,
+  Button, DiffBlock, IconCloseOutlineRegular, IconEditOutlineRegular, IconQuoteOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
+  Modal, SegmentedControl, Toast, Tooltip,
   type DiffBlockLabels,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -27,6 +27,29 @@ import {
 } from './revision-types.js'
 
 const DRAFT_SAVE_DELAY_MS = 350
+
+const MODE_ICONS: Record<RevisionViewMode, ReactElement> = {
+  annotate: <IconQuoteOutlineRegular size={13} />,
+  edit: <IconEditOutlineRegular size={13} />,
+}
+
+function ModeSegment({ value, label }: { readonly value: RevisionViewMode; readonly label: string }): ReactElement {
+  return (
+    <span className="dsh-desk-edit-seg">
+      <span className="dsh-desk-edit-seg-icon" aria-hidden="true">{MODE_ICONS[value]}</span>
+      <span className="dsh-desk-edit-seg-label">{label}</span>
+    </span>
+  )
+}
+
+function RestoreIcon(): ReactElement {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+    </svg>
+  )
+}
 
 type EditorPhase = 'loading' | 'ready' | 'error'
 
@@ -117,6 +140,119 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   const notifiedFlagsRef = useRef('')
   const annotateApiRef = useRef<ReviewEmbeddedHeaderProps | null>(null)
   const pendingDraftCheckedRef = useRef('')
+  const editorInputRef = useRef<HTMLTextAreaElement | null>(null)
+  const gutterRef = useRef<HTMLDivElement | null>(null)
+  const mirrorRef = useRef<HTMLDivElement | null>(null)
+  const gutterRowsRef = useRef<HTMLElement[]>([])
+  const mirrorRowsRef = useRef<HTMLDivElement[]>([])
+  const gutterHostRef = useRef<HTMLDivElement | null>(null)
+  const syncedTextRef = useRef<string | null>(null)
+  const pendingSyncRef = useRef(false)
+  const gutterScrollHandler = useCallback((): void => {
+    const gutter = gutterRef.current
+    const input = editorInputRef.current
+    if (gutter === null || input === null) return
+    if (gutter.scrollTop !== input.scrollTop) gutter.scrollTop = input.scrollTop
+  }, [])
+  const measureRows = useCallback((indices: readonly number[] | null): void => {
+    const rows = gutterRowsRef.current
+    const measured = mirrorRowsRef.current
+    const count = Math.min(rows.length, measured.length)
+    if (indices === null) {
+      const heights: number[] = []
+      for (let index = 0; index < count; index += 1) heights.push(measured[index]?.getBoundingClientRect().height ?? 0)
+      for (let index = 0; index < count; index += 1) {
+        const height = heights[index] ?? 0
+        const row = rows[index]
+        if (height <= 0 || row === undefined) continue
+        const next = `${height}px`
+        if (row.style.height !== next) row.style.height = next
+      }
+      return
+    }
+    const heights = new Map<number, number>()
+    for (const index of indices) heights.set(index, measured[index]?.getBoundingClientRect().height ?? 0)
+    for (const [index, height] of heights) {
+      const row = rows[index]
+      if (height <= 0 || row === undefined) continue
+      const next = `${height}px`
+      if (row.style.height !== next) row.style.height = next
+    }
+  }, [])
+  const syncGutter = useCallback((incremental = false): void => {
+    const gutter = gutterRef.current
+    const input = editorInputRef.current
+    const mirror = mirrorRef.current
+    if (gutter === null || input === null || mirror === null) return
+    const text = syncedTextRef.current ?? ''
+    const lines = text.split('\n')
+    if (gutter.scrollTop !== input.scrollTop) gutter.scrollTop = input.scrollTop
+    const width = `${input.clientWidth}px`
+    if (mirror.style.width !== width) mirror.style.width = width
+    const rows = gutterRowsRef.current
+    const measured = mirrorRowsRef.current
+    const reuse = incremental && rows.length === lines.length && measured.length === lines.length && gutterHostRef.current === gutter
+    if (!reuse) {
+      const minWidth = `max(3.2em, calc(${String(lines.length).length}ch + 18px))`
+      if (gutter.style.minWidth !== minWidth) gutter.style.minWidth = minWidth
+      const numberFragment = document.createDocumentFragment()
+      const nextRows: HTMLElement[] = []
+      for (let index = 0; index < lines.length; index += 1) {
+        const row = document.createElement('span')
+        row.className = 'dsh-desk-edit-lineno'
+        row.textContent = String(index + 1)
+        numberFragment.appendChild(row)
+        nextRows.push(row)
+      }
+      gutter.replaceChildren(numberFragment)
+      const mirrorFragment = document.createDocumentFragment()
+      const nextMeasured: HTMLDivElement[] = []
+      for (const line of lines) {
+        const cell = document.createElement('div')
+        cell.textContent = line === '' ? '\u200b' : line
+        mirrorFragment.appendChild(cell)
+        nextMeasured.push(cell)
+      }
+      mirror.replaceChildren(mirrorFragment)
+      gutterRowsRef.current = nextRows
+      mirrorRowsRef.current = nextMeasured
+      gutterHostRef.current = gutter
+      measureRows(null)
+      return
+    }
+    const changed: number[] = []
+    for (let index = 0; index < lines.length; index += 1) {
+      const line = lines[index]
+      const nextText = line === '' ? '\u200b' : line
+      const cell = measured[index]
+      if (cell === undefined) continue
+      const current = cell.firstChild
+      if (current !== null && current.nodeType === Node.TEXT_NODE) {
+        if (current.nodeValue !== nextText) {
+          current.nodeValue = nextText
+          changed.push(index)
+        }
+      } else if (cell.textContent !== nextText) {
+        const textNode = document.createTextNode(nextText)
+        cell.replaceChildren(textNode)
+        changed.push(index)
+      }
+    }
+    if (changed.length > 0) measureRows(changed)
+  }, [measureRows])
+  const scheduleGutterSync = useCallback((): void => {
+    if (pendingSyncRef.current) return
+    pendingSyncRef.current = true
+    window.requestAnimationFrame(() => {
+      pendingSyncRef.current = false
+      syncGutter(true)
+    })
+  }, [syncGutter])
+  const updateEditorText = useCallback((next: string): void => {
+    syncedTextRef.current = next
+    stateRef.current = { ...stateRef.current, text: next, notice: null }
+    setState(previous => previous.text === next ? previous : { ...previous, text: next, notice: null })
+  }, [])
 
   const notify = useCallback((text: string, tone?: 'success'): void => {
     toastSerialRef.current += 1
@@ -221,6 +357,29 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   }, [])
 
   useEffect(() => registerEditDraftFlusher(address, flushDraft), [address, flushDraft])
+
+  useLayoutEffect(() => {
+    if (view !== 'edit' || state.phase !== 'ready') return
+    const input = editorInputRef.current
+    if (input === null) return
+    if (state.text === syncedTextRef.current && input.value === state.text && gutterHostRef.current === gutterRef.current) return
+    if (input.value !== state.text) input.value = state.text
+    syncedTextRef.current = state.text
+    gutterRowsRef.current = []
+    mirrorRowsRef.current = []
+    gutterHostRef.current = null
+    syncGutter()
+  }, [state.text, state.phase, view, syncGutter])
+
+  useEffect(() => {
+    if (view !== 'edit' || state.phase !== 'ready') return
+    const input = editorInputRef.current
+    if (input === null || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => { syncGutter() })
+    observer.observe(input)
+    return () => { observer.disconnect() }
+  }, [view, state.phase, syncGutter])
+
 
   useEffect(() => {
     window.addEventListener('pagehide', flushDraft)
@@ -542,10 +701,17 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   }
 
   const fileName = fileEditBaseName(state.absolutePath || targetPath || '')
-  const modeItems = [
-    { value: 'annotate', label: t('edit.viewAnnotate'), id: `${modeId}-annotate`, panelId: `${modeId}-panel` },
-    { value: 'edit', label: t('edit.viewEdit'), id: `${modeId}-edit`, panelId: `${modeId}-panel` },
-  ] as const
+  const modeOptions = [
+    { value: 'annotate' as const, label: <ModeSegment value="annotate" label={t('edit.viewAnnotate')} /> as unknown as string },
+    { value: 'edit' as const, label: <ModeSegment value="edit" label={t('edit.viewEdit')} /> as unknown as string },
+  ]
+  const changeMode = (next: RevisionViewMode): void => {
+    if (next === 'annotate') {
+      if (view !== 'annotate') enterAnnotate()
+      return
+    }
+    requestEditMode()
+  }
 
   const onEditorKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
     if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 's') {
@@ -562,19 +728,13 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
         <DeskGlyph size={18} strokeWidth={2} tone="brand" />
       </span>
       <span className="dsh-desk-edit-brandlabel">{t('edit.revisionMode')}</span>
-      <SegmentedTabs<RevisionViewMode>
+      <SegmentedControl<RevisionViewMode>
+        id={modeId}
         className="dsh-desk-edit-modes"
-        size="sm"
         label={t('edit.modeLabel')}
         value={view}
-        onChange={(next) => {
-          if (next === 'annotate') {
-            if (view !== 'annotate') enterAnnotate()
-            return
-          }
-          requestEditMode()
-        }}
-        items={modeItems}
+        options={modeOptions}
+        onChange={changeMode}
       />
       <div className="dsh-desk-edit-actions">
         {view === 'edit'
@@ -588,12 +748,16 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                 <Button
                   variant="ghost"
                   size="sm"
+                  className="dsh-desk-edit-act dsh-desk-edit-act-outline"
+                  icon={<RestoreIcon />}
+                  data-armed={discardArmed ? 'true' : undefined}
                   disabled={!dirty || state.saving}
                   onClick={() => { void discard() }}
                 >{discardArmed ? t('edit.discardConfirm') : t('edit.discard')}</Button>
                 <Button
                   variant="primary"
                   size="sm"
+                  className="dsh-desk-edit-act dsh-desk-edit-act-primary"
                   icon={<IconSaveOutlineRegular />}
                   disabled={!dirty || state.saving || state.readOnly}
                   onClick={() => { void save() }}
@@ -603,29 +767,25 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
           : annotate === undefined
             ? null
             : (
-                <>
+              <>
+                <Tooltip label={t('review.refresh')} side="bottom" delayMs={400}>
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
-                    disabled={!annotate.pageReady}
-                    onClick={annotate.onWholeDocument}
-                  >{t('review.wholeDoc')}</Button>
-                  <Tooltip label={t('review.refresh')} side="bottom" delayMs={400}>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      icon={<IconRefreshOutlineRegular />}
-                      aria-label={t('review.refresh')}
-                      disabled={annotate.loading}
-                      onClick={annotate.onRefresh}
-                    />
-                  </Tooltip>
+                    className="dsh-desk-edit-act dsh-desk-edit-act-icon"
+                    icon={<IconRefreshOutlineRegular />}
+                    aria-label={t('review.refresh')}
+                    disabled={annotate.loading}
+                    onClick={annotate.onRefresh}
+                  />
+                </Tooltip>
                 </>
               )}
         <Tooltip label={t('edit.closeRevision')} side="bottom" delayMs={400}>
           <Button
             variant="ghost"
             size="sm"
+            className="dsh-desk-edit-act dsh-desk-edit-act-icon"
             icon={<IconCloseOutlineRegular />}
             aria-label={t('edit.closeRevision')}
             onClick={() => { info.tab.actions.close() }}
@@ -658,18 +818,28 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
             <>
               {renderHeader()}
               <div className="dsh-desk-edit-body">
-                <textarea
-                  className="dsh-desk-edit-textarea"
-                  aria-label={t('edit.editorLabel')}
-                  spellCheck={false}
-                  readOnly={state.readOnly || state.saving}
-                  value={state.text}
-                  onChange={(event) => {
-                    const text = event.target.value
-                    setState(previous => ({ ...previous, text, notice: null }))
-                  }}
-                  onKeyDown={onEditorKeyDown}
-                />
+                <div className="dsh-desk-edit-shell">
+                  <div
+                    ref={gutterRef}
+                    className="dsh-desk-edit-linenos"
+                    aria-hidden="true"
+                  />
+                  <div ref={mirrorRef} className="dsh-desk-edit-mirror" aria-hidden="true" />
+                  <textarea
+                    ref={editorInputRef}
+                    className="dsh-desk-edit-textarea"
+                    aria-label={t('edit.editorLabel')}
+                    spellCheck={false}
+                    wrap="soft"
+                    readOnly={state.readOnly || state.saving}
+                    onScroll={gutterScrollHandler}
+                    onInput={(event) => {
+                      updateEditorText(event.currentTarget.value)
+                      scheduleGutterSync()
+                    }}
+                    onKeyDown={onEditorKeyDown}
+                  />
+                </div>
               </div>
             </>
           )}

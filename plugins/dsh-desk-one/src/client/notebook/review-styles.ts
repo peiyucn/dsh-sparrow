@@ -321,7 +321,7 @@ export const REVIEW_CSS = `
   gap: 6px;
   margin: 2px 0 6px 2.6em;
   padding: 6px 8px;
-  border-left: 2px solid var(--dsw-alias-brand-primary, #4176e6);
+  border-left: 2px solid var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6);
   border-radius: var(--dsw-radius-sm, 8px);
   background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.03));
 }
@@ -329,11 +329,15 @@ export const REVIEW_CSS = `
   padding-left: 0;
   border-left: 0;
 }
+.dsh-desk-review-composer[data-editing='true'] .dsh-desk-review-annoquote {
+  color: var(--dsw-alias-state-business-primary, #4176e6);
+  font-weight: 500;
+}
 .dsh-desk-review-input {
   box-sizing: border-box;
   width: 100%;
   min-height: 56px;
-  max-height: 160px;
+  max-height: 40vh;
   padding: 5px 8px;
   border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.12));
   border-radius: var(--dsw-radius-sm, 8px);
@@ -349,7 +353,7 @@ export const REVIEW_CSS = `
 }
 .dsh-desk-review-input:focus {
   outline: none;
-  border-color: var(--dsw-alias-brand-primary, #4176e6);
+  border-color: var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6);
 }
 .dsh-desk-review-actions {
   display: flex;
@@ -496,7 +500,7 @@ export const REVIEW_CSS = `
 }
 
 .dsh-desk-review-line[data-selected] {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary, #4176e6) 18%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6) 18%, transparent);
 }
 .dsh-desk-review-float {
   padding: 2px 10px;
