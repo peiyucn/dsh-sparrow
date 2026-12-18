@@ -3,9 +3,10 @@
 All notable user-facing changes are documented here.
 See [简体中文](./CHANGELOG.zh-CN.md).
 
-## [0.3.0-rc.3] - 2026-12-17
+## [0.3.0-rc.4] - 2026-12-18
 
-- Adapted to official dsh 0.3.0-rc.3 (web and desktop).
+- The CodeBuddy model trigger below the composer now shows the model icon plus multiplier and context tags, vertically centered with the model name, reasoning effort and chevron.
+- Adapted to official dsh 0.3.0-rc.3 and 0.3.0-rc.4 (web and desktop); rc.3 was not released separately and its changes are included here.
 
 ## [0.3.0-rc.2.1] - 2026-12-15
 

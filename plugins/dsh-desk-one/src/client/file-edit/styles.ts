@@ -312,6 +312,29 @@ export const FILE_EDIT_CSS = `
   gap: 10px;
   min-height: 0;
 }
+/* Destructive clear action in the pending-annotations guard: quiet ghost button in the error
+   red, and a stronger red confirm state only after the first click. The safe Cancel stays the
+   only filled primary action next to it. */
+.dsh-desk-edit-dialog .dsh-desk-edit-pending-clear {
+  color: var(--dsw-alias-state-error-primary, #c62828);
+  background: transparent;
+}
+@media (hover: hover) {
+  .dsh-desk-edit-dialog .dsh-desk-edit-pending-clear:hover:not(:disabled) {
+    color: var(--dsw-alias-state-error-primary, #c62828);
+    background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #c62828) 10%, transparent);
+  }
+}
+.dsh-desk-edit-dialog .dsh-desk-edit-pending-clear[data-armed='true'] {
+  color: var(--dsw-alias-state-error-primary, #c62828);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #c62828) 16%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--dsw-alias-state-error-primary, #c62828) 45%, transparent);
+}
+@media (hover: hover) {
+  .dsh-desk-edit-dialog .dsh-desk-edit-pending-clear[data-armed='true']:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #c62828) 22%, transparent);
+  }
+}
 .dsh-desk-edit-diff {
   max-height: 46vh;
   overflow: auto;

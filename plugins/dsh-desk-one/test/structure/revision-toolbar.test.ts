@@ -74,6 +74,48 @@ describe('修订工具栏与 tab 图标', () => {
     assert.doesNotMatch(doc, /reanchorAnnotations/u)
   })
 
+  it('编辑守卫弹窗把「取消」呈现为主安全操作，「清空所有批注并编辑」降为红色 ghost 且需再点一次确认', async () => {
+    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const styles = await read('src/client/file-edit/styles.ts')
+    const editor = await read('src/client/i18n/editor.ts')
+    const start = tab.indexOf('open={pendingEdit !== null}')
+    assert.ok(start > 0, '应能找到未清理批注的守卫弹窗')
+    const guard = tab.slice(start)
+    assert.match(
+      guard,
+      /<Button\s+variant="ghost"\s+size="sm"\s+className="dsh-desk-edit-pending-clear"\s+data-armed=\{clearPendingArmed \? 'true' : undefined\}\s+onClick=\{clearPendingEdit\}\s+onBlur=\{\(\) => \{ setClearPendingArmed\(false\) \}\}\s+>\{clearPendingArmed \? t\('edit\.pendingClearConfirm'\) : t\('edit\.pendingClearAndEdit'\)\}<\/Button>/u,
+      '清空批注必须是左侧弱化的 ghost 按钮，带红色危险样式与两段式确认标签',
+    )
+    assert.match(
+      guard,
+      /<Button variant="primary" size="sm" onClick=\{cancelPendingEdit\}>\{t\('review\.cancel'\)\}<\/Button>/u,
+      '取消仍必须是右侧唯一填色的 primary 主按钮',
+    )
+    assert.doesNotMatch(guard, /<Button variant="primary" size="sm" onClick=\{clearPendingEdit\}/u, '清空批注绝不能再是 primary 主按钮')
+    assert.doesNotMatch(guard, /<Button variant="ghost" size="sm" onClick=\{cancelPendingEdit\}/u, '取消不能再是弱化的 ghost 按钮')
+    assert.match(guard, /className="dsh-desk-edit-dialog dsh-desk-edit-dialog-pending"/u, '危险样式限定在本守卫弹窗的 class 下')
+
+    assert.match(tab, /const \[clearPendingArmed, setClearPendingArmed\] = useState\(false\)/u, '需要独立的二段确认状态')
+    assert.match(
+      tab,
+      /const clearPendingEdit = \(\): void => \{\s*if \(pendingEdit === null\) return\s*if \(!clearPendingArmed\) \{\s*setClearPendingArmed\(true\)\s*return\s*\}\s*setClearPendingArmed\(false\)\s*pendingEdit\.onClearPending\(\)/u,
+      '第一次点击清空只进入确认态，第二次才真正 onClearPending 并进入编辑',
+    )
+    assert.match(tab, /const cancelPendingEdit = \(\): void => \{\s*setClearPendingArmed\(false\)\s*setPendingEdit\(null\)/u, '取消时必须复位确认态')
+    assert.match(tab, /onClick=\{clearPendingEdit\}\s+onBlur=\{\(\) => \{ setClearPendingArmed\(false\) \}\}/u, '失焦后复位确认态，避免回来后一键清空')
+
+    assert.match(editor, /'edit\.pendingClearConfirm': '再点一次清空批注'/u)
+    assert.match(editor, /'edit\.pendingClearConfirm': 'Click again to clear annotations'/u)
+    assert.match(editor, /'edit\.pendingClearAndEdit': '清空所有批注并编辑'/u)
+    assert.match(editor, /'edit\.pendingClearAndEdit': 'Clear all annotations and edit'/u)
+
+    assert.match(styles, /\.dsh-desk-edit-dialog \.dsh-desk-edit-pending-clear \{[^}]*color: var\(--dsw-alias-state-error-primary, #c62828\)[^}]*background: transparent/u, '清空按钮默认是透明底红色文字')
+    assert.match(styles, /\.dsh-desk-edit-dialog \.dsh-desk-edit-pending-clear:hover:not\(:disabled\) \{[^}]*background: color-mix\(in srgb, var\(--dsw-alias-state-error-primary, #c62828\) 10%, transparent\)/u, '悬停时显示淡红底')
+    assert.match(styles, /\.dsh-desk-edit-dialog \.dsh-desk-edit-pending-clear\[data-armed='true'\] \{[^}]*background: color-mix\(in srgb, var\(--dsw-alias-state-error-primary, #c62828\) 16%, transparent\)[^}]*box-shadow: inset 0 0 0 0\.5px color-mix\(in srgb, var\(--dsw-alias-state-error-primary, #c62828\) 45%, transparent\)/u, '确认态加强红色底与红色描边')
+    assert.match(styles, /\.dsh-desk-edit-dialog \.dsh-desk-edit-pending-clear\[data-armed='true'\]:hover:not\(:disabled\) \{[^}]*22%, transparent/u)
+    assert.doesNotMatch(styles, /\.dsh-desk-edit-pending-clear[^{]*\{[^}]*background: var\(--dsw-alias-state-error-primary/u, '清空按钮不应是整块实心红底（避免盖过安全操作）')
+  })
+
   it('提交批注写入等待修改标记，并在文件内容变化后自动清理', async () => {
     const review = await read('src/client/notebook/review/ReviewTab.tsx')
     const interaction = await read('src/client/notebook/review/hooks/useReviewInteraction.ts')
@@ -170,4 +212,35 @@ describe('修订工具栏与 tab 图标', () => {
     assert.doesNotMatch(header, /onWholeDocument|wholeDoc/u)
     assert.doesNotMatch(reviewTab, /onWholeDocument|wholeDocument|documentAnnotations|scope: 'document'|review\.documentScope|review\.wholeDoc/u)
   })
+
+  it('右键文件的修订项使用 Desk One 图标，文案与预览头 tooltip 统一为进入修订模式', async () => {
+    const index = await read('src/client/index.ts')
+    const action = await read('src/client/notebook/DocReviewAction.tsx')
+    const editor = await read('src/client/i18n/editor.ts')
+    const review = await read('src/client/i18n/review.ts')
+    const { LOCALE_DICTS } = await import('../../lib/client/i18n.js')
+    const { DeskGlyph } = await import('../../lib/client/brand.js')
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { createElement } = await import('react')
+
+    assert.equal(LOCALE_DICTS.zh['edit.contextMenu'], '进入修订模式')
+    assert.equal(LOCALE_DICTS.en['edit.contextMenu'], 'Enter revision mode')
+    assert.equal(LOCALE_DICTS.zh['review.entryLabel'], '进入修订模式')
+    assert.equal(LOCALE_DICTS.en['review.entryLabel'], 'Enter revision mode')
+
+    assert.match(index, /import \{ DeskGlyph \} from '\.\/brand\.js'/u, '右键菜单图标复用 Desk One 品牌图标')
+    assert.match(index, /ctx\.slots\.inject\('contextMenu\.icon', \(\) => ctx\.slots\.register\(\{\s*name: 'contextMenu\.icon',\s*key: REVISION_MENU_ICON_KEY,\s*\}, DeskGlyph\)\)/u, '菜单图标按官方 keyed slot 注册')
+    assert.match(index, /icon: \{ key: REVISION_MENU_ICON_KEY \}/u, '文件右键菜单项引用同一个图标 key')
+    assert.doesNotMatch(index, /edit\.contextMenu': '在 DSH 中编辑|edit\.contextMenu': 'Edit in DSH'/u)
+    assert.match(index, /label: menuCtx\.locale\.bind\(LOCALE_NAMESPACE\)\('edit\.contextMenu'\)/u, '右键菜单项文字走本地化字典')
+    assert.doesNotMatch(editor, /在 DSH 中编辑|Edit in DSH/u, '旧右键文案不应残留')
+    assert.doesNotMatch(review, /'review\.entryLabel': '修订'|'review\.entryLabel': 'Revise'/u, '旧 tooltip 文案不应残留')
+
+    const iconHtml = renderToStaticMarkup(createElement(DeskGlyph, { size: 16, strokeWidth: 2 }))
+    assert.match(iconHtml, /^<svg [^>]*width="16"[^>]*aria-hidden="true"/u, 'Desk One 图标可独立渲染为菜单前导图标')
+    assert.match(action, /<DeskGlyph size=\{16\} strokeWidth=\{2\} tone="brand" \/>/u, '预览头入口沿用 Desk One 图标')
+    assert.match(action, /aria-label=\{t\('review\.entryLabel'\)\}/u, '预览头按钮的无障碍名称与 tooltip 共用同一文案')
+    assert.match(action, /const label = failed \?\? t\('review\.entryLabel'\)/u, '预览头 tooltip 文案来自字典')
+  })
+
 })
