@@ -5,7 +5,7 @@ See [简体中文](./CHANGELOG.zh-CN.md).
 
 ## [0.3.0-rc.4] - 2026-12-18
 
-- Fixed the vertical alignment of the icon, model name and multiplier / context tags inside the CodeBuddy model trigger below the composer; they now share one center line with the reasoning effort and chevron.
+- The CodeBuddy model trigger below the composer now shows the model icon plus multiplier and context tags, vertically centered with the model name, reasoning effort and chevron.
 - Adapted to official dsh 0.3.0-rc.3 and 0.3.0-rc.4 (web and desktop); rc.3 was not released separately and its changes are included here.
 
 ## [0.3.0-rc.2.1] - 2026-12-15

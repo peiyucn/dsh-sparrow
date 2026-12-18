@@ -9,13 +9,13 @@ All notable changes to `dsh-desk-one` are documented here. The format follows Ke
 - Selecting text in a conversation now offers **Save to note**, saving the selection to the Desk One notes wall with a result toast.
 - The session list, task-card session chips and session activity popover show full session states (waiting for approval, plan awaiting review, waiting for answer, unread, run failed, running, idle).
 - The session panel adds a **Task board** section for the current conversation's unarchived tasks, with status icons, due dates and hover details; clicking a task opens the board.
-- Right-pane documents now have a single **Revise** entry: one **Revise** button in the preview header, and **Edit in DSH** opens edit mode directly. In-tab preview and split are removed, and annotations stay in the current conversation.
-- The editor has explicit Save (button or Ctrl/Cmd+S), Revert and an unsaved marker. Drafts stay in localStorage; saving checks the file version and offers load-disk, overwrite or cancel on conflict. Only selection / line-range annotations remain; whole-document annotations are removed.
-- The revision toolbar is one compact neutral-surface bar with an icon-bearing **Annotate / Edit** switch; Revert is an outlined secondary button, Save the only filled primary button, and Refresh / Close are icon buttons. Loaded / saved notices use the auto-dismissing official Toast.
-- The annotation input saves with Ctrl/Cmd+S and grows with its content up to 40vh. **Edit** hides the original card and prefills the text; saving overwrites the same annotation, and Cancel asks for confirmation.
-- Edit mode shows a line-number gutter that follows wrapped lines and scrolls in sync; typing in Edit and Annotate is noticeably faster.
-- **Hand to AI** annotations wait for edits and clear automatically once the file changes; entering Edit with pending annotations opens a guard that only allows cancelling or clearing them first, so line numbers stay accurate.
-- Fixed notebook annotations' **Open original** error, referenced sessions not auto-linking to their single related task, and the edit guard losing file identity after a reload or **Edit in DSH**.
+- Right-pane documents now have a single **Revise** entry: one **Revise** button in the preview header, and **Edit in DSH** opens edit mode directly. In-tab Markdown preview is removed, and annotations no longer create or switch to a dedicated annotation session.
+- New editor: explicit Save (button or Ctrl/Cmd+S), Revert and an unsaved marker. Drafts stay in localStorage; saving checks the file version and offers load-disk, overwrite or cancel on conflict. Whole-document annotations are removed; only selection / line-range annotations remain.
+- The revision toolbar is one compact neutral-surface bar with an icon-bearing **Annotate / Edit** switch, an outlined Revert button, Save as the only filled primary button, and icon buttons for Refresh / Close. Loaded / saved notices use the auto-dismissing official Toast.
+- The annotation input saves with Ctrl/Cmd+S and grows with its content up to 40vh. **Edit** hides the original card and prefills the text; saving overwrites the same annotation.
+- The editor has a line-number gutter that follows wrapped lines and scrolls in sync; typing in Edit and Annotate is noticeably faster.
+- **Hand to AI** annotations stay waiting for edits and clear automatically once the file changes; entering Edit with pending annotations opens a guard that only allows cancelling or clearing them first, so line numbers stay accurate.
+- When a new session references (@ mentions) an old session linked to exactly one unarchived task, the current session is automatically linked to that task.
 - Adapted to official dsh 0.3.0-rc.3 and 0.3.0-rc.4 (web and desktop); rc.3 was not released separately and its changes are included here.
 
 ## [0.3.0-rc.2.1] - 2026-12-15
