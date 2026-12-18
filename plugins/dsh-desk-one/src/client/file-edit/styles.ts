@@ -220,6 +220,7 @@ export const FILE_EDIT_CSS = `
   padding: 0;
 }
 .dsh-desk-edit-shell {
+  position: relative;
   display: flex;
   flex: 1;
   align-items: stretch;
@@ -250,7 +251,27 @@ export const FILE_EDIT_CSS = `
 }
 .dsh-desk-edit-lineno {
   display: block;
+  height: calc(1em * 1.65);
   line-height: inherit;
+  overflow: hidden;
+}
+.dsh-desk-edit-mirror {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  box-sizing: border-box;
+  padding: 10px 12px 10px 6px;
+  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: var(--dsh-content-font-size, 14px);
+  line-height: 1.65;
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.dsh-desk-edit-mirror > div {
+  min-height: calc(1em * 1.65);
 }
 .dsh-desk-edit-textarea {
   flex: 1;
@@ -269,8 +290,10 @@ export const FILE_EDIT_CSS = `
   font-size: var(--dsh-content-font-size, 14px);
   line-height: 1.65;
   tab-size: 2;
-  white-space: pre;
-  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 .dsh-desk-edit-textarea[readonly] {
   opacity: 0.82;

@@ -142,10 +142,29 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   const pendingDraftCheckedRef = useRef('')
   const editorInputRef = useRef<HTMLTextAreaElement | null>(null)
   const gutterRef = useRef<HTMLDivElement | null>(null)
+  const mirrorRef = useRef<HTMLDivElement | null>(null)
   const syncGutter = useCallback((): void => {
     const gutter = gutterRef.current
     const input = editorInputRef.current
-    if (gutter !== null && input !== null) gutter.scrollTop = input.scrollTop
+    const mirror = mirrorRef.current
+    if (gutter === null || input === null) return
+    gutter.scrollTop = input.scrollTop
+    if (mirror === null) return
+    mirror.style.width = `${input.clientWidth}px`
+    const rows = gutter.children
+    const measured = mirror.children
+    const count = Math.min(rows.length, measured.length)
+    const heights: number[] = []
+    for (let index = 0; index < count; index += 1) {
+      heights.push(measured[index]?.getBoundingClientRect().height ?? 0)
+    }
+    for (let index = 0; index < count; index += 1) {
+      const height = heights[index] ?? 0
+      if (height <= 0) continue
+      const row = rows[index] as HTMLElement
+      const next = `${height}px`
+      if (row.style.height !== next) row.style.height = next
+    }
   }, [])
 
   const notify = useCallback((text: string, tone?: 'success'): void => {
@@ -255,6 +274,15 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   useLayoutEffect(() => {
     syncGutter()
   }, [state.text, state.phase, view, syncGutter])
+
+  useEffect(() => {
+    if (view !== 'edit' || state.phase !== 'ready') return
+    const input = editorInputRef.current
+    if (input === null || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => { syncGutter() })
+    observer.observe(input)
+    return () => { observer.disconnect() }
+  }, [view, state.phase, state.text, syncGutter])
 
 
   useEffect(() => {
@@ -695,9 +723,19 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
               {renderHeader()}
               <div className="dsh-desk-edit-body">
                 <div className="dsh-desk-edit-shell">
-                  <div ref={gutterRef} className="dsh-desk-edit-linenos" aria-hidden="true">
+                  <div
+                    ref={gutterRef}
+                    className="dsh-desk-edit-linenos"
+                    style={{ minWidth: `max(3.2em, calc(${String(state.text.split('\n').length).length}ch + 18px))` }}
+                    aria-hidden="true"
+                  >
                     {state.text.split('\n').map((_, index) => (
                       <span key={index} className="dsh-desk-edit-lineno">{index + 1}</span>
+                    ))}
+                  </div>
+                  <div ref={mirrorRef} className="dsh-desk-edit-mirror" aria-hidden="true">
+                    {state.text.split('\n').map((line, index) => (
+                      <div key={index}>{line === '' ? '\u200b' : line}</div>
                     ))}
                   </div>
                   <textarea
@@ -705,7 +743,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                     className="dsh-desk-edit-textarea"
                     aria-label={t('edit.editorLabel')}
                     spellCheck={false}
-                    wrap="off"
+                    wrap="soft"
                     readOnly={state.readOnly || state.saving}
                     value={state.text}
                     onScroll={syncGutter}
