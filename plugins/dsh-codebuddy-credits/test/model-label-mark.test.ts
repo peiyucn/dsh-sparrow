@@ -17,6 +17,21 @@ describe('输入框下的 CodeBuddy 模型标识与事实', () => {
     assert.equal(showsProviderMark('deepseek-official', 'trigger'), false)
   })
 
+  it('CodeBuddyMark 使用与额度卡一致的彩色渐变方标，渐变 id 按实例唯一', async () => {
+    const mark = await readFile(new URL('../src/client/CodeBuddyMark.tsx', import.meta.url), 'utf8')
+    assert.match(mark, /import \{ useId \} from 'react'/u)
+    assert.match(mark, /useId\(\)\.replace\(/u, '渐变 id 必须包含 useId 生成的作用域')
+    assert.match(mark, /<radialGradient/u)
+    assert.match(mark, /gradientTransform="matrix\(-9\.00009 -16 16 -9\.00009 21 24\.5\)"/u)
+    assert.match(mark, /<stop stopColor="#2EA99D" \/>/u)
+    assert.match(mark, /<stop offset="1" stopColor="#6C4DFF" \/>/u)
+    assert.match(mark, /fill=\{`url\(#\$\{gradientId\}\)`\}/u, '方块底色必须引用实例自己的渐变')
+    const indicator = await readFile(new URL('../src/client/CodeBuddyCreditsIndicator.tsx', import.meta.url), 'utf8')
+    const square = /const MARK_SQUARE_SVG = '([^']+)'/u.exec(indicator)?.[1] ?? ''
+    assert.ok(square.includes('#2EA99D') && square.includes('#6C4DFF'), '额度卡方标也必须是同一组品牌渐变')
+    assert.ok(!/fill="currentColor"/u.test(mark), '模型图标不得再是单色 currentColor')
+  })
+
   it('触发器标签在模型名前渲染 CodeBuddyMark', () => {
     assert.match(source, /import \{ CodeBuddyMark \} from '\.\/CodeBuddyMark\.js'/u)
     assert.match(source, /showsProviderMark\(providerId, props\.placement \?\? 'menu'\)/u)
