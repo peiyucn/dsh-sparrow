@@ -14,7 +14,7 @@ All notable changes to `dsh-desk-one` are documented here. The format follows Ke
 - The revision toolbar is one compact neutral-surface bar with an icon-bearing **Annotate / Edit** switch, an outlined Revert button, Save as the only filled primary button, and icon buttons for Refresh / Close. Loaded / saved notices use the auto-dismissing official Toast.
 - The annotation input saves with Ctrl/Cmd+S and grows with its content up to 40vh. **Edit** hides the original card and prefills the text; saving overwrites the same annotation.
 - The editor has a line-number gutter that follows wrapped lines and scrolls in sync; typing in Edit and Annotate is noticeably faster.
-- **Hand to AI** annotations stay waiting for edits and clear automatically once the file changes; entering Edit with pending annotations opens a guard that only allows cancelling or clearing them first, so line numbers stay accurate.
+- **Hand to AI** annotations stay waiting for edits and clear automatically once the file changes; entering Edit with pending annotations opens a guard that only allows cancelling or clearing them first. Cancel is the primary button and Clear all annotations and edit is the quieter secondary button, so an accidental click does not wipe annotations.
 - When a new session references (@ mentions) an old session linked to exactly one unarchived task, the current session is automatically linked to that task.
 - Adapted to official dsh 0.3.0-rc.3 and 0.3.0-rc.4 (web and desktop); rc.3 was not released separately and its changes are included here.
 

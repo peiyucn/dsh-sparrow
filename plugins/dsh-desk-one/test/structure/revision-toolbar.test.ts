@@ -74,6 +74,28 @@ describe('修订工具栏与 tab 图标', () => {
     assert.doesNotMatch(doc, /reanchorAnnotations/u)
   })
 
+  it('编辑守卫弹窗把「取消」呈现为主安全操作，「清空所有批注并编辑」降为弱化的次级按钮', async () => {
+    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const start = tab.indexOf("title={t('edit.pendingEditTitle'")
+    assert.ok(start > 0, '应能找到未清理批注的守卫弹窗')
+    const guard = tab.slice(start)
+    assert.match(
+      guard,
+      /<Button variant="ghost" size="sm" onClick=\{clearPendingEdit\}>\{t\('edit\.pendingClearAndEdit'\)\}<\/Button>\s*<Button variant="primary" size="sm" onClick=\{cancelPendingEdit\}>\{t\('review\.cancel'\)\}<\/Button>/u,
+      '清空批注必须是左侧弱化的 ghost 按钮；取消必须是右侧唯一填色的 primary 主按钮，视觉上默认引导用户安全地取消',
+    )
+    assert.doesNotMatch(
+      guard,
+      /<Button variant="primary" size="sm" onClick=\{clearPendingEdit\}/u,
+      '清空批注绝不能再是 primary 主按钮',
+    )
+    assert.doesNotMatch(
+      guard,
+      /<Button variant="ghost" size="sm" onClick=\{cancelPendingEdit\}/u,
+      '取消不能再是弱化的 ghost 按钮',
+    )
+  })
+
   it('提交批注写入等待修改标记，并在文件内容变化后自动清理', async () => {
     const review = await read('src/client/notebook/review/ReviewTab.tsx')
     const interaction = await read('src/client/notebook/review/hooks/useReviewInteraction.ts')

@@ -888,8 +888,8 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
         description={t('edit.pendingEditDescription')}
         footer={(
           <>
-            <Button variant="ghost" size="sm" onClick={cancelPendingEdit}>{t('review.cancel')}</Button>
-            <Button variant="primary" size="sm" onClick={clearPendingEdit}>{t('edit.pendingClearAndEdit')}</Button>
+            <Button variant="ghost" size="sm" onClick={clearPendingEdit}>{t('edit.pendingClearAndEdit')}</Button>
+            <Button variant="primary" size="sm" onClick={cancelPendingEdit}>{t('review.cancel')}</Button>
           </>
         )}
       >
