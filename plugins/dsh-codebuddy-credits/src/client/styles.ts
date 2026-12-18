@@ -310,7 +310,7 @@ export function buildModelLabelCss(): string {
 .ccb-model-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 .ccb-model-label-wide { display: flex; width: 100%; }
 .ccb-model-label-wide .ccb-model-labelName { flex: 1 1 auto; }
-.ccb-model-label-trigger { gap: 4px; }
+.ccb-model-label-trigger { gap: 4px; vertical-align: top; }
 .ccb-model-label-mark { flex: none; display: inline-flex; align-items: center; }
 .ccb-model-labelName { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ccb-model-label-badge { flex: none; }

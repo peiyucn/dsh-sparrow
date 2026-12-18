@@ -45,6 +45,7 @@ describe('输入框下的 CodeBuddy 模型标识与事实', () => {
     assert.match(css, /\.ccb-model-label-mark \{[^}]*flex: none/u, '图标不得被挤压')
     assert.match(css, /\.ccb-model-label-mark \{[^}]*display: inline-flex/u)
     assert.match(css, /\.ccb-model-label-trigger \{[^}]*gap: 4px/u, '触发器更紧凑')
+    assert.match(css, /\.ccb-model-label-trigger \{[^}]*vertical-align: top/u, '触发器不得因 baseline 错位 1px')
     assert.match(css, /\.ccb-model-labelFacts-trigger \{[^}]*display: inline-flex/u)
     assert.match(css, /\.ccb-model-labelFacts-trigger \.ccb-fact-tag \{[^}]*padding: 0 5px/u)
     assert.match(css, /\.ccb-model-labelFacts-trigger \.ccb-fact-tag \{[^}]*white-space: nowrap/u)
