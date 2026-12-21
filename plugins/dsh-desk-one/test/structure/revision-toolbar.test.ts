@@ -250,8 +250,8 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(hint, /dsh-desk-one\.review-start-hint\.v1/u)
     assert.match(styles, /\.dsh-desk-review-start-hint \{/u)
     assert.match(styles, /\.dsh-desk-review-start-hint \{[^}]*margin: 8px 0 10px/u, '与工具栏 / 正文拉开间距')
-    assert.match(styles, /\.dsh-desk-review-start-hint \{[^}]*background: var\(--dsw-alias-state-business-tertiary/u, '提示条用官方蓝的浅色底，深浅主题跟随 token')
-    assert.match(styles, /\.dsh-desk-review-start-hint \{[^}]*color: var\(--dsw-alias-state-business-primary/u, '提示条文字用官方主题蓝')
+    assert.match(styles, /\.dsh-desk-review-start-hint \{[^}]*background: var\(--dsw-alias-button-info-fill/u, '提示条底色与官方发送按钮同一个 info-fill 蓝')
+    assert.match(styles, /\.dsh-desk-review-start-hint \{[^}]*color: var\(--dsw-alias-label-on-color/u, '提示条文字用 on-color 白色，深浅主题通用')
     assert.match(i18n, /'review\.startHintDismiss': '知道了'/u)
   })
 

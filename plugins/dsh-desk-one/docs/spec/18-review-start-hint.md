@@ -8,7 +8,7 @@
 - 文案：`选中正文文字，点「批注」写下意见，再点「交给 AI 处理」` + 「知道了」按钮；中英都走 i18n（`review.startHint` / `review.startHintDismiss`）。
 - 显示条件：未点「知道了」、页面有正文（`data.page !== null`）、当前是源码视图（`review.view === 'source'`）。不按批注数量自动隐藏——没点「知道了」就一直挂着。
 - 关闭：点「知道了」→ 在 `localStorage` 的 `dsh-desk-one.review-start-hint.v1` 写入 `1`，组件立刻隐藏；对整个浏览器生效，不分文件 / 会话。存储不可用时保持显示，不抛错。
-- 样式：官方蓝操作提示条——`state-business-tertiary` 蓝底 + `state-business-primary` 蓝字（深浅主题 token 自适应），12px / 500 字重，`margin: 8px 0 10px`、`padding: 8px 10px 8px 12px` 与工具栏 / 正文拉开间距；右侧「知道了」同为官方蓝并带 focus-visible 焦点环。不遮挡代码、不挡选区、不使用浮层或动画。
+- 样式：与官方输入框发送按钮同一套蓝色——`--dsw-alias-button-info-fill` 实心蓝底（浅色 deepseek-500 / 深色 deepseek-400）+ `--dsw-alias-label-on-color` 白色文字（on-color ink，深浅主题都是白色），无边框，12px / 500 字重；`margin: 8px 0 10px`、`padding: 8px 10px 8px 12px` 与工具栏 / 正文拉开间距；右侧「知道了」同为白字，悬停加白色 16% 底并带白色 focus-visible 焦点环。不遮挡代码、不挡选区、不使用浮层或动画。
 
 ## 涉及文件
 
