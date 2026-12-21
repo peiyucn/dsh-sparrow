@@ -244,21 +244,29 @@ export const REVIEW_CSS = `
   flex: none;
   appearance: none;
   border: 0;
-  padding: 1px 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 20px;
+  padding: 0 4px;
   border-radius: 4px;
   background: transparent;
   color: var(--dsh-desk-annotation-ink);
   font: inherit;
   font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
 }
 .dsh-desk-review-inline-link:hover {
   background: color-mix(in srgb, var(--dsh-desk-annotation-accent) 14%, transparent);
 }
 .dsh-desk-review-inline-close {
-  padding: 0 4px;
-  font-size: 14px;
-  line-height: 1.2;
+  width: 20px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
 }
 .dsh-desk-review-inline-text {
   margin: 4px 0 0;

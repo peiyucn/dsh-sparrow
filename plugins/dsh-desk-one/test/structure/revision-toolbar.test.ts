@@ -368,6 +368,8 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(styles, /\.dsh-desk-review-inline-mark\[data-active='true'\]/u)
     assert.match(styles, /\.dsh-desk-review-inline-card \{[^}]*max-height: min\(320px, 60vh\)/u)
     assert.match(styles, /\.dsh-desk-review-inline-card \{[^}]*overflow-y: auto/u)
+    assert.match(styles, /\.dsh-desk-review-inline-link \{[^}]*display: inline-flex[^}]*align-items: center[^}]*height: 20px[^}]*line-height: 1/u, '编辑 / 删除 / 关闭按钮同高同基线居中')
+    assert.match(styles, /\.dsh-desk-review-inline-close \{[^}]*width: 20px[^}]*padding: 0[^}]*font-size: 15px[^}]*line-height: 1/u, '关闭按钮与文字按钮共用 20px 命中高度')
     assert.match(i18n, /'review\.closeAnnotation': '关闭批注'/u)
     assert.match(i18n, /'review\.locateAnnotation': '定位到批注位置'/u)
     assert.match(i18n, /'review\.locateFailed': '在预览里找不到这处引用/u)
