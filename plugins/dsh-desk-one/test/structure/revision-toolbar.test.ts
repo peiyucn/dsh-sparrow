@@ -257,6 +257,8 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(index, /icon: \{ key: REVISION_MENU_ICON_KEY \}/u, '文件右键菜单项引用同一个图标 key')
     assert.doesNotMatch(index, /edit\.contextMenu': '在 DSH 中编辑|edit\.contextMenu': 'Edit in DSH'/u)
     assert.match(index, /label: menuCtx\.locale\.bind\(LOCALE_NAMESPACE\)\('edit\.contextMenu'\)/u, '右键菜单项文字走本地化字典')
+    assert.match(index, /const result = await fileEdit\.open\(\{ sessionId: target\.sessionId, path: target\.path \}\)/u, '右键入口走默认 / 上次模式，不强制编辑')
+    assert.doesNotMatch(index, /fileEdit\.open\(\{ sessionId: target\.sessionId, path: target\.path, mode: 'edit' \}\)/u)
     assert.doesNotMatch(editor, /在 DSH 中编辑|Edit in DSH/u, '旧右键文案不应残留')
     assert.doesNotMatch(review, /'review\.entryLabel': '修订'|'review\.entryLabel': 'Revise'/u, '旧 tooltip 文案不应残留')
 

@@ -128,7 +128,7 @@ export function apply(ctx: ClientContext): void {
           icon: { key: REVISION_MENU_ICON_KEY },
           failureLabel: menuCtx.locale.bind(LOCALE_NAMESPACE)('edit.openFailed'),
           run: async () => {
-            const result = await fileEdit.open({ sessionId: target.sessionId, path: target.path, mode: 'edit' })
+            const result = await fileEdit.open({ sessionId: target.sessionId, path: target.path })
             if (!result.ok) throw new Error(result.message ?? menuCtx.locale.bind(LOCALE_NAMESPACE)('edit.openFailed'))
           },
         }]
