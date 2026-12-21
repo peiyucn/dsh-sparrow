@@ -175,8 +175,8 @@ export const REVIEW_CSS = `
 }
 .dsh-desk-review-inline-layer {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: 10px;
+  left: 2px;
   z-index: 5;
   pointer-events: none;
   will-change: transform;
