@@ -40,7 +40,9 @@ export function ReviewComposer(props: {
     >
       <div className="dsh-desk-review-annohead">
         <span className="dsh-desk-review-annorange">
-          {lineRangeText(t, composer.startLine ?? 0, composer.endLine ?? composer.startLine)}
+            {composer.startLine === undefined
+              ? t('review.quoteLabel')
+              : lineRangeText(t, composer.startLine, composer.endLine)}
         </span>
         <span className="dsh-desk-review-annoquote">
           {editing ? t('review.editTitle') : t('review.placeholder')}

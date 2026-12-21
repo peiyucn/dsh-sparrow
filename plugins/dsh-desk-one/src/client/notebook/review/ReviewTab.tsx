@@ -136,7 +136,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
       {header}
       {data.error === null ? null : <p className="dsh-desk-notebook-error">{t('state.loadFailed', { message: data.error })}</p>}
       {data.notice === null || props.onNotice !== undefined ? null : <p className="dsh-desk-review-notice">{data.notice}</p>}
-      {startHintDismissed || data.page === null || review.view !== 'source'
+      {startHintDismissed || data.page === null
         ? null
         : (
             <div className="dsh-desk-review-start-hint" role="note">
@@ -151,6 +151,9 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
               >{t('review.startHintDismiss')}</button>
             </div>
           )}
+      {review.composer !== null && (review.view === 'render' || review.composer.startLine === undefined)
+        ? <div className="dsh-desk-review-preview-composer">{composerCard}</div>
+        : null}
       {data.loading && data.page === null
         ? <p className="dsh-desk-notebook-hint">{t('state.loading')}</p>
         : data.page === null
@@ -165,10 +168,15 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
           : (
               <div className="dsh-desk-review-scroll">
                 {review.view === 'render'
-                  ? <p className="dsh-desk-review-notice">{t('review.renderHint')}</p>
-                  : null}
-                {review.view === 'render'
-                  ? <ReviewDocumentView t={t} page={data.page} markdownLabels={data.markdownLabels} />
+                  ? (
+                      <ReviewDocumentView
+                        t={t}
+                        page={data.page}
+                        markdownLabels={data.markdownLabels}
+                        containerRef={review.renderRef}
+                        onMouseUp={review.handleSelect}
+                      />
+                    )
                   : (
                       <ReviewCodeView
                         t={t}

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  annotationsByLine, annotationMessage, isSaveShortcut, lineRangeText, quoteBlock, selectedRangeOf,
+  annotationsByLine, annotationMessage, isSaveShortcut, lineRangeText, locateQuoteInSource, quoteBlock, selectedRangeOf,
 } from '../../lib/client/notebook/review/format.js'
 
 
@@ -27,6 +27,16 @@ describe('审阅批注格式化（纯函数）', () => {
     assert.deepEqual(selectedRangeOf({ startLine: 4 }, null), { start: 4, end: 4 })
     assert.deepEqual(selectedRangeOf(null, { startLine: 1, endLine: 2 }), { start: 1, end: 2 })
     assert.equal(selectedRangeOf(null, null), undefined)
+    assert.equal(selectedRangeOf({ startLine: undefined }, null), undefined)
+  })
+
+  it('选中的渲染文字可回查源码行号：精确匹配与空白折叠匹配，找不到返回 undefined', () => {
+    const source = '# 标题\n\n第一段 文字\n换行继续\n\n| 列A | 列B |\n|---|---|\n| 值一 | 值二 |\n'
+    assert.deepEqual(locateQuoteInSource(source, '第一段 文字'), { start: 3, end: 3 })
+    assert.deepEqual(locateQuoteInSource(source, '第一段 文字 换行继续'), { start: 3, end: 4 })
+    assert.deepEqual(locateQuoteInSource(source, '值一'), { start: 8, end: 8 })
+    assert.equal(locateQuoteInSource(source, '不存在的文字'), undefined)
+    assert.equal(locateQuoteInSource(source, '   '), undefined)
   })
 
   it('单行选区显示“第 11 行”，多行才显示起止范围', () => {

@@ -409,6 +409,13 @@ export const REVIEW_CSS = `
   outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-label-on-color, #ffffff);
   outline-offset: 1px;
 }
+.dsh-desk-review-preview-composer {
+  flex: none;
+  margin: 0 0 8px;
+}
+.dsh-desk-review-preview-composer .dsh-desk-review-composer {
+  margin-left: 0;
+}
 
 .dsh-desk-review-code {
   flex: 1;

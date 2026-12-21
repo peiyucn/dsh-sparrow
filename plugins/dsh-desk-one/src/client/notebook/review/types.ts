@@ -28,8 +28,8 @@ export interface ComposeTarget {
 
 export interface SelectionTarget {
   readonly quote: string
-  readonly startLine: number
-  readonly endLine: number
+  readonly startLine?: number
+  readonly endLine?: number
 
   readonly rect: { readonly top: number; readonly left: number }
 }

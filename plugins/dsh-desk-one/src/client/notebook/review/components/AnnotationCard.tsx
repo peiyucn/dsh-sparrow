@@ -14,7 +14,9 @@ export function AnnotationCard(props: {
   readonly onDelete: () => void
 }): ReactElement {
   const { t, annotation, onEdit, onDelete } = props
-  const range = lineRangeText(t, annotation.startLine ?? 0, annotation.endLine)
+  const range = annotation.startLine === undefined
+    ? t('review.quoteLabel')
+    : lineRangeText(t, annotation.startLine, annotation.endLine)
   return (
     <div className="dsh-desk-review-anno">
       <div className="dsh-desk-review-annohead">

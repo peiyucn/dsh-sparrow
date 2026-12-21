@@ -255,6 +255,18 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(i18n, /'review\.startHintDismiss': '知道了'/u)
   })
 
+  it('预览视图支持选中文字批注：引用文字是主锚点，源码里查得到就回填行号', async () => {
+    const tab = await read('src/client/notebook/review/ReviewTab.tsx')
+    const doc = await read('src/client/notebook/review/components/ReviewDocumentView.tsx')
+    const hook = await read('src/client/notebook/review/hooks/useReviewInteraction.ts')
+    assert.match(doc, /onMouseUp=\{props\.onMouseUp\}/u)
+    assert.match(tab, /containerRef=\{review\.renderRef\}/u)
+    assert.match(tab, /onMouseUp=\{review\.handleSelect\}/u)
+    assert.match(hook, /locateQuoteInSource\(data\.currentText, quote\)/u)
+    assert.match(hook, /locateQuoteInSource\(data\.currentText, activeComposer\.quote\)/u)
+    assert.doesNotMatch(tab, /review\.renderHint/u)
+  })
+
   it('右键文件的修订项使用 Desk One 图标，文案与预览头 tooltip 统一为进入修订模式', async () => {
     const index = await read('src/client/index.ts')
     const action = await read('src/client/notebook/DocReviewAction.tsx')

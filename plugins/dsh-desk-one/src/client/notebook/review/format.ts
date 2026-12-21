@@ -24,6 +24,34 @@ export interface LineRange {
   readonly end: number
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+}
+
+export function locateQuoteInSource(source: string, quote: string): LineRange | undefined {
+  const cleaned = quote.trim()
+  if (cleaned === '') return undefined
+  let start = source.indexOf(cleaned)
+  let length = cleaned.length
+  if (start < 0) {
+    const tokens = cleaned.split(/\s+/u).filter(token => token !== '')
+    if (tokens.length === 0) return undefined
+    const match = new RegExp(tokens.map(escapeRegExp).join('\\s+'), 'u').exec(source)
+    if (match === null) return undefined
+    start = match.index
+    length = match[0].length
+  }
+  let startLine = 1
+  for (let index = 0; index < start; index += 1) {
+    if (source.charCodeAt(index) === 10) startLine += 1
+  }
+  let endLine = startLine
+  for (let index = start; index < start + length; index += 1) {
+    if (source.charCodeAt(index) === 10) endLine += 1
+  }
+  return { start: startLine, end: endLine }
+}
+
 export function lineRangeText(t: DeskTranslator, start: number, end: number | undefined): string {
   const last = end ?? start
   return last === start
@@ -34,13 +62,11 @@ export function lineRangeText(t: DeskTranslator, start: number, end: number | un
 
 export function selectedRangeOf(
   composer: { readonly startLine?: number; readonly endLine?: number } | null,
-  selection: { readonly startLine: number; readonly endLine: number } | null,
+  selection: { readonly startLine?: number; readonly endLine?: number } | null,
 ): LineRange | undefined {
-  if (composer !== null) {
-    const start = composer.startLine ?? 0
-    return { start, end: composer.endLine ?? composer.startLine ?? 0 }
-  }
-  return selection === null ? undefined : { start: selection.startLine, end: selection.endLine }
+  const active = composer ?? selection
+  if (active === null || active.startLine === undefined) return undefined
+  return { start: active.startLine, end: active.endLine ?? active.startLine }
 }
 
 

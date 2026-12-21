@@ -7,7 +7,7 @@ import type { DeskTranslator } from '../../../app/types.js'
 import { messageOf } from '../../../app/utils.js'
 import type { NotebookApi } from '../../api.js'
 import type { ReviewBridge } from '../../review-bridge.js'
-import { annotationsByLine, annotationMessage, selectedRangeOf } from '../format.js'
+import { annotationsByLine, annotationMessage, locateQuoteInSource, selectedRangeOf } from '../format.js'
 import { persistReviewSession } from '../sessions.js'
 import { isSubmittedAnnotation, textFingerprint } from '../submitted.js'
 import type {
@@ -31,6 +31,7 @@ export interface ReviewInteractionController {
   readonly menuOpen: boolean
   readonly diffOpen: boolean
   readonly codeRef: MutableRefObject<HTMLDivElement | null>
+  readonly renderRef: MutableRefObject<HTMLDivElement | null>
   readonly rootRef: MutableRefObject<HTMLDivElement | null>
   readonly composerRef: MutableRefObject<HTMLDivElement | null>
   readonly floatRef: MutableRefObject<HTMLButtonElement | null>
@@ -71,6 +72,7 @@ export function useReviewInteraction(input: {
   const [menuOpen, setMenuOpen] = useState(false)
   const [diffOpen, setDiffOpen] = useState(false)
   const codeRef = useRef<HTMLDivElement | null>(null)
+  const renderRef = useRef<HTMLDivElement | null>(null)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const composerRef = useRef<HTMLDivElement | null>(null)
   const floatRef = useRef<HTMLButtonElement | null>(null)
@@ -122,29 +124,46 @@ export function useReviewInteraction(input: {
 
 
   const handleSelect = useCallback((): void => {
-    const container = codeRef.current
+    const code = codeRef.current
+    const rendered = renderRef.current
     const sel = window.getSelection()
-    if (container === null || sel === null || sel.isCollapsed) return
-    const lineOf = (node: Node | null): number | undefined => {
-      let element = node instanceof Element ? node : node?.parentElement ?? null
-      while (element !== null && !container.contains(element)) element = element.parentElement
-      const holder = element?.closest('[data-line]')
-      if (holder === null || holder === undefined) return undefined
-      return Number(holder.getAttribute('data-line'))
-    }
-    const anchorLine = lineOf(sel.anchorNode)
-    const focusLine = lineOf(sel.focusNode)
-    if (anchorLine === undefined || focusLine === undefined) return
+    if (sel === null || sel.isCollapsed) return
+    const anchor = sel.anchorNode
+    const focus = sel.focusNode
+    if (anchor === null || focus === null) return
+    const inCode = code !== null && code.contains(anchor) && code.contains(focus)
+    const inRender = rendered !== null && rendered.contains(anchor) && rendered.contains(focus)
+    if (!inCode && !inRender) return
     const quote = sel.toString().replace(/\n+$/u, '').trim()
     if (quote === '') return
     const rect = sel.getRangeAt(0).getBoundingClientRect()
+    let startLine: number | undefined
+    let endLine: number | undefined
+    if (inCode && code !== null) {
+      const lineOf = (node: Node | null): number | undefined => {
+        let element = node instanceof Element ? node : node?.parentElement ?? null
+        while (element !== null && !code.contains(element)) element = element.parentElement
+        const holder = element?.closest('[data-line]')
+        if (holder === null || holder === undefined) return undefined
+        return Number(holder.getAttribute('data-line'))
+      }
+      const anchorLine = lineOf(anchor)
+      const focusLine = lineOf(focus)
+      if (anchorLine === undefined || focusLine === undefined) return
+      startLine = Math.min(anchorLine, focusLine)
+      endLine = Math.max(anchorLine, focusLine)
+    } else if (inRender) {
+      const range = locateQuoteInSource(data.currentText, quote)
+      startLine = range?.start
+      endLine = range?.end
+    }
     setSelection({
       quote,
-      startLine: Math.min(anchorLine, focusLine),
-      endLine: Math.max(anchorLine, focusLine),
+      ...startLine === undefined ? {} : { startLine },
+      ...endLine === undefined ? {} : { endLine },
       rect: { top: rect.top, left: rect.left },
     })
-  }, [])
+  }, [data.currentText])
 
   const startCompose = useCallback((next: ComposeTarget, initial = ''): void => {
     if (composer !== null || composerRefValue.current !== null) {
@@ -165,12 +184,17 @@ export function useReviewInteraction(input: {
     const previous = activeComposer.editingId === undefined
       ? undefined
       : annotations.find(item => item.id === activeComposer.editingId)
+    const located = activeComposer.startLine === undefined
+      ? locateQuoteInSource(data.currentText, activeComposer.quote)
+      : undefined
+    const startLine = activeComposer.startLine ?? located?.start
+    const endLine = activeComposer.endLine ?? located?.end
     const next: DraftAnnotation = {
       id: activeComposer.editingId ?? `${Date.now()}-${annotations.length}`,
       quote: activeComposer.quote,
       text,
-      ...activeComposer.startLine === undefined ? {} : { startLine: activeComposer.startLine },
-      ...activeComposer.endLine === undefined ? {} : { endLine: activeComposer.endLine },
+      ...startLine === undefined ? {} : { startLine },
+      ...endLine === undefined ? {} : { endLine },
       createdAt: previous?.createdAt ?? new Date().toISOString(),
     }
     persist(activeComposer.editingId === undefined
@@ -183,7 +207,7 @@ export function useReviewInteraction(input: {
     setComposer(null)
     setSelection(null)
     window.getSelection()?.removeAllRanges()
-  }, [annotations, notebook, persist, sessionId, target])
+  }, [annotations, data.currentText, notebook, persist, sessionId, target])
   const submitAll = useCallback((): boolean => {
     if (target === undefined || annotations.length === 0) return false
     const text = annotationMessage(target.path, annotations)
@@ -227,6 +251,7 @@ export function useReviewInteraction(input: {
     menuOpen,
     diffOpen,
     codeRef,
+    renderRef,
     rootRef,
     composerRef,
     floatRef,
