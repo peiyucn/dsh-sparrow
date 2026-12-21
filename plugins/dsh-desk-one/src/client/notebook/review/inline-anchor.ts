@@ -216,16 +216,35 @@ export function quoteOccurrenceForRange(root: HTMLElement, range: Range, quote: 
 }
 
 
-export function uniqueInlineBoxes(boxes: readonly InlineBox[]): InlineBox[] {
-  const seen = new Set<string>()
-  const unique: InlineBox[] = []
-  for (const box of boxes) {
-    const key = `${box.top}|${box.left}|${box.width}|${box.height}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    unique.push(box)
+const BOX_MERGE_GAP_PX = 1
+
+export function mergeInlineBoxes(boxes: readonly InlineBox[]): InlineBox[] {
+  const sorted = [...boxes].sort((left, right) => left.top - right.top || left.left - right.left)
+  const merged: InlineBox[] = []
+  for (const box of sorted) {
+    const boxRight = box.left + box.width
+    const boxBottom = box.top + box.height
+    const previous = merged.at(-1)
+    if (previous !== undefined) {
+      const previousRight = previous.left + previous.width
+      const previousBottom = previous.top + previous.height
+      const horizontalGap = Math.max(previous.left, box.left) - Math.min(previousRight, boxRight)
+      const verticalOverlap = Math.min(previousBottom, boxBottom) - Math.max(previous.top, box.top)
+      if (horizontalGap <= BOX_MERGE_GAP_PX && verticalOverlap > 0) {
+        const left = Math.min(previous.left, box.left)
+        const top = Math.min(previous.top, box.top)
+        merged[merged.length - 1] = {
+          top,
+          left,
+          width: Math.max(previousRight, boxRight) - left,
+          height: Math.max(previousBottom, boxBottom) - top,
+        }
+        continue
+      }
+    }
+    merged.push(box)
   }
-  return unique
+  return merged
 }
 
 
@@ -241,19 +260,19 @@ export function anchorForRange(range: Range, container: HTMLElement): InlineAnch
       height: rect.height,
     })
   }
-  const unique = uniqueInlineBoxes(boxes)
-  if (unique.length === 0) return null
+  const merged = mergeInlineBoxes(boxes)
+  if (merged.length === 0) return null
   let top = Number.POSITIVE_INFINITY
   let bottom = Number.NEGATIVE_INFINITY
   let left = Number.POSITIVE_INFINITY
   let right = Number.NEGATIVE_INFINITY
-  for (const box of unique) {
+  for (const box of merged) {
     top = Math.min(top, box.top)
     bottom = Math.max(bottom, box.top + box.height)
     left = Math.min(left, box.left)
     right = Math.max(right, box.left + box.width)
   }
-  return { boxes: unique, top, bottom, left, right }
+  return { boxes: merged, top, bottom, left, right }
 }
 
 

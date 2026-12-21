@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { findQuoteInStream, normalizeQuote, uniqueInlineBoxes } from '../../lib/client/notebook/review/inline-anchor.js'
+import { findQuoteInStream, mergeInlineBoxes, normalizeQuote } from '../../lib/client/notebook/review/inline-anchor.js'
 
 type RawTextChar = { readonly char: string; readonly nodeIndex: number; readonly offset: number }
 
@@ -39,9 +39,16 @@ describe('预览批注的引用文字 -> DOM 文本流定位', () => {
     assert.equal(findQuoteInStream(raw, '重复', -1), null)
   })
 
-  it('嵌套行内元素导致 Range 返回重复行盒时去重', () => {
+  it('嵌套行内元素导致 Range 返回重复或相邻行盒时，去重并合并成连续高亮段', () => {
     const box = { top: 10, left: 20, width: 42, height: 20 }
-    assert.deepEqual(uniqueInlineBoxes([box, { ...box }, { ...box, left: 62 }]), [box, { ...box, left: 62 }])
-    assert.deepEqual(uniqueInlineBoxes([]), [])
+    assert.deepEqual(
+      mergeInlineBoxes([box, { ...box }, { ...box, left: 62 }, { ...box, left: 64 }, { ...box, left: 110 }, { ...box, top: 34 }]),
+      [
+        { top: 10, left: 20, width: 86, height: 20 },
+        { top: 10, left: 110, width: 42, height: 20 },
+        { top: 34, left: 20, width: 42, height: 20 },
+      ],
+    )
+    assert.deepEqual(mergeInlineBoxes([]), [])
   })
 })
