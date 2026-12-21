@@ -267,6 +267,25 @@ describe('修订工具栏与 tab 图标', () => {
     assert.doesNotMatch(tab, /review\.renderHint/u)
   })
 
+  it('修订模式保持批注 / 编辑两档：批注默认预览，源码只是只读查看切换', async () => {
+    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const reviewTab = await read('src/client/notebook/review/ReviewTab.tsx')
+    const codeView = await read('src/client/notebook/review/components/ReviewCodeView.tsx')
+    assert.match(tab, /\{ value: 'annotate' as const, label: <ModeSegment value="annotate" label=\{t\('edit\.viewAnnotate'\)\} \/> as unknown as string \}/u)
+    assert.match(tab, /\{ value: 'edit' as const, label: <ModeSegment value="edit" label=\{t\('edit\.viewEdit'\)\} \/> as unknown as string \}/u)
+    assert.doesNotMatch(tab, /value: 'preview' as const|value: 'source' as const/u, '不新增第三种修订模式')
+    assert.match(tab, /useState<'render' \| 'source'>\('render'\)/u, '批注模式默认进入预览')
+    assert.match(tab, /view=\{annotateView\}/u)
+    assert.match(tab, /sourceReadOnly/u)
+    assert.match(tab, /data-annotate-view=\{annotateView\}/u)
+    assert.match(tab, /annotateView === 'render' \? 'source' : 'render'/u)
+    assert.match(tab, /edit\.viewSource/u)
+    assert.match(tab, /edit\.viewPreview/u)
+    assert.match(reviewTab, /const activeView = props\.view \?\? review\.view/u)
+    assert.match(reviewTab, /onMouseUp=\{props\.sourceReadOnly === true \? undefined : review\.handleSelect\}/u, '只读查看源码时不接选区批注')
+    assert.match(codeView, /readonly onMouseUp\?: \(\) => void/u)
+  })
+
   it('右键文件的修订项使用 Desk One 图标，文案与预览头 tooltip 统一为进入修订模式', async () => {
     const index = await read('src/client/index.ts')
     const action = await read('src/client/notebook/DocReviewAction.tsx')

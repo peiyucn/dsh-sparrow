@@ -18,7 +18,7 @@ import { useReviewSession } from './hooks/useReviewSession.js'
 import { isSubmittedAnnotation } from './submitted.js'
 import { dismissReviewStartHint, readReviewStartHintDismissed } from './start-hint.js'
 import type { NoteReviewParams } from '../review-bridge.js'
-import type { NoteReviewInjected } from './types.js'
+import type { NoteReviewInjected, ReviewView } from './types.js'
 
 export interface ReviewEmbeddedHeaderProps {
   readonly loading: boolean
@@ -36,6 +36,8 @@ type ReviewProps =
     readonly embeddedHeader?: (props: ReviewEmbeddedHeaderProps) => ReactNode
     readonly onNotice?: (notice: string) => void
     readonly navigationParams?: NoteReviewParams
+    readonly view?: ReviewView
+    readonly sourceReadOnly?: boolean
   }
 
 
@@ -52,6 +54,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
   const data = useReviewDocument({ notebook, sessionId, target, tabVisible: info.tab.visible, t })
   const review = useReviewInteraction({ t, notebook, bridge, sessionId, target, data })
   const [startHintDismissed, setStartHintDismissed] = useState(() => readReviewStartHintDismissed())
+  const activeView = props.view ?? review.view
   useEffect(() => {
     if (data.notice !== null) props.onNotice?.(data.notice)
   }, [data.notice, props.onNotice])
@@ -111,7 +114,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
           path={target.path}
           title={data.page?.title}
           loading={data.loading}
-          view={review.view}
+          view={activeView}
           menuOpen={review.menuOpen}
           onMenuOpenChange={review.setMenuOpen}
           onSelectView={(next) => { review.setMenuOpen(false); review.setView(next) }}
@@ -151,7 +154,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
               >{t('review.startHintDismiss')}</button>
             </div>
           )}
-      {review.composer !== null && (review.view === 'render' || review.composer.startLine === undefined)
+      {review.composer !== null && (activeView === 'render' || review.composer.startLine === undefined)
         ? <div className="dsh-desk-review-preview-composer">{composerCard}</div>
         : null}
       {data.loading && data.page === null
@@ -167,14 +170,14 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
             )
           : (
               <div className="dsh-desk-review-scroll">
-                {review.view === 'render'
+                {activeView === 'render'
                   ? (
                       <ReviewDocumentView
                         t={t}
                         page={data.page}
                         markdownLabels={data.markdownLabels}
                         containerRef={review.renderRef}
-                        onMouseUp={review.handleSelect}
+                        onMouseUp={props.sourceReadOnly === true ? undefined : review.handleSelect}
                       />
                     )
                   : (

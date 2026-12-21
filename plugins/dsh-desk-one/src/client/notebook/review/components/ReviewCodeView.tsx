@@ -20,7 +20,7 @@ export function ReviewCodeView(props: {
   readonly hiddenAnnotationId?: string
 
   readonly composerCard: ReactElement | null
-  readonly onMouseUp: () => void
+  readonly onMouseUp?: () => void
   readonly onEditAnnotation: (annotation: DraftAnnotation) => void
   readonly onDeleteAnnotation: (id: string) => void
 }): ReactElement {
