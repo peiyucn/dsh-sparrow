@@ -25,6 +25,7 @@ Phase 1 只有 desk-one skill + 工具，触发依赖模型是否加载 skill，
 | 7 | 触发语义 | 任务性质 = 要求产出 / 修改 / 验证 / 协调 / 接手一个有落地结果的工作；代码 / 文件 / 配置 / 数据 / 文档 / 交付物 / 多步跟进都算 |
 | 8 | 触发时点 | 第一条实质性请求；第一句只是上下文时顺延；会话后来明显多步且尚未捕获时可补问一次；每会话最多问一次 |
 | 9 | 删除 | 新增 `desk_task_delete`，仅用户明确要求删除时用；带 revision；只删卡片，不删会话 / 分组 |
+| 10 | 建卡 / 补挂的泳道 | 按实际进度：已经开始做用 `doing`，尚未开始才用 `todo`；用户同意补挂已有 `todo` 任务且工作已开始时同次带 `status: 'doing'`；不因会话 running / idle 自动改状态 |
 
 ## 触发规则
 
@@ -57,7 +58,8 @@ Before asking:
 - If this conversation already created a matching task that is not linked, or the user names an existing task, ask whether to link this session to that task. On consent call desk_task_update with link_current_session=true and the task's current revision; do not create a duplicate.
 - When the user references another session that is linked to exactly one existing task and this session has no task yet, Desk One links this session to that task automatically; do not create a duplicate for that task.
 - If several existing tasks could match, ask the user which one; never guess.
-- If no existing task matches, ask whether to create one. On consent call desk_task_add with link_current_session=true, status todo, a title taken from the user's own wording, and a one-sentence body.
+- If no existing task matches, ask whether to create one. On consent call desk_task_add with link_current_session=true, a title taken from the user's own wording, and a one-sentence body. Choose status by actual progress: "doing" when the work has already started, "todo" only when it has not started.
+- When the user consents to link this session to an existing task that is still "todo" and the work has already started, pass status "doing" in the same desk_task_update call.
 Never create a task or change a link without the user's explicit consent. If the user declines, do not ask again in this session.
 ```
 
@@ -92,7 +94,7 @@ Never create a task or change a link without the user's explicit consent. If the
 ## 数据与边界
 
 - 不新增存储字段；复用任务 `sessionIds`。
-- 不自动改任务状态、截止日期、分组、颜色。
+- 不因会话 running / idle 自动改任务状态；仅用户同意建卡 / 补挂时按实际进度选择 `doing` / `todo`。不自动改截止日期、分组、颜色。
 - 不按正文语义跨会话自动搜索 / 猜测任务；只按本轮消息的正式会话引用与已有关联自动补挂唯一候选。
 - 不静默创建任务；除上述「引用会话自动补挂」外不静默改关联；读 `desk_task_list` 可以发生在询问之前。
 - 与 `10-task-capture.md` 的触发语义保持一致；本次放宽只改触发边界，不改变先问后建。
@@ -113,7 +115,7 @@ Never create a task or change a link without the user's explicit consent. If the
 
 ## 验收
 
-1. 新会话第一条实质性请求「帮我改一下这个页面」→ 只问一次；同意后建 `todo`，任务卡出现本会话 chip；无重复。
+1. 新会话第一条实质性请求「帮我改一下这个页面」→ 只问一次；同意后按实际进度建卡（已经开始做用 `doing`，尚未开始用 `todo`），任务卡出现本会话 chip；无重复。
 2. 同一会话后续轮次 → 不再主动问；只有会话后来明显多步且尚未捕获时允许补问一次。
 3. 「解释一下这个报错」「任务板怎么用？」→ 不问。
 4. 本会话已挂任务 → 不问。

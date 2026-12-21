@@ -28,11 +28,11 @@ export function registerTaskTools(ctx: Context, store: DeskStore): void {
   ctx.tools.register(defineTool({
     name: 'desk_task_add',
     host: 'independent',
-    description: 'Add a task to the user\'s desk board (todo lane by default). Title is required; due date is day-granular (YYYY-MM-DD). Set link_current_session true to attach this conversation to the task.',
+    description: 'Add a task to the user\'s desk board (todo lane by default). Title is required; due date is day-granular (YYYY-MM-DD). Set link_current_session true to attach this conversation to the task. Use status doing when the work has already started.',
     parameters: {
       title: { type: 'string', required: true, description: 'Task title (at most 200 characters).' },
       body: { type: 'string', description: 'Optional description / notes (at most 20000 characters).' },
-      status: { type: 'string', enum: TASK_STATUSES, description: 'Lane: todo (default), doing or done.' },
+      status: { type: 'string', enum: TASK_STATUSES, description: 'Lane: todo (default), doing or done. Use doing when the work has already started.' },
       color: { type: 'string', enum: NOTE_COLORS, description: 'Card color tag; defaults to "default".' },
       due_date: { type: 'string', description: 'Due date, YYYY-MM-DD.' },
       due_timezone: { type: 'string', description: 'IANA timezone for the due date (optional).' },
@@ -106,7 +106,7 @@ export function registerTaskTools(ctx: Context, store: DeskStore): void {
   ctx.tools.register(defineTool({
     name: 'desk_task_update',
     host: 'independent',
-    description: 'Update one desk task (title, description, lane, color, due date, order, group). Set link_current_session true to attach this conversation to an existing task; set unlink_current_session true or pass unlink_session_ids to detach linked sessions. Use desk_task_list to get the current revision and sessionIds first.',
+    description: 'Update one desk task (title, description, lane, color, due date, order, group). Set link_current_session true to attach this conversation to an existing task; if that task is still todo and the work has already started, also pass status doing. Set unlink_current_session true or pass unlink_session_ids to detach linked sessions. Use desk_task_list to get the current revision and sessionIds first.',
     parameters: {
       id: { type: 'string', required: true, description: 'Task id from desk_task_list.' },
       expected_revision: { type: 'number', required: true, description: 'Revision returned by desk_task_list.' },

@@ -202,6 +202,21 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(tab, /const scheduleGutterSync = useCallback\(\(\): void => \{[\s\S]*?window\.requestAnimationFrame\(\(\) => \{[\s\S]*?syncGutter\(true\)/u)
   })
 
+  it('行数变化重建行号格后重新对齐滚动位置，回车不让行号回跳', async () => {
+    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const start = tab.indexOf('const syncGutter = useCallback')
+    const end = tab.indexOf('const scheduleGutterSync = useCallback')
+    assert.ok(start >= 0 && end > start)
+    const sync = tab.slice(start, end)
+    const rebuildMeasure = sync.indexOf('measureRows(null)')
+    const incrementalMeasure = sync.indexOf('if (changed.length > 0) measureRows(changed)')
+    const resync = sync.lastIndexOf('if (gutter.scrollTop !== input.scrollTop) gutter.scrollTop = input.scrollTop')
+    assert.ok(rebuildMeasure >= 0, '行数变化时重建行号格并整栏测量')
+    assert.ok(incrementalMeasure > rebuildMeasure, '行数不变时只重量变化的行')
+    assert.ok(resync > incrementalMeasure, '整栏与增量测量完成后都要重新同步 scrollTop')
+    assert.doesNotMatch(sync.slice(rebuildMeasure, incrementalMeasure), /\breturn\b/u, '重建分支不能在重新同步前提前返回')
+  })
+
   it('批注只保留选区行内模式，整篇批注入口已移除', async () => {
     const tab = await read('src/client/file-edit/FileEditTab.tsx')
     const i18n = await read('src/client/i18n/review.ts')

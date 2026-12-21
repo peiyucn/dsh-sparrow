@@ -219,27 +219,28 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
       mirrorRowsRef.current = nextMeasured
       gutterHostRef.current = gutter
       measureRows(null)
-      return
-    }
-    const changed: number[] = []
-    for (let index = 0; index < lines.length; index += 1) {
-      const line = lines[index]
-      const nextText = line === '' ? '\u200b' : line
-      const cell = measured[index]
-      if (cell === undefined) continue
-      const current = cell.firstChild
-      if (current !== null && current.nodeType === Node.TEXT_NODE) {
-        if (current.nodeValue !== nextText) {
-          current.nodeValue = nextText
+    } else {
+      const changed: number[] = []
+      for (let index = 0; index < lines.length; index += 1) {
+        const line = lines[index]
+        const nextText = line === '' ? '\u200b' : line
+        const cell = measured[index]
+        if (cell === undefined) continue
+        const current = cell.firstChild
+        if (current !== null && current.nodeType === Node.TEXT_NODE) {
+          if (current.nodeValue !== nextText) {
+            current.nodeValue = nextText
+            changed.push(index)
+          }
+        } else if (cell.textContent !== nextText) {
+          const textNode = document.createTextNode(nextText)
+          cell.replaceChildren(textNode)
           changed.push(index)
         }
-      } else if (cell.textContent !== nextText) {
-        const textNode = document.createTextNode(nextText)
-        cell.replaceChildren(textNode)
-        changed.push(index)
       }
+      if (changed.length > 0) measureRows(changed)
     }
-    if (changed.length > 0) measureRows(changed)
+    if (gutter.scrollTop !== input.scrollTop) gutter.scrollTop = input.scrollTop
   }, [measureRows])
   const scheduleGutterSync = useCallback((): void => {
     if (pendingSyncRef.current) return
