@@ -181,7 +181,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
                     composerAnchor={review.composerAnchor}
                     composerCard={composerCard}
                     onEdit={startEdit}
-                    onDelete={(id) => { data.persist(data.annotations.filter(item => item.id !== id)) }}
+                    onDelete={review.deleteAnnotation}
                     onCloseAnnotation={review.closeAnnotation}
                   />
                 </ReviewDocumentView>
@@ -222,7 +222,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
         onSubmitAll={review.submitAll}
         onClose={() => review.setOverlay(null)}
         onEditAnnotation={startEdit}
-        onDeleteAnnotation={(id) => data.persist(data.annotations.filter(item => item.id !== id))}
+        onDeleteAnnotation={review.deleteAnnotation}
         onLocateAnnotation={(annotation) => {
           if (review.locateAnnotation(annotation)) review.setOverlay(null)
         }}

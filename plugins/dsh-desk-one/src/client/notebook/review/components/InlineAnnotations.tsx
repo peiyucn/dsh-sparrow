@@ -111,12 +111,16 @@ export function InlineAnnotations(props: {
       )
     }
   }
-  for (const placement of placements) {
-    const { annotation, anchor } = placement
-    if (annotation.id !== openAnnotationId) continue
+  const openPlacement = openAnnotationId === null ? undefined : placements.find(item => item.annotation.id === openAnnotationId)
+  const openGroup = openPlacement === undefined
+    ? []
+    : placements.filter(item => sameAnchor(item.anchor, openPlacement.anchor))
+  if (composer === null && openPlacement !== undefined && openGroup.length > 0) {
+    const anchor = openPlacement.anchor
+    const quote = openGroup[0]?.annotation.quote ?? ''
     layers.push(
       <div
-        key={`card-${annotation.id}`}
+        key={`card-${openGroup.map(item => item.annotation.id).join('-')}`}
         ref={openCardRef}
         data-review-overlay=""
         className="dsh-desk-review-inline-card"
@@ -126,9 +130,10 @@ export function InlineAnnotations(props: {
         }}
       >
         <div className="dsh-desk-review-inline-card-head">
-          <span className="dsh-desk-review-inline-quote">{quotePreview(annotation.quote)}</span>
-          <button type="button" className="dsh-desk-review-inline-link" onClick={() => { props.onEdit(annotation) }}>{t('review.edit')}</button>
-          <button type="button" className="dsh-desk-review-inline-link" onClick={() => { props.onDelete(annotation.id) }}>{t('review.delete')}</button>
+          <span className="dsh-desk-review-inline-quote">{quotePreview(quote)}</span>
+          {openGroup.length > 1
+            ? <span className="dsh-desk-review-inline-count">{t('review.recordAnnotations', { count: openGroup.length })}</span>
+            : null}
           <button
             type="button"
             className="dsh-desk-review-inline-link dsh-desk-review-inline-close"
@@ -137,7 +142,15 @@ export function InlineAnnotations(props: {
             onClick={props.onCloseAnnotation}
           >×</button>
         </div>
-        <p className="dsh-desk-review-inline-text">{annotation.text}</p>
+        {openGroup.map(({ annotation }) => (
+          <div className="dsh-desk-review-inline-entry" key={annotation.id}>
+            <p className="dsh-desk-review-inline-text">{annotation.text}</p>
+            <div className="dsh-desk-review-inline-entry-actions">
+              <button type="button" className="dsh-desk-review-inline-link" onClick={() => { props.onEdit(annotation) }}>{t('review.edit')}</button>
+              <button type="button" className="dsh-desk-review-inline-link" onClick={() => { props.onDelete(annotation.id) }}>{t('review.delete')}</button>
+            </div>
+          </div>
+        ))}
       </div>,
     )
   }

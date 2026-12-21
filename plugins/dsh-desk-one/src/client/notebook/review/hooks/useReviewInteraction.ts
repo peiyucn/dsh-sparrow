@@ -52,18 +52,23 @@ function annotationAtPoint(
 }
 
 
+function sameAnnotationAnchor(
+  left: Pick<DraftAnnotation, 'quote' | 'quoteOccurrence'>,
+  right: Pick<DraftAnnotation, 'quote' | 'quoteOccurrence'>,
+): boolean {
+  return (left.quoteOccurrence ?? 0) === (right.quoteOccurrence ?? 0)
+    && normalizeQuote(left.quote) === normalizeQuote(right.quote)
+}
+
+
 function findMatchingAnnotation(
   annotations: readonly DraftAnnotation[],
   target: Pick<DraftAnnotation, 'quote' | 'quoteOccurrence'>,
 ): DraftAnnotation | undefined {
-  const quote = normalizeQuote(target.quote)
-  const occurrence = target.quoteOccurrence ?? 0
   for (let index = annotations.length - 1; index >= 0; index -= 1) {
     const annotation = annotations[index]
     if (annotation === undefined) continue
-    if ((annotation.quoteOccurrence ?? 0) === occurrence && normalizeQuote(annotation.quote) === quote) {
-      return annotation
-    }
+    if (sameAnnotationAnchor(annotation, target)) return annotation
   }
   return undefined
 }
@@ -93,6 +98,7 @@ export interface ReviewInteractionController {
   readonly startCompose: (target: ComposeTarget, initialComment?: string) => void
   readonly closeAnnotation: () => void
   readonly locateAnnotation: (annotation: DraftAnnotation) => boolean
+  readonly deleteAnnotation: (id: string) => void
   readonly saveAnnotation: (comment: string) => void
   readonly submitAll: () => boolean
 }
@@ -178,7 +184,11 @@ export function useReviewInteraction(input: {
       if (composer !== null || event === undefined) return
       if (event.target instanceof Element && event.target.closest('a, button') !== null) return
       const hit = annotationAtPoint(rendered, annotations, event.clientX, event.clientY)
-      setOpenAnnotationId(current => hit !== undefined && current === hit.id ? null : hit?.id ?? null)
+      setOpenAnnotationId(current => {
+        if (hit === undefined) return null
+        const currentAnnotation = current === null ? undefined : annotations.find(annotation => annotation.id === current)
+        return currentAnnotation !== undefined && sameAnnotationAnchor(currentAnnotation, hit) ? null : hit.id
+      })
       return
     }
     const anchor = sel.anchorNode
@@ -215,14 +225,6 @@ export function useReviewInteraction(input: {
       setNotice(t('review.finishCurrentFirst'))
       return
     }
-    const existing = next.editingId === undefined ? findMatchingAnnotation(annotations, next) : undefined
-    if (existing !== undefined) {
-      setSelection(null)
-      window.getSelection()?.removeAllRanges()
-      setOpenAnnotationId(existing.id)
-      setNotice(t('review.annotationExists'))
-      return
-    }
     composerRefValue.current = next
     setInitialComment(initial)
     setComposerKey(current => current + 1)
@@ -234,7 +236,7 @@ export function useReviewInteraction(input: {
       const anchor = range === null ? null : anchorForRange(range, container)
       setComposerAnchor(anchor)
     }
-  }, [annotations, composer, setNotice, t])
+  }, [composer, setNotice, t])
 
   const closeAnnotation = useCallback((): void => {
     setOpenAnnotationId(null)
@@ -255,6 +257,16 @@ export function useReviewInteraction(input: {
     setOpenAnnotationId(annotation.id)
     return true
   }, [setNotice, t])
+
+  const deleteAnnotation = useCallback((id: string): void => {
+    const target = annotations.find(annotation => annotation.id === id)
+    const remaining = annotations.filter(annotation => annotation.id !== id)
+    persist(remaining)
+    setOpenAnnotationId(current => {
+      if (current !== id) return current
+      return target === undefined ? null : findMatchingAnnotation(remaining, target)?.id ?? null
+    })
+  }, [annotations, persist])
 
   const saveAnnotation = useCallback((comment: string): void => {
     const activeComposer = composerRefValue.current
@@ -363,6 +375,7 @@ export function useReviewInteraction(input: {
     startCompose,
     closeAnnotation,
     locateAnnotation,
+    deleteAnnotation,
     saveAnnotation,
     submitAll,
   }

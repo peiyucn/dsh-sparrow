@@ -243,6 +243,12 @@ export const REVIEW_CSS = `
   color: var(--dsw-alias-label-caption, #8a919f);
   font-size: 10px;
 }
+.dsh-desk-review-inline-count {
+  flex: none;
+  color: var(--dsh-desk-annotation-ink);
+  font-size: 10px;
+  white-space: nowrap;
+}
 .dsh-desk-review-inline-link {
   flex: none;
   appearance: none;
@@ -270,6 +276,22 @@ export const REVIEW_CSS = `
   padding: 0;
   font-size: 15px;
   line-height: 1;
+}
+.dsh-desk-review-inline-entry {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 0.5px solid color-mix(in srgb, var(--dsh-desk-annotation-accent) 26%, transparent);
+}
+.dsh-desk-review-inline-card-head + .dsh-desk-review-inline-entry {
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: 0;
+}
+.dsh-desk-review-inline-entry-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+  margin-top: 2px;
 }
 .dsh-desk-review-inline-text {
   margin: 4px 0 0;

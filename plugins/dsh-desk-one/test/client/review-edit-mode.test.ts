@@ -17,7 +17,7 @@ describe('批注编辑态：清楚区分修改原有批注与新建', () => {
     assert.match(tab, /const startEdit = \(annotation: DraftAnnotation\): void => \{[\s\S]*?review\.startCompose\([\s\S]*?editingId: annotation\.id[\s\S]*?\}, annotation\.text\)/u)
     assert.match(tab, /onEdit=\{startEdit\}/u)
     assert.match(tab, /onEditAnnotation=\{startEdit\}/u)
-    assert.match(tab, /onDeleteAnnotation=\{\(id\) => data\.persist/u)
+    assert.match(tab, /onDeleteAnnotation=\{review\.deleteAnnotation\}/u)
     assert.match(inline, /annotation\.id === hiddenAnnotationId/u, '编辑期间隐藏原批注就地面板')
     assert.match(inline, /props\.onDelete\(annotation\.id\)/u)
     assert.match(layers, /onEditAnnotation\(annotation\)/u)
