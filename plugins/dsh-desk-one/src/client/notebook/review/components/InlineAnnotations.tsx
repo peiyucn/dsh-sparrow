@@ -24,6 +24,8 @@ export function InlineAnnotations(props: {
   const composerRef = useRef<HTMLDivElement | null>(null)
   const fallback = composerCard !== null && composerRange === null
   const hasPopover = composerCard !== null || (!hidden && composer === null && openGroup.length > 0 && openRange !== null)
+  const openIds = openGroup.map(item => item.id).join(',')
+  const composerIdentity = composer === null ? '' : composer.editingId ?? 'new'
 
   useLayoutEffect(() => {
     if (!hasPopover || container === null) return
@@ -39,6 +41,8 @@ export function InlineAnnotations(props: {
     resize.observe(container)
     const content = container.querySelector<HTMLElement>('.dsh-desk-review-markdown')
     if (content !== null) resize.observe(content)
+    if (cardRef.current !== null) resize.observe(cardRef.current)
+    if (composerRef.current !== null) resize.observe(composerRef.current)
     window.addEventListener('resize', bump)
     if (fallback) container.addEventListener('scroll', bump, { passive: true })
     return () => {
@@ -47,7 +51,7 @@ export function InlineAnnotations(props: {
       window.removeEventListener('resize', bump)
       if (fallback) container.removeEventListener('scroll', bump)
     }
-  }, [container, fallback, hasPopover])
+  }, [composerIdentity, container, fallback, hasPopover, hidden, openIds])
 
   useLayoutEffect(() => {
     if (container === null) return
