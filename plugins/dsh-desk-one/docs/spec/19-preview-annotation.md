@@ -6,7 +6,7 @@
 
 - 修订 tab 仍只有两档：**批注 / 编辑**。批注的唯一形态就是预览批注——渲染后的 Markdown 上选中文字批注；批注不再提供源码视图，也不再有「查看源码 / 返回预览」切换。
 - 独立「笔记批注」页同样去掉「Markdown / 代码」视图菜单，只渲染预览批注；`ReviewCodeView`、`AnnotationCard`、`review.viewRender` / `review.viewSource`、`edit.viewSource` / `edit.viewPreview` 等源码视图代码与文案已移除。
-- 选区的 `mouseup` 挂在 `ReviewDocumentView` 根容器上，但只有落在 Markdown 正文包装层 `.dsh-desk-review-markdown` 内的选区才会生成批注；frontmatter 不参与选字批注。
+- 选区的 `mouseup` 挂在 `ReviewDocumentView` 根容器上；文本索引同样基于整个预览容器，frontmatter 与 Markdown 正文都能选字批注，批注浮层自身通过 `[data-review-overlay]` 排除在文本流之外。
 - **新锚点是文档版本 + 规范化渲染文本偏移**：
   - `DraftTextAnchor` 为 `{ start, end, documentHash }`，`start/end` 是正文 DOM 文本流（按块边界补空格、空白折叠后）的字符偏移；`documentHash` 是 `textFingerprint(currentText)`。
   - 新建批注保存 `textAnchor`；旧草稿没有 `textAnchor` 时仍按 `quote` + `quoteOccurrence` 的旧规则解析，成功解析后再次编辑保存会升级为 `textAnchor`。

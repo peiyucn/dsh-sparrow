@@ -79,7 +79,7 @@ export function useReviewInteraction(input: {
   const documentHash = useMemo(() => textFingerprint(data.currentText), [data.currentText])
   const anchors = useReviewAnchors({
     container,
-    contentKey: data.page?.body ?? '',
+    contentKey: data.currentText,
     annotations,
     documentHash,
     activeAnnotationId: openAnnotationId,

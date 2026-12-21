@@ -56,12 +56,7 @@ export function useReviewAnchors(input: {
       setIndexState(null)
       return
     }
-    const root = container.querySelector<HTMLElement>('.dsh-desk-review-markdown')
-    if (root === null) {
-      setIndexState(null)
-      return
-    }
-    setIndexState({ container, contentKey, index: createReviewTextIndex(root) })
+    setIndexState({ container, contentKey, index: createReviewTextIndex(container) })
   }, [container, contentKey])
 
   const index = indexState !== null && indexState.container === container && indexState.contentKey === contentKey

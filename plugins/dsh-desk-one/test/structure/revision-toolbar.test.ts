@@ -321,7 +321,7 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(inline, /clampedLeft\(cardAnchor\.left, container, 340\)/u)
     assert.match(inline, /top: `\$\{composerAnchor\.bottom \+ 6\}px`/u)
     assert.match(inline, /clampedLeft\(composerAnchor\.left, container, 380\)/u)
-    assert.match(anchors, /createReviewTextIndex\(root\)/u)
+    assert.match(anchors, /createReviewTextIndex\(container\)/u)
     assert.match(anchors, /CSS\.highlights\.set\(markName, normal\)/u)
     assert.match(anchors, /new Highlight\(\)/u)
     assert.match(anchorLib, /export function createReviewTextIndex/u)
