@@ -40,9 +40,13 @@ export function normalizeQuote(quote: string): string {
 }
 
 
-export function findQuoteInStream(raw: readonly (RawTextChar | null)[], quote: string): StreamMatch | null {
-  const needle = normalizeQuote(quote)
-  if (needle === '') return null
+interface NormalizedTextStream {
+  readonly chars: readonly { readonly ch: string; readonly rawIndex: number }[]
+  readonly haystack: string
+}
+
+
+function normalizedTextStream(raw: readonly (RawTextChar | null)[]): NormalizedTextStream {
   const chars: { readonly ch: string; readonly rawIndex: number }[] = []
   let pendingSpace = false
   for (let index = 0; index < raw.length; index += 1) {
@@ -61,8 +65,32 @@ export function findQuoteInStream(raw: readonly (RawTextChar | null)[], quote: s
     }
     chars.push({ ch: entry.char, rawIndex: index })
   }
-  const haystack = chars.map(item => item.ch).join('')
-  const start = haystack.indexOf(needle)
+  return { chars, haystack: chars.map(item => item.ch).join('') }
+}
+
+
+function occurrenceIndex(haystack: string, needle: string, occurrence: number): number {
+  if (needle === '' || occurrence < 0 || !Number.isInteger(occurrence)) return -1
+  let from = 0
+  let start = -1
+  for (let index = 0; index <= occurrence; index += 1) {
+    start = haystack.indexOf(needle, from)
+    if (start < 0) return -1
+    from = start + 1
+  }
+  return start
+}
+
+
+export function findQuoteInStream(
+  raw: readonly (RawTextChar | null)[],
+  quote: string,
+  occurrence = 0,
+): StreamMatch | null {
+  const needle = normalizeQuote(quote)
+  if (needle === '') return null
+  const { chars, haystack } = normalizedTextStream(raw)
+  const start = occurrenceIndex(haystack, needle, occurrence)
   if (start < 0) return null
   const firstRaw = raw[chars[start]?.rawIndex ?? -1]
   const lastChar = chars[start + needle.length - 1]
@@ -87,9 +115,14 @@ function nearestBlock(node: Text, root: HTMLElement): Element | null {
 }
 
 
-function collectStream(root: HTMLElement): { readonly raw: (RawTextChar | null)[]; readonly nodes: Text[] } {
+function collectStream(root: HTMLElement): {
+  readonly raw: (RawTextChar | null)[]
+  readonly nodes: Text[]
+  readonly nodeRawStarts: number[]
+} {
   const raw: (RawTextChar | null)[] = []
   const nodes: Text[] = []
+  const nodeRawStarts: number[] = []
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   let previousBlock: Element | null | undefined
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
@@ -102,17 +135,18 @@ function collectStream(root: HTMLElement): { readonly raw: (RawTextChar | null)[
     previousBlock = block
     const nodeIndex = nodes.length
     nodes.push(text)
+    nodeRawStarts.push(raw.length)
     for (let offset = 0; offset < text.data.length; offset += 1) {
       raw.push({ char: text.data[offset] ?? '', nodeIndex, offset })
     }
   }
-  return { raw, nodes }
+  return { raw, nodes, nodeRawStarts }
 }
 
 
-export function locateQuoteRange(root: HTMLElement, quote: string): Range | null {
+export function locateQuoteRange(root: HTMLElement, quote: string, occurrence = 0): Range | null {
   const { raw, nodes } = collectStream(root)
-  const match = findQuoteInStream(raw, quote)
+  const match = findQuoteInStream(raw, quote, occurrence)
   if (match === null) return null
   const startNode = nodes[match.startNode]
   const endNode = nodes[match.endNode]
@@ -125,6 +159,60 @@ export function locateQuoteRange(root: HTMLElement, quote: string): Range | null
     return null
   }
   return range
+}
+
+
+function rangeStartRawIndex(
+  range: Range,
+  nodes: readonly Text[],
+  nodeRawStarts: readonly number[],
+): number {
+  if (range.startContainer.nodeType === Node.TEXT_NODE) {
+    const nodeIndex = nodes.indexOf(range.startContainer as Text)
+    if (nodeIndex < 0) return -1
+    return (nodeRawStarts[nodeIndex] ?? 0) + range.startOffset
+  }
+  for (let nodeIndex = 0; nodeIndex < nodes.length; nodeIndex += 1) {
+    const node = nodes[nodeIndex]
+    if (node === undefined || !range.intersectsNode(node)) continue
+    let low = 0
+    let high = node.data.length
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2)
+      if (range.comparePoint(node, middle) < 0) low = middle + 1
+      else high = middle
+    }
+    return (nodeRawStarts[nodeIndex] ?? 0) + low
+  }
+  return -1
+}
+
+
+export function quoteOccurrenceForRange(root: HTMLElement, range: Range, quote: string): number {
+  const needle = normalizeQuote(quote)
+  if (needle === '') return 0
+  const { raw, nodes, nodeRawStarts } = collectStream(root)
+  const startRaw = rangeStartRawIndex(range, nodes, nodeRawStarts)
+  if (startRaw < 0) return 0
+  const { chars, haystack } = normalizedTextStream(raw)
+  let firstChar = chars.length
+  for (let index = 0; index < chars.length; index += 1) {
+    const entry = chars[index]
+    if (entry !== undefined && entry.rawIndex >= startRaw) {
+      firstChar = index
+      break
+    }
+  }
+  let from = 0
+  let occurrence = 0
+  while (from <= haystack.length) {
+    const index = haystack.indexOf(needle, from)
+    if (index < 0) return 0
+    if (index >= firstChar) return occurrence
+    occurrence += 1
+    from = index + 1
+  }
+  return 0
 }
 
 
@@ -158,4 +246,3 @@ export function anchorForRange(range: Range, container: HTMLElement): InlineAnch
 export function overlayDismissTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(OVERLAY_SELECTOR) !== null
 }
-

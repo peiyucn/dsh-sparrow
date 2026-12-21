@@ -74,6 +74,7 @@ export interface DraftAnnotation {
   readonly id: string
   readonly quote: string
   readonly text: string
+  readonly quoteOccurrence?: number
 
   readonly scope?: 'document'
 

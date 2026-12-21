@@ -58,6 +58,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
       quote: annotation.quote,
       ...annotation.startLine === undefined ? {} : { startLine: annotation.startLine },
       ...annotation.endLine === undefined ? {} : { endLine: annotation.endLine },
+      ...annotation.quoteOccurrence === undefined ? {} : { quoteOccurrence: annotation.quoteOccurrence },
       editingId: annotation.id,
     }, annotation.text)
   }
@@ -169,18 +170,19 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
                   containerRef={review.renderRef}
                   onMouseUp={review.handleSelect}
                   onRootChange={setRenderEl}
-                />
-                <InlineAnnotations
-                  t={t}
-                  container={renderEl}
-                  annotations={data.annotations}
-                  hiddenAnnotationId={review.composer?.editingId}
-                  composer={review.composer}
-                  composerAnchor={review.composerAnchor}
-                  composerCard={composerCard}
-                  onEdit={startEdit}
-                  onDelete={(id) => { data.persist(data.annotations.filter(item => item.id !== id)) }}
-                />
+                >
+                  <InlineAnnotations
+                    t={t}
+                    container={renderEl}
+                    annotations={data.annotations}
+                    hiddenAnnotationId={review.composer?.editingId}
+                    composer={review.composer}
+                    composerAnchor={review.composerAnchor}
+                    composerCard={composerCard}
+                    onEdit={startEdit}
+                    onDelete={(id) => { data.persist(data.annotations.filter(item => item.id !== id)) }}
+                  />
+                </ReviewDocumentView>
               </div>
             )}
       {review.selection === null || review.composer !== null || data.page === null
@@ -195,6 +197,9 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
                 quote: review.selection?.quote ?? '',
                 startLine: review.selection?.startLine,
                 endLine: review.selection?.endLine,
+                ...review.selection?.quoteOccurrence === undefined
+                  ? {}
+                  : { quoteOccurrence: review.selection.quoteOccurrence },
               })}
             >
               {t('review.annotate')}

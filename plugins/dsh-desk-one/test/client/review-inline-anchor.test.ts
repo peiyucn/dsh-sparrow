@@ -30,4 +30,12 @@ describe('预览批注的引用文字 -> DOM 文本流定位', () => {
     assert.equal(findQuoteInStream(stream('正文'), '   '), null)
     assert.equal(normalizeQuote(' a \n  b '), 'a b')
   })
+
+  it('同一段文字多次出现时按出现序号返回对应匹配', () => {
+    const raw = stream('重复 重复 重复')
+    assert.deepEqual(findQuoteInStream(raw, '重复', 1), { startNode: 0, startOffset: 3, endNode: 0, endOffset: 5 })
+    assert.deepEqual(findQuoteInStream(raw, '重复', 2), { startNode: 0, startOffset: 6, endNode: 0, endOffset: 8 })
+    assert.equal(findQuoteInStream(raw, '重复', 3), null)
+    assert.equal(findQuoteInStream(raw, '重复', -1), null)
+  })
 })

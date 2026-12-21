@@ -24,6 +24,7 @@ export function ReviewComposer(props: {
     if (input === null) return
     input.value = initialComment
     autoGrow(input)
+    input.focus({ preventScroll: true })
   }, [initialComment])
 
   const save = (): void => {
@@ -54,7 +55,6 @@ export function ReviewComposer(props: {
         className="dsh-desk-review-input"
         maxLength={REVIEW_COMMENT_MAX_CHARS}
         placeholder={t(editing ? 'review.editPlaceholder' : 'review.placeholder')}
-        autoFocus
         onInput={(event) => {
           const input = event.currentTarget
           autoGrow(input)

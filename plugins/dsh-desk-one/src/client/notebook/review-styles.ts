@@ -175,11 +175,10 @@ export const REVIEW_CSS = `
 }
 .dsh-desk-review-inline-layer {
   position: absolute;
-  top: 10px;
-  left: 2px;
+  top: 0;
+  left: 0;
   z-index: 5;
   pointer-events: none;
-  will-change: transform;
 }
 .dsh-desk-review-inline-mark {
   position: absolute;
@@ -567,6 +566,7 @@ export const REVIEW_CSS = `
   border-radius: 999px;
 }
 .dsh-desk-review-rendered {
+  position: relative;
   flex: 1;
   box-sizing: border-box;
   min-height: 0;

@@ -10,9 +10,10 @@
 - **主锚点是选中的渲染文字**（`quote`）；行号只是辅助：
   - 选中时与保存时都用 `locateQuoteInSource(currentText, quote)` 在源码里查找：先精确匹配，再空白折叠（`\s+`）匹配。
   - 找到 → 回填 `startLine/endLine`（多行引用按起止行）；找不到（跨粗体 / 链接 / 多单元格 / 被格式改写）→ 行号留空，不阻塞保存。
-  - 数据模型不变（`DraftAnnotation.startLine/endLine` 本来就可选）；`quote` 不因预览而改存源码原文；给 AI 的 `annotationMessage` 逻辑不变。
-- **就地批注**：选中渲染文字后浮动「批注」按钮仍在选中位置出现；点它后输入框（composer）浮在选中文字下方（不再固定在内容区顶部）；已保存的批注按引用文字在预览 DOM 中定位，高亮选中文字并在其下方显示批注卡片（引用预览 + 意见 + 编辑 / 删除）。定位是 best-effort：引用在预览 DOM 里找不到时，批注仍保留在底部「批注草稿」浮层中。
-- 实现：`inline-anchor.ts` 把预览容器的文本节点拼成带 `(nodeIndex, offset)` 的字符流，空白折叠后与 `quote` 匹配得到 Range；`InlineAnnotations.tsx` 用 `Range.getClientRects()` 取行盒，绘制半透明蓝色高亮（`.dsh-desk-review-inline-mark`）并在末尾行下方 6px 放置卡片 / composer；`Range` 重新计算于批注变化 / 容器尺寸变化，layer 跟随容器滚动（transform）。
+  - `DraftAnnotation.quoteOccurrence` 可选地记录引用在渲染文本流中的出现序号（从 0 开始；旧数据缺省按 0 处理），同一段文字重复出现时仍回到当时选中的那一处；`quote` 不因预览而改存源码原文；给 AI 的 `annotationMessage` 逻辑不变。
+- **就地批注**：选中渲染文字后浮动「批注」按钮仍在选中位置出现；点它后输入框（composer）贴在**这次选区**的选中文字下方（不再固定在内容区顶部，也不因同文重复而跳去第一处）；已保存的批注按引用文字与出现序号在预览 DOM 中原位高亮并在文字下方显示批注卡片（引用预览 + 意见 + 编辑 / 删除）。定位是 best-effort：引用在预览 DOM 里找不到时，批注仍保留在底部「批注草稿」浮层中。
+- 实现：`inline-anchor.ts` 把预览容器的文本节点拼成带 `(nodeIndex, offset)` 的字符流，空白折叠后与 `quote` 匹配得到 Range；`quoteOccurrenceForRange` 从实际选区算出出现序号。`InlineAnnotations.tsx` 渲染在 `.dsh-desk-review-rendered` 滚动容器内部（绝对定位的内容坐标），用 `Range.getClientRects()` 取行盒，绘制半透明蓝色高亮（`.dsh-desk-review-inline-mark`）并在末尾行下方 6px 放置卡片 / composer；卡片 / 输入框随预览内容原生滚动，左右按容器宽度收边，不再用外层正偏移 transform。
+- 输入框挂载时用 `focus({ preventScroll: true })` 聚焦，并仅在预览滚动容器内按需下滚到输入框完整可见；避免因聚焦下方节点让 `overflow: hidden` 的外层 stage 或页面被浏览器自动滚动（此前整篇预览会向上跳走、输入框看起来悬在顶部）。输入框随内容增高时 `ResizeObserver` 继续把它留在预览可视区内。
 - 输入框打开期间：点输入框 / 批注卡片 / 浮层以外的位置或按 Esc 不关闭；空内容「取消」一次即关，有内容需二次确认。编辑已有批注时隐藏原批注卡片，输入框出现在原批注位置并预填原意见、标题变「编辑批注 / 保存修改」，保存覆盖原记录并沿用 `createdAt`。
 - 批注草稿浮层仍逐条显示行号（有则显示）、引用与意见，并提供「编辑 / 删除」作为找不到预览锚点时的兜底入口。
 - 启动提示（spec 18）显示在批注模式内容区顶部；预览内不显示「只读」提示。
@@ -21,11 +22,11 @@
 ## 涉及文件
 
 - `src/client/notebook/review/format.ts`：`locateQuoteInSource`、`lineRangeText`；已删除 `annotationsByLine` / `selectedRangeOf`。
-- `src/client/notebook/review/types.ts`：`SelectionTarget` 行号可选。
-- `src/client/notebook/review/hooks/useReviewInteraction.ts`：`renderRef`、预览选区处理、保存时回填行号；删去 `view` / `menuOpen` / `codeRef` / `annotationsByLine` / `selectedRange`。
-- `src/client/notebook/review/ReviewTab.tsx` / `components/ReviewDocumentView.tsx`：只渲染预览、挂接选区与 composer 位置；`components/ReviewCodeView.tsx`、`components/AnnotationCard.tsx` 已删除。
+- `src/client/notebook/review/types.ts`：`SelectionTarget` / `ComposeTarget` 带 `quoteOccurrence`，行号可选。
+- `src/client/notebook/review/hooks/useReviewInteraction.ts`：`renderRef`、预览选区处理、记录选区出现序号、保存时回填行号与 `quoteOccurrence`；删去 `view` / `menuOpen` / `codeRef` / `annotationsByLine` / `selectedRange`。
+- `src/client/notebook/review/ReviewTab.tsx` / `components/ReviewDocumentView.tsx`：只渲染预览、把 `InlineAnnotations` 作为预览滚动容器的子节点挂接选区与就地 composer 位置；`components/ReviewCodeView.tsx`、`components/AnnotationCard.tsx` 已删除。
 - `components/ReviewHeader.tsx`：独立页只保留路径 / 复制 / 刷新，没有视图菜单。
-- `components/InlineAnnotations.tsx`、`inline-anchor.ts`：预览内高亮、就地批注卡片与就地 composer。
+- `components/InlineAnnotations.tsx`、`inline-anchor.ts`：按出现序号定位、预览内高亮、就地批注卡片与就地 composer；编辑/删除在浮层内不触发外层选区。
 - `components/ReviewDocumentView.tsx`：通过 `onRootChange` 把已挂载容器暴露给 InlineAnnotations。
 - `components/ReviewLayers.tsx`、`components/ReviewComposer.tsx`：草稿列表的行号 + 编辑 / 删除；无行号显示「选中文字」。
 - `src/client/file-edit/FileEditTab.tsx`：从编辑进入批注直接落到预览批注；不再传 `view` / `sourceReadOnly`。
@@ -39,12 +40,13 @@
 3. 无行号时 composer 显示「选中文字」，有行号显示第 N 行 / 范围。
 4. 批注草稿浮层可编辑 / 删除草稿，编辑覆盖原记录并沿用 `createdAt`。
 5. 原有未清理批注切编辑守卫、草稿、交给 AI 后自动清理等行为不变。
-6. 代码里不再出现源码批注视图 / 视图切换 / 行模式辅助；verify 全绿。
+6. 同一段文字多次出现时，选中的那一处打开/保存/编辑/滚动后仍是同一处；打开输入框不引起整篇预览跳走；输入框与卡片不超出预览宽度。
+7. 代码里不再出现源码批注视图 / 视图切换 / 行模式辅助；verify 全绿。
 
 ## 非目标
 
 - 不把行号当主锚点（行号只在能回填时附带）。
 - 不做渲染文字与源码字符级的精确位置映射。
-- 预览内高亮 / 就地卡片按引用文字在渲染 DOM 中 best-effort 定位；源文本在源码里被修改后可能导致渲染文字对不上（已提交批注仍按原规则随文件变化自动清理）。
-- 不改批注数据结构、不改提交协议。
+- 预览内高亮 / 就地卡片按引用文字 + 出现序号在渲染 DOM 中 best-effort 定位；源文本在源码里被修改后可能导致渲染文字对不上或出现序号变化（已提交批注仍按原规则随文件变化自动清理）。
+- 不改提交协议与源码行号回填规则；`quoteOccurrence` 是可选字段，旧批注仍可读写。
 - 不保留源码批注模式或源码只读查看入口。

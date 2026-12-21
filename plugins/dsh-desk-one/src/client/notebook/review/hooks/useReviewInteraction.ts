@@ -8,7 +8,9 @@ import { messageOf } from '../../../app/utils.js'
 import type { NotebookApi } from '../../api.js'
 import type { ReviewBridge } from '../../review-bridge.js'
 import { annotationMessage, locateQuoteInSource } from '../format.js'
-import { anchorForRange, locateQuoteRange, OVERLAY_SELECTOR, type InlineAnchor } from '../inline-anchor.js'
+import {
+  anchorForRange, locateQuoteRange, OVERLAY_SELECTOR, quoteOccurrenceForRange, type InlineAnchor,
+} from '../inline-anchor.js'
 import { persistReviewSession } from '../sessions.js'
 import { isSubmittedAnnotation, textFingerprint } from '../submitted.js'
 import type {
@@ -132,11 +134,11 @@ export function useReviewInteraction(input: {
     const liveRange = sel.getRangeAt(0)
     const rect = liveRange.getBoundingClientRect()
     const range = locateQuoteInSource(data.currentText, quote)
-    const selectionAnchor = anchorForRange(liveRange, rendered)
+    const quoteOccurrence = quoteOccurrenceForRange(rendered, liveRange, quote)
     setSelection({
       quote,
       ...range === undefined ? {} : { startLine: range.start, endLine: range.end },
-      ...selectionAnchor === null ? {} : { boxes: selectionAnchor.boxes },
+      quoteOccurrence,
       rect: { top: rect.top, left: rect.left },
     })
   }, [data.currentText])
@@ -144,7 +146,8 @@ export function useReviewInteraction(input: {
   const updateComposerAnchor = useCallback((): void => {
     const next = composerRefValue.current
     if (next === null || renderRef.current === null) return
-    const range = locateQuoteRange(renderRef.current, next.quote)
+    const range = locateQuoteRange(renderRef.current, next.quote, next.quoteOccurrence ?? 0)
+      ?? locateQuoteRange(renderRef.current, next.quote)
     if (range === null) return
     const anchor = anchorForRange(range, renderRef.current)
     if (anchor === null) return
@@ -162,7 +165,8 @@ export function useReviewInteraction(input: {
     setComposer(next)
     const container = renderRef.current
     if (container !== null) {
-      const range = locateQuoteRange(container, next.quote)
+      const range = locateQuoteRange(container, next.quote, next.quoteOccurrence ?? 0)
+        ?? locateQuoteRange(container, next.quote)
       const anchor = range === null ? null : anchorForRange(range, container)
         setComposerAnchor(anchor)
     }
@@ -181,12 +185,14 @@ export function useReviewInteraction(input: {
       : undefined
     const startLine = activeComposer.startLine ?? located?.start
     const endLine = activeComposer.endLine ?? located?.end
+    const quoteOccurrence = activeComposer.quoteOccurrence ?? previous?.quoteOccurrence
     const next: DraftAnnotation = {
       id: activeComposer.editingId ?? `${Date.now()}-${annotations.length}`,
       quote: activeComposer.quote,
       text,
       ...startLine === undefined ? {} : { startLine },
       ...endLine === undefined ? {} : { endLine },
+      ...quoteOccurrence === undefined ? {} : { quoteOccurrence },
       createdAt: previous?.createdAt ?? new Date().toISOString(),
     }
     persist(activeComposer.editingId === undefined

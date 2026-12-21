@@ -25,7 +25,7 @@ export function InlineAnnotations(props: {
   const { t, container, annotations, hiddenAnnotationId, composer, composerAnchor, composerCard } = props
   const [placements, setPlacements] = useState<readonly InlinePlacement[]>([])
   const [layoutVersion, setLayoutVersion] = useState(0)
-  const layerRef = useRef<HTMLDivElement | null>(null)
+  const composerRef = useRef<HTMLDivElement | null>(null)
 
   useLayoutEffect(() => {
     if (container === null) {
@@ -36,7 +36,8 @@ export function InlineAnnotations(props: {
       const next: InlinePlacement[] = []
       for (const annotation of annotations) {
         if (annotation.id === hiddenAnnotationId) continue
-        const range = locateQuoteRange(container, annotation.quote)
+        const range = locateQuoteRange(container, annotation.quote, annotation.quoteOccurrence ?? 0)
+          ?? locateQuoteRange(container, annotation.quote)
         if (range === null) continue
         const anchor = anchorForRange(range, container)
         if (anchor === null) continue
@@ -45,7 +46,10 @@ export function InlineAnnotations(props: {
       setPlacements(previous => samePlacements(previous, next) ? previous : next)
     }
     compute()
-    const resize = new ResizeObserver(() => { compute(); setLayoutVersion(current => current + 1) })
+    const resize = new ResizeObserver(() => {
+      compute()
+      setLayoutVersion(current => current + 1)
+    })
     resize.observe(container)
     let frame = 0
     const onResize = (): void => {
@@ -64,15 +68,22 @@ export function InlineAnnotations(props: {
   }, [annotations, container, hiddenAnnotationId])
 
   useLayoutEffect(() => {
-    const layer = layerRef.current
-    if (layer === null || container === null) return
-    const follow = (): void => {
-      layer.style.transform = `translate(${container.scrollLeft}px, ${container.scrollTop}px)`
+    const composerEl = composerRef.current
+    if (composerEl === null || container === null) return
+    const ensureVisible = (): void => {
+      const box = composerEl.getBoundingClientRect()
+      const bounds = container.getBoundingClientRect()
+      const overflow = box.bottom - (bounds.bottom - 10)
+      if (overflow <= 0) return
+      const maxScroll = container.scrollHeight - container.clientHeight
+      const next = Math.min(container.scrollTop + overflow, maxScroll)
+      if (next > container.scrollTop) container.scrollTop = next
     }
-    follow()
-    container.addEventListener('scroll', follow, { passive: true })
-    return () => { container.removeEventListener('scroll', follow) }
-  }, [container, layoutVersion])
+    ensureVisible()
+    const resize = new ResizeObserver(ensureVisible)
+    resize.observe(composerEl)
+    return () => { resize.disconnect() }
+  }, [composerAnchor, composerCard, container, layoutVersion])
 
   if (container === null) return null
   const layers: ReactElement[] = []
@@ -95,7 +106,10 @@ export function InlineAnnotations(props: {
         key={`card-${annotation.id}`}
         data-review-overlay=""
         className="dsh-desk-review-inline-card"
-        style={{ top: `${anchor.bottom + 6}px`, left: `${Math.max(anchor.left, 0)}px` }}
+        style={{
+          top: `${anchor.bottom + 6}px`,
+          left: `${clampedLeft(anchor.left, container, 340)}px`,
+        }}
       >
         <div className="dsh-desk-review-inline-card-head">
           <span className="dsh-desk-review-inline-quote">{quotePreview(annotation.quote)}</span>
@@ -110,15 +124,27 @@ export function InlineAnnotations(props: {
     layers.push(
       <div
         key={`composer-${composer?.editingId ?? 'new'}`}
+        ref={composerRef}
         data-review-overlay=""
         className="dsh-desk-review-inline-composer"
-        style={{ top: `${composerAnchor.bottom + 6}px`, left: `${Math.max(composerAnchor.left, 0)}px` }}
+        style={{
+          top: `${composerAnchor.bottom + 6}px`,
+          left: `${clampedLeft(composerAnchor.left, container, 380)}px`,
+        }}
       >
         {composerCard}
       </div>,
     )
   }
-  return <div ref={layerRef} className="dsh-desk-review-inline-layer">{layers}</div>
+  return <div data-review-overlay="" className="dsh-desk-review-inline-layer">{layers}</div>
+}
+
+function clampedLeft(anchorLeft: number, container: HTMLElement, maxWidth: number): number {
+  const visibleWidth = container.clientWidth
+  const width = visibleWidth >= maxWidth + 48 ? maxWidth : Math.max(120, visibleWidth - 44)
+  const minimum = container.scrollLeft + 8
+  const maximum = Math.max(minimum, container.scrollLeft + visibleWidth - width - 12)
+  return Math.min(Math.max(anchorLeft, minimum), maximum)
 }
 
 function quotePreview(quote: string): string {
