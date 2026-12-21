@@ -10,12 +10,16 @@ const readSource = (relative: string) => readFile(
 )
 
 describe('批注编辑态：清楚区分修改原有批注与新建', () => {
-  it('编辑已有批注从批注草稿列表发起，输入框预填原意见', async () => {
+  it('编辑已有批注从就地卡片或批注草稿列表发起，输入框预填原意见', async () => {
     const tab = await readSource('notebook/review/ReviewTab.tsx')
     const layers = await readSource('notebook/review/components/ReviewLayers.tsx')
-    assert.match(tab, /onEditAnnotation=\{\(annotation\) => review\.startCompose\(/u)
-    assert.match(tab, /editingId: annotation\.id/u)
-    assert.match(tab, /\}, annotation\.text\)/u)
+    const inline = await readSource('notebook/review/components/InlineAnnotations.tsx')
+    assert.match(tab, /const startEdit = \(annotation: DraftAnnotation\): void => \{[\s\S]*?review\.startCompose\([\s\S]*?editingId: annotation\.id[\s\S]*?\}, annotation\.text\)/u)
+    assert.match(tab, /onEdit=\{startEdit\}/u)
+    assert.match(tab, /onEditAnnotation=\{startEdit\}/u)
+    assert.match(tab, /onDeleteAnnotation=\{\(id\) => data\.persist/u)
+    assert.match(inline, /annotation\.id === hiddenAnnotationId/u, '编辑期间隐藏原批注就地面板')
+    assert.match(inline, /props\.onDelete\(annotation\.id\)/u)
     assert.match(layers, /onEditAnnotation\(annotation\)/u)
     assert.match(layers, /onDeleteAnnotation\(annotation\.id\)/u)
   })

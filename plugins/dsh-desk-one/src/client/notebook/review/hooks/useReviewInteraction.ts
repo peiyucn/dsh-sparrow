@@ -8,6 +8,7 @@ import { messageOf } from '../../../app/utils.js'
 import type { NotebookApi } from '../../api.js'
 import type { ReviewBridge } from '../../review-bridge.js'
 import { annotationMessage, locateQuoteInSource } from '../format.js'
+import { anchorForRange, locateQuoteRange, OVERLAY_SELECTOR, type InlineAnchor } from '../inline-anchor.js'
 import { persistReviewSession } from '../sessions.js'
 import { isSubmittedAnnotation, textFingerprint } from '../submitted.js'
 import type {
@@ -33,11 +34,13 @@ export interface ReviewInteractionController {
   readonly composerRef: MutableRefObject<HTMLDivElement | null>
   readonly floatRef: MutableRefObject<HTMLButtonElement | null>
   readonly floatPos: { readonly top: number; readonly left: number } | undefined
+  readonly composerAnchor: InlineAnchor | null
   readonly setOverlay: (overlay: OverlayKind | null) => void
   readonly toggleOverlay: (kind: OverlayKind) => void
   readonly openOverlay: (kind: OverlayKind) => void
   readonly setDiffOpen: (open: boolean) => void
   readonly handleSelect: () => void
+  readonly updateComposerAnchor: () => void
   readonly cancelSelection: () => void
   readonly startCompose: (target: ComposeTarget, initialComment?: string) => void
   readonly saveAnnotation: (comment: string) => void
@@ -59,6 +62,7 @@ export function useReviewInteraction(input: {
   const [composer, setComposer] = useState<ComposeTarget | null>(null)
   const [composerKey, setComposerKey] = useState(0)
   const [initialComment, setInitialComment] = useState('')
+  const [composerAnchor, setComposerAnchor] = useState<InlineAnchor | null>(null)
   const composerRefValue = useRef<ComposeTarget | null>(null)
   const [overlay, setOverlay] = useState<OverlayKind | null>(null)
   const [diffOpen, setDiffOpen] = useState(false)
@@ -76,6 +80,7 @@ export function useReviewInteraction(input: {
       if (eventTarget.closest('.dsh-desk-review-layer') !== null) return
       if (eventTarget.closest('.dsh-desk-review-bar') !== null) return
       if (composerRef.current?.contains(eventTarget) === true) return
+      if (eventTarget.closest(OVERLAY_SELECTOR) !== null) return
       setOverlay(null)
     }
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -92,6 +97,7 @@ export function useReviewInteraction(input: {
 
   const cancelSelection = useCallback((): void => {
     composerRefValue.current = null
+    setComposerAnchor(null)
     setComposer(null)
     setSelection(null)
     window.getSelection()?.removeAllRanges()
@@ -123,14 +129,27 @@ export function useReviewInteraction(input: {
     if (!rendered.contains(anchor) || !rendered.contains(focus)) return
     const quote = sel.toString().replace(/\n+$/u, '').trim()
     if (quote === '') return
-    const rect = sel.getRangeAt(0).getBoundingClientRect()
+    const liveRange = sel.getRangeAt(0)
+    const rect = liveRange.getBoundingClientRect()
     const range = locateQuoteInSource(data.currentText, quote)
+    const selectionAnchor = anchorForRange(liveRange, rendered)
     setSelection({
       quote,
       ...range === undefined ? {} : { startLine: range.start, endLine: range.end },
+      ...selectionAnchor === null ? {} : { boxes: selectionAnchor.boxes },
       rect: { top: rect.top, left: rect.left },
     })
   }, [data.currentText])
+
+  const updateComposerAnchor = useCallback((): void => {
+    const next = composerRefValue.current
+    if (next === null || renderRef.current === null) return
+    const range = locateQuoteRange(renderRef.current, next.quote)
+    if (range === null) return
+    const anchor = anchorForRange(range, renderRef.current)
+    if (anchor === null) return
+    setComposerAnchor(anchor)
+  }, [])
 
   const startCompose = useCallback((next: ComposeTarget, initial = ''): void => {
     if (composer !== null || composerRefValue.current !== null) {
@@ -141,6 +160,12 @@ export function useReviewInteraction(input: {
     setInitialComment(initial)
     setComposerKey(current => current + 1)
     setComposer(next)
+    const container = renderRef.current
+    if (container !== null) {
+      const range = locateQuoteRange(container, next.quote)
+      const anchor = range === null ? null : anchorForRange(range, container)
+        setComposerAnchor(anchor)
+    }
   }, [composer, setNotice, t])
 
   const saveAnnotation = useCallback((comment: string): void => {
@@ -171,6 +196,7 @@ export function useReviewInteraction(input: {
       persistReviewSession(notebook, { sessionId, workspaceId: target.workspaceId, fileId: target.fileId, annotated: true })
     }
     composerRefValue.current = null
+    setComposerAnchor(null)
     setComposer(null)
     setSelection(null)
     window.getSelection()?.removeAllRanges()
@@ -206,6 +232,13 @@ export function useReviewInteraction(input: {
     ? undefined
     : { top: Math.max(selection.rect.top - rootRect.top - 34, 8), left: Math.max(selection.rect.left - rootRect.left, 8) }
 
+  useEffect(() => {
+    if (composer === null) return
+    const onResize = (): void => { updateComposerAnchor() }
+    window.addEventListener('resize', onResize)
+    return () => { window.removeEventListener('resize', onResize) }
+  }, [composer, updateComposerAnchor])
+
   return {
     selection,
     composer,
@@ -218,11 +251,13 @@ export function useReviewInteraction(input: {
     composerRef,
     floatRef,
     floatPos,
+    composerAnchor,
     setOverlay,
     toggleOverlay: (kind) => setOverlay(current => current === kind ? null : kind),
     openOverlay: (kind) => setOverlay(kind),
     setDiffOpen,
     handleSelect,
+    updateComposerAnchor,
     cancelSelection,
     startCompose,
     saveAnnotation,

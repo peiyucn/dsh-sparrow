@@ -1,6 +1,6 @@
 
 
-import type { ReactElement, RefObject } from 'react'
+import { useEffect, useRef, type ReactElement, type RefObject } from 'react'
 import { MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { NotebookPageResponse } from '../../../../notebook-contract.js'
@@ -13,10 +13,17 @@ export function ReviewDocumentView(props: {
   readonly markdownLabels: MarkdownLabels
   readonly containerRef?: RefObject<HTMLDivElement | null>
   readonly onMouseUp?: () => void
+  readonly onRootChange?: (element: HTMLDivElement | null) => void
 }): ReactElement {
-  const { t, page, markdownLabels } = props
+  const { t, page, markdownLabels, containerRef, onRootChange } = props
+  const localRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const element = localRef.current
+    if (containerRef !== undefined) containerRef.current = element
+    onRootChange?.(element)
+  }, [containerRef, onRootChange])
   return (
-    <div ref={props.containerRef} className="dsh-desk-review-rendered" onMouseUp={props.onMouseUp}>
+    <div ref={localRef} className="dsh-desk-review-rendered" onMouseUp={props.onMouseUp}>
       {page.fields.length === 0 ? null : (
         <dl className="dsh-desk-review-frontmatter" aria-label={t('review.frontmatter')}>
           {page.fields.map(field => (

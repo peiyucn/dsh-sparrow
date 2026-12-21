@@ -11,8 +11,10 @@
   - 选中时与保存时都用 `locateQuoteInSource(currentText, quote)` 在源码里查找：先精确匹配，再空白折叠（`\s+`）匹配。
   - 找到 → 回填 `startLine/endLine`（多行引用按起止行）；找不到（跨粗体 / 链接 / 多单元格 / 被格式改写）→ 行号留空，不阻塞保存。
   - 数据模型不变（`DraftAnnotation.startLine/endLine` 本来就可选）；`quote` 不因预览而改存源码原文；给 AI 的 `annotationMessage` 逻辑不变。
-- composer 固定显示在内容区顶部（header / 提示条之后、滚动区之前），不随预览滚走；没有行号时标题显示「选中文字」，有行号时显示「第 N 行」/ 起止范围。输入框一旦打开，点其它位置 / Esc 不关闭；空内容「取消」一次即关，有内容需二次确认。
-- 批注草稿浮层逐条显示行号（有则显示）、引用与意见，并提供「编辑 / 删除」：编辑预填原意见、标题变「编辑批注 / 保存修改」，保存覆盖原记录并沿用 `createdAt`；删除即移除该草稿。
+- **就地批注**：选中渲染文字后浮动「批注」按钮仍在选中位置出现；点它后输入框（composer）浮在选中文字下方（不再固定在内容区顶部）；已保存的批注按引用文字在预览 DOM 中定位，高亮选中文字并在其下方显示批注卡片（引用预览 + 意见 + 编辑 / 删除）。定位是 best-effort：引用在预览 DOM 里找不到时，批注仍保留在底部「批注草稿」浮层中。
+- 实现：`inline-anchor.ts` 把预览容器的文本节点拼成带 `(nodeIndex, offset)` 的字符流，空白折叠后与 `quote` 匹配得到 Range；`InlineAnnotations.tsx` 用 `Range.getClientRects()` 取行盒，绘制半透明蓝色高亮（`.dsh-desk-review-inline-mark`）并在末尾行下方 6px 放置卡片 / composer；`Range` 重新计算于批注变化 / 容器尺寸变化，layer 跟随容器滚动（transform）。
+- 输入框打开期间：点输入框 / 批注卡片 / 浮层以外的位置或按 Esc 不关闭；空内容「取消」一次即关，有内容需二次确认。编辑已有批注时隐藏原批注卡片，输入框出现在原批注位置并预填原意见、标题变「编辑批注 / 保存修改」，保存覆盖原记录并沿用 `createdAt`。
+- 批注草稿浮层仍逐条显示行号（有则显示）、引用与意见，并提供「编辑 / 删除」作为找不到预览锚点时的兜底入口。
 - 启动提示（spec 18）显示在批注模式内容区顶部；预览内不显示「只读」提示。
 - 渲染器仍用官方 `MarkdownText`（不解析 mdast 位置、不改官方组件）；不引入新依赖。
 
@@ -23,6 +25,8 @@
 - `src/client/notebook/review/hooks/useReviewInteraction.ts`：`renderRef`、预览选区处理、保存时回填行号；删去 `view` / `menuOpen` / `codeRef` / `annotationsByLine` / `selectedRange`。
 - `src/client/notebook/review/ReviewTab.tsx` / `components/ReviewDocumentView.tsx`：只渲染预览、挂接选区与 composer 位置；`components/ReviewCodeView.tsx`、`components/AnnotationCard.tsx` 已删除。
 - `components/ReviewHeader.tsx`：独立页只保留路径 / 复制 / 刷新，没有视图菜单。
+- `components/InlineAnnotations.tsx`、`inline-anchor.ts`：预览内高亮、就地批注卡片与就地 composer。
+- `components/ReviewDocumentView.tsx`：通过 `onRootChange` 把已挂载容器暴露给 InlineAnnotations。
 - `components/ReviewLayers.tsx`、`components/ReviewComposer.tsx`：草稿列表的行号 + 编辑 / 删除；无行号显示「选中文字」。
 - `src/client/file-edit/FileEditTab.tsx`：从编辑进入批注直接落到预览批注；不再传 `view` / `sourceReadOnly`。
 - `src/client/i18n/review.ts`、`editor.ts`、`review-styles.ts`、spec 07/16/18、README 中英。
@@ -41,6 +45,6 @@
 
 - 不把行号当主锚点（行号只在能回填时附带）。
 - 不做渲染文字与源码字符级的精确位置映射。
-- 本轮不做预览内批注高亮 / 悬浮气泡定位（后续可用 quote 在渲染 DOM 里做 best-effort 高亮）。
+- 预览内高亮 / 就地卡片按引用文字在渲染 DOM 中 best-effort 定位；源文本在源码里被修改后可能导致渲染文字对不上（已提交批注仍按原规则随文件变化自动清理）。
 - 不改批注数据结构、不改提交协议。
 - 不保留源码批注模式或源码只读查看入口。

@@ -1,6 +1,7 @@
 
 
 import type { NotebookApi } from '../api.js'
+import type { InlineBox } from './inline-anchor.js'
 import type { ReviewBridge } from '../review-bridge.js'
 
 
@@ -28,6 +29,7 @@ export interface SelectionTarget {
   readonly quote: string
   readonly startLine?: number
   readonly endLine?: number
+  readonly boxes?: readonly InlineBox[]
 
   readonly rect: { readonly top: number; readonly left: number }
 }

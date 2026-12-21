@@ -1,10 +1,12 @@
 
 
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
+import type { DraftAnnotation } from '../../../notebook-contract.js'
 import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { LOCALE_NAMESPACE } from '../../../constants.js'
 import { DeskTabGlyph } from '../../tabIcons.js'
+import { InlineAnnotations } from './components/InlineAnnotations.js'
 import { ReviewComposer } from './components/ReviewComposer.js'
 import { ReviewDocumentView } from './components/ReviewDocumentView.js'
 import { ReviewHeader } from './components/ReviewHeader.js'
@@ -50,6 +52,15 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
   const data = useReviewDocument({ notebook, sessionId, target, tabVisible: info.tab.visible, t })
   const review = useReviewInteraction({ t, notebook, bridge, sessionId, target, data })
   const [startHintDismissed, setStartHintDismissed] = useState(() => readReviewStartHintDismissed())
+  const [renderEl, setRenderEl] = useState<HTMLDivElement | null>(null)
+  const startEdit = (annotation: DraftAnnotation): void => {
+    review.startCompose({
+      quote: annotation.quote,
+      ...annotation.startLine === undefined ? {} : { startLine: annotation.startLine },
+      ...annotation.endLine === undefined ? {} : { endLine: annotation.endLine },
+      editingId: annotation.id,
+    }, annotation.text)
+  }
   useEffect(() => {
     if (data.notice !== null) props.onNotice?.(data.notice)
   }, [data.notice, props.onNotice])
@@ -138,9 +149,6 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
               >{t('review.startHintDismiss')}</button>
             </div>
           )}
-      {review.composer !== null
-        ? <div className="dsh-desk-review-preview-composer">{composerCard}</div>
-        : null}
       {data.loading && data.page === null
         ? <p className="dsh-desk-notebook-hint">{t('state.loading')}</p>
         : data.page === null
@@ -153,13 +161,25 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
               </div>
             )
           : (
-              <div className="dsh-desk-review-scroll">
+              <div className="dsh-desk-review-stage">
                 <ReviewDocumentView
                   t={t}
                   page={data.page}
                   markdownLabels={data.markdownLabels}
                   containerRef={review.renderRef}
                   onMouseUp={review.handleSelect}
+                  onRootChange={setRenderEl}
+                />
+                <InlineAnnotations
+                  t={t}
+                  container={renderEl}
+                  annotations={data.annotations}
+                  hiddenAnnotationId={review.composer?.editingId}
+                  composer={review.composer}
+                  composerAnchor={review.composerAnchor}
+                  composerCard={composerCard}
+                  onEdit={startEdit}
+                  onDelete={(id) => { data.persist(data.annotations.filter(item => item.id !== id)) }}
                 />
               </div>
             )}
@@ -194,12 +214,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
         onToggleDiff={() => review.setDiffOpen(!review.diffOpen)}
         onSubmitAll={review.submitAll}
         onClose={() => review.setOverlay(null)}
-        onEditAnnotation={(annotation) => review.startCompose({
-          quote: annotation.quote,
-          ...annotation.startLine === undefined ? {} : { startLine: annotation.startLine },
-          ...annotation.endLine === undefined ? {} : { endLine: annotation.endLine },
-          editingId: annotation.id,
-        }, annotation.text)}
+        onEditAnnotation={startEdit}
         onDeleteAnnotation={(id) => data.persist(data.annotations.filter(item => item.id !== id))}
       />
       <ReviewSubmitBar

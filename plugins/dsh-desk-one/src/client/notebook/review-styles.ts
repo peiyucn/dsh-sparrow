@@ -165,14 +165,90 @@ export const REVIEW_CSS = `
   font-size: 12px;
   font-weight: 600;
 }
-.dsh-desk-review-scroll {
+.dsh-desk-review-stage {
+  position: relative;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
   padding: 10px 2px 12px;
+  overflow: hidden;
+}
+.dsh-desk-review-inline-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  pointer-events: none;
+  will-change: transform;
+}
+.dsh-desk-review-inline-mark {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 16%, transparent);
+  box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 60%, transparent);
+  pointer-events: none;
+}
+.dsh-desk-review-inline-card {
+  position: absolute;
+  width: min(340px, calc(100cqw - 48px));
+  box-sizing: border-box;
+  padding: 7px 9px 8px;
+  border-left: 2px solid var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6);
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #ffffff));
+  box-shadow: var(--dsw-elevation-prominent, 0 4px 12px rgba(0, 0, 0, 0.16));
+  outline: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
+  outline-offset: -0.5px;
+  pointer-events: auto;
+}
+.dsh-desk-review-inline-composer {
+  position: absolute;
+  width: min(380px, calc(100cqw - 48px));
+  pointer-events: auto;
+}
+.dsh-desk-review-inline-composer .dsh-desk-review-composer {
+  margin: 0;
+  background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #ffffff));
+  box-shadow: var(--dsw-elevation-prominent, 0 4px 12px rgba(0, 0, 0, 0.16));
+}
+.dsh-desk-review-inline-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.dsh-desk-review-inline-quote {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--dsw-alias-label-caption, #8a919f);
+  font-size: 10px;
+}
+.dsh-desk-review-inline-link {
+  flex: none;
+  appearance: none;
+  border: 0;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--dsw-alias-state-business-primary, #4176e6);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+.dsh-desk-review-inline-link:hover {
+  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.05));
+}
+.dsh-desk-review-inline-text {
+  margin: 4px 0 0;
+  color: var(--dsw-alias-label-primary, #1f2329);
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 .dsh-desk-review-card {
   border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
@@ -421,14 +497,6 @@ export const REVIEW_CSS = `
   outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-label-on-color, #ffffff);
   outline-offset: 1px;
 }
-.dsh-desk-review-preview-composer {
-  flex: none;
-  margin: 0 0 8px;
-}
-.dsh-desk-review-preview-composer .dsh-desk-review-composer {
-  margin-left: 0;
-}
-
 .dsh-desk-review-annohead {
   display: flex;
   align-items: center;
