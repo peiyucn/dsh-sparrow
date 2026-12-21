@@ -104,7 +104,7 @@
   批注 / 改动浮层仍用官方菜单面（menu surface token + 圆角 + elevation），其底边与按钮顶留 4px 间距；点击浮层外或按 Esc 关闭；提交 / 收起用官方 Button；
 - frontmatter：MD 视图在正文前把 `page.fields` 内联渲染为只读元数据块，随内容一起滚动，**不吸顶**（与官方 markdown 展示一致）；frontmatter 不再以源码块显示（源码视图已移除）。
 - 本轮基线：**按审阅会话（sessionId）** 持久化在宿主 `desk_one` 域的 `note-baseline` 记录（不是浏览器 storage，清浏览器缓存不丢；正文上限 1MB（与可审阅文件上限一致），超限删除宿主记录、只保留内存基线；最多保留 200 条按 `updatedAt` 淘汰）。打开审阅时若无该会话的基线，自动取当前正文作为本轮基线；刷新 / 重开同一个 tab 不重置；新开一个审阅会话即自动开始新一轮，不再提供「以当前为基线」按钮。
-- 侧栏标记：审阅会话在官方 `sidebar.session.row.leading`（root 级，16px 前置格）注册 **Desk One 徽标字形（「✦」）**标记，图标本身染官方业务蓝（`--dsw-alias-state-business-primary`，不加底色 / 圆底）；审阅 tab 标题仍用笔记功能区 tab 图标（面板内保持单色，与相邻 tab 标题一致）；标记由宿主 `desk_one` 域的 `review-session` 节点持久化（每会话一条，上限 500 条按 `updatedAt` 淘汰），客户端启动时 hydrate；**标记只在首次批注 / 新建专用会话后写入**，当前会话仅打开审阅 tab 不写；点会话行徽标可清除误标记（只删标记，不删会话或批注）；行处于运行 / 待处理状态时官方用状态点替换该格，此时同一标记改注册到 `sidebar.session.row.trailing`（时间标签后）继续显示；归档行不显示。
+- 侧栏标记：审阅会话在官方 `sidebar.session.row.leading`（root 级，16px 前置格）注册 **Desk One 徽标字形（「✦」）**标记，图标本身用批注 warning 橙色（`--dsw-alias-state-warn-label`，不加底色 / 圆底）；审阅 tab 标题仍用笔记功能区 tab 图标（面板内保持单色，与相邻 tab 标题一致）；标记由宿主 `desk_one` 域的 `review-session` 节点持久化（每会话一条，上限 500 条按 `updatedAt` 淘汰），客户端启动时 hydrate；**标记只在首次批注 / 新建专用会话后写入**，当前会话仅打开审阅 tab 不写；点会话行徽标可清除误标记（只删标记，不删会话或批注）；行处于运行 / 待处理状态时官方用状态点替换该格，此时同一标记改注册到 `sidebar.session.row.trailing`（时间标签后）继续显示；归档行不显示。
 - 视觉规范：入口页、审阅 tab、官方预览按钮统一用官方主题 token 与官方基础组件
   （Button / Input / SegmentedTabs / Pill / Tag / Modal），不自造按钮/胶囊样式；
   官方预览头部的「审阅视图」按钮与相邻头部按钮一致（官方 ghost 图标按钮，无彩色底、同一间距），仅图标本身（「✦」同桌标记）与侧栏审阅标记同用官方业务蓝；16px 头部尺寸下该字形描边按 2.0 输出（24 网格的 1.6 缩到 16px 只剩约 1.07px，会被抗锯齿吃掉）。底部按钮使用官方主按钮材质，不复制自定义玻璃组件。

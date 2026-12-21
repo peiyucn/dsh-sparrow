@@ -3,6 +3,10 @@
 export const REVIEW_CSS = `
 .dsh-desk-review {
   container-type: inline-size;
+  --dsh-desk-annotation-accent: var(--dsw-alias-state-warn-primary, #f59e0b);
+  --dsh-desk-annotation-ink: var(--dsw-alias-state-warn-label, #dd8629);
+  --dsh-desk-annotation-soft: var(--dsw-alias-state-warn-tertiary, #fef5e7);
+  --dsh-desk-annotation-on-accent: var(--dsw-static-neutral-1000, #1f2329);
   --dsh-desk-review-bar-h: 36px;
   --dsh-desk-review-bar-bottom: 18px;
   /* Scroll-end clearance for the floating bar: the last line must rest ABOVE the buttons so it can
@@ -20,7 +24,7 @@ export const REVIEW_CSS = `
   font-size: 12px;
 }
 /* Review entry marks: the sidebar Session-row mark and the official document-preview header action
-   both use the Desk One glyph (「✦」) in the official business blue, no filled badge. The official
+   both use the Desk One glyph (「✦」) in the annotation orange, no filled badge. The official
    Session row owns the 16px leading cell and swaps in a status dot for busy rows, so the mark
    stays purely decorative. */
 .dsh-desk-review-session-mark {
@@ -30,7 +34,7 @@ export const REVIEW_CSS = `
   justify-content: center;
   width: 16px;
   height: 16px;
-  color: var(--dsw-alias-state-business-primary, #4176e6);
+  color: var(--dsw-alias-state-warn-label, #dd8629);
 }
 /* Busy rows replace the leading cell with the official status dot, so the same mark rides the
    trailing cell (one pixel smaller) while a review Session runs or waits for input. */
@@ -184,20 +188,28 @@ export const REVIEW_CSS = `
   position: absolute;
   box-sizing: border-box;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 16%, transparent);
-  box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 60%, transparent);
+  background: color-mix(in srgb, var(--dsh-desk-annotation-accent) 28%, transparent);
+  box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--dsh-desk-annotation-accent) 78%, transparent);
   pointer-events: none;
+}
+.dsh-desk-review-inline-mark[data-active='true'] {
+  background: color-mix(in srgb, var(--dsh-desk-annotation-accent) 42%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--dsh-desk-annotation-accent) 72%, transparent),
+    inset 0 -2px 0 var(--dsh-desk-annotation-accent);
 }
 .dsh-desk-review-inline-card {
   position: absolute;
   width: min(340px, calc(100cqw - 48px));
+  max-height: min(320px, 60vh);
   box-sizing: border-box;
+  overflow-y: auto;
   padding: 7px 9px 8px;
-  border-left: 2px solid var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6);
+  border-left: 2px solid var(--dsh-desk-annotation-accent);
   border-radius: var(--dsw-radius-sm, 8px);
-  background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #ffffff));
+  background: var(--dsh-desk-annotation-soft);
   box-shadow: var(--dsw-elevation-prominent, 0 4px 12px rgba(0, 0, 0, 0.16));
-  outline: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
+  outline: 0.5px solid color-mix(in srgb, var(--dsh-desk-annotation-accent) 38%, transparent);
   outline-offset: -0.5px;
   pointer-events: auto;
 }
@@ -208,8 +220,10 @@ export const REVIEW_CSS = `
 }
 .dsh-desk-review-inline-composer .dsh-desk-review-composer {
   margin: 0;
-  background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-base, #ffffff));
+  background: var(--dsh-desk-annotation-soft);
   box-shadow: var(--dsw-elevation-prominent, 0 4px 12px rgba(0, 0, 0, 0.16));
+  outline: 0.5px solid color-mix(in srgb, var(--dsh-desk-annotation-accent) 38%, transparent);
+  outline-offset: -0.5px;
 }
 .dsh-desk-review-inline-card-head {
   display: flex;
@@ -233,13 +247,18 @@ export const REVIEW_CSS = `
   padding: 1px 4px;
   border-radius: 4px;
   background: transparent;
-  color: var(--dsw-alias-state-business-primary, #4176e6);
+  color: var(--dsh-desk-annotation-ink);
   font: inherit;
   font-size: 10px;
   cursor: pointer;
 }
 .dsh-desk-review-inline-link:hover {
-  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.05));
+  background: color-mix(in srgb, var(--dsh-desk-annotation-accent) 14%, transparent);
+}
+.dsh-desk-review-inline-close {
+  padding: 0 4px;
+  font-size: 14px;
+  line-height: 1.2;
 }
 .dsh-desk-review-inline-text {
   margin: 4px 0 0;
@@ -308,6 +327,9 @@ export const REVIEW_CSS = `
   width: 16px;
   height: 16px;
 }
+.dsh-desk-review-layer[data-kind='annotations'] .dsh-desk-review-layericon {
+  color: var(--dsh-desk-annotation-ink);
+}
 .dsh-desk-review-layerbody {
   min-height: 0;
   overflow-y: auto;
@@ -359,7 +381,7 @@ export const REVIEW_CSS = `
 .dsh-desk-review-pending-no {
   flex: none;
   width: 16px;
-  color: var(--dsw-alias-label-secondary, #6b7280);
+  color: var(--dsh-desk-annotation-ink);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
@@ -367,7 +389,30 @@ export const REVIEW_CSS = `
   flex: 1;
   min-width: 0;
 }
+.dsh-desk-review-pending-locate {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: calc(100% + 8px);
+  margin: -4px -4px;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dsh-desk-review-pending-locate:hover {
+  background: color-mix(in srgb, var(--dsh-desk-annotation-accent) 12%, transparent);
+}
+.dsh-desk-review-pending-locate:focus-visible {
+  outline: 2px solid var(--dsh-desk-annotation-accent);
+  outline-offset: 1px;
+}
 .dsh-desk-review-pending-text {
+  display: block;
   margin: 4px 0 0;
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.6;
@@ -375,8 +420,9 @@ export const REVIEW_CSS = `
   word-break: break-word;
 }
 .dsh-desk-review-pending-range {
+  display: block;
   margin: 0 0 4px;
-  color: var(--dsw-alias-label-tertiary, #8a919f);
+  color: var(--dsh-desk-annotation-ink);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -387,9 +433,10 @@ export const REVIEW_CSS = `
   gap: 2px;
 }
 .dsh-desk-review-quote {
+  display: block;
   margin: 0;
   padding: 0 0 0 8px;
-  border-left: 2px solid var(--dsw-alias-border-l3, rgba(0, 0, 0, 0.12));
+  border-left: 2px solid color-mix(in srgb, var(--dsh-desk-annotation-accent) 48%, transparent);
   color: var(--dsw-alias-label-secondary, #6b7280);
   font-size: var(--dsh-content-font-size-secondary, 13px);
   line-height: 1.5;
@@ -408,16 +455,16 @@ export const REVIEW_CSS = `
   gap: 6px;
   margin: 2px 0 6px 2.6em;
   padding: 6px 8px;
-  border-left: 2px solid var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6);
+  border-left: 2px solid var(--dsh-desk-annotation-accent);
   border-radius: var(--dsw-radius-sm, 8px);
-  background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.03));
+  background: var(--dsh-desk-annotation-soft);
 }
 .dsh-desk-review-composer .dsh-desk-review-quote {
   padding-left: 0;
   border-left: 0;
 }
 .dsh-desk-review-composer[data-editing='true'] .dsh-desk-review-annoquote {
-  color: var(--dsw-alias-state-business-primary, #4176e6);
+  color: var(--dsh-desk-annotation-ink);
   font-weight: 500;
 }
 .dsh-desk-review-input {
@@ -440,7 +487,8 @@ export const REVIEW_CSS = `
 }
 .dsh-desk-review-input:focus {
   outline: none;
-  border-color: var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6);
+  border-color: var(--dsh-desk-annotation-accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--dsh-desk-annotation-accent) 35%, transparent);
 }
 .dsh-desk-review-actions {
   display: flex;
@@ -468,8 +516,8 @@ export const REVIEW_CSS = `
   padding: 8px 10px 8px 12px;
   border: 0;
   border-radius: var(--dsw-radius-sm, 8px);
-  background: var(--dsw-alias-button-info-hover, #4176e6);
-  color: var(--dsw-alias-label-on-color, #ffffff);
+  background: var(--dsh-desk-annotation-accent);
+  color: var(--dsh-desk-annotation-on-accent);
   font-size: 12px;
   font-weight: 500;
   line-height: 1.6;
@@ -485,15 +533,15 @@ export const REVIEW_CSS = `
   padding: 2px 6px;
   border-radius: 4px;
   background: transparent;
-  color: var(--dsw-alias-label-on-color, #ffffff);
+  color: var(--dsh-desk-annotation-on-accent);
   font: inherit;
   cursor: pointer;
 }
 .dsh-desk-review-start-hint-dismiss:hover {
-  background: color-mix(in srgb, var(--dsw-alias-label-on-color, #ffffff) 16%, transparent);
+  background: color-mix(in srgb, var(--dsh-desk-annotation-on-accent) 14%, transparent);
 }
 .dsh-desk-review-start-hint-dismiss:focus-visible {
-  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-label-on-color, #ffffff);
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsh-desk-annotation-on-accent);
   outline-offset: 1px;
 }
 .dsh-desk-review-annohead {
@@ -503,7 +551,7 @@ export const REVIEW_CSS = `
   flex-wrap: wrap;
 }
 .dsh-desk-review-annorange {
-  color: var(--dsw-alias-state-business-primary, #4176e6);
+  color: var(--dsh-desk-annotation-ink);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
@@ -522,17 +570,17 @@ export const REVIEW_CSS = `
   padding: 4px 10px;
   border: 0;
   border-radius: 999px;
-  background: var(--dsw-alias-state-business-primary, #4176e6);
-  color: #ffffff;
+  background: var(--dsh-desk-annotation-accent);
+  color: var(--dsh-desk-annotation-on-accent);
   font: inherit;
   font-size: 11px;
   cursor: pointer;
   box-shadow: var(--dsw-elevation-prominent, 0 4px 12px rgba(0, 0, 0, 0.2));
 }
 /* The element also carries .dsh-desk-action, whose generic hover would paint it white; keep the
-   primary action blue and deepen it like the composer's send button. */
+   annotation orange and deepen it on hover. */
 .dsh-desk-review-float:hover {
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 84%, #000000);
+  background: color-mix(in srgb, var(--dsh-desk-annotation-accent) 86%, #000000);
 }
 .dsh-desk-review-difftag {
   display: inline-flex;
@@ -579,8 +627,8 @@ export const REVIEW_CSS = `
   line-height: 1.7;
 }
 .dsh-desk-edit-annotate .dsh-desk-review-rendered {
-  border-color: var(--dsw-alias-state-business-primary, #4176e6);
-  box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary, #4176e6);
+  border-color: var(--dsh-desk-annotation-accent);
+  box-shadow: 0 0 0 1px var(--dsh-desk-annotation-accent);
 }
 
 /* Official composer-pill reading: transparent, centred pills on the pane floor. */

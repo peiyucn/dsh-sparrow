@@ -13,7 +13,7 @@ export function ReviewDocumentView(props: {
   readonly page: NotebookPageResponse
   readonly markdownLabels: MarkdownLabels
   readonly containerRef?: RefObject<HTMLDivElement | null>
-  readonly onMouseUp?: () => void
+  readonly onMouseUp?: (event: MouseEvent<HTMLDivElement>) => void
   readonly onRootChange?: (element: HTMLDivElement | null) => void
   readonly children?: ReactNode
 }): ReactElement {
@@ -26,7 +26,7 @@ export function ReviewDocumentView(props: {
   }, [containerRef, onRootChange])
   const handleMouseUp = (event: MouseEvent<HTMLDivElement>): void => {
     if (event.target instanceof Element && event.target.closest(OVERLAY_SELECTOR) !== null) return
-    props.onMouseUp?.()
+    props.onMouseUp?.(event)
   }
   return (
     <div ref={localRef} className="dsh-desk-review-rendered" onMouseUp={handleMouseUp}>

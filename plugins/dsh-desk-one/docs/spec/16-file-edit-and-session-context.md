@@ -48,7 +48,7 @@
 
 ### 统一文档 surface
 - 编辑与批注的文档区共用同一表面基调：相同的底色（`bg-layer-1`）、0.5px 边框、`radius-sm`、内边距与正文颜色；文档正文使用官方 `--dsh-content-font-size`（回退 14px），不再写死 12 / 13px。编辑区是 textarea（等宽字体）；批注画布是渲染后的 Markdown 预览。
-- 编辑区聚焦时蓝色边框与 ring；批注画布固定蓝边 + ring，表示当前是批注画布。批注 comments / quote / input 使用官方 secondary content 字号，避免比文档小一档。
+- 编辑区聚焦时蓝色边框与 ring；批注画布固定橙色边框 + ring（与高亮 / 卡片同一 warning 色），表示当前是批注画布。批注 comments / quote / input 使用官方 secondary content 字号，避免比文档小一档。
 - 切换批注 / 编辑只改变显示，不重置修订 tab 的编辑状态。有未保存修改时切到批注会被拦住并提示先保存或还原，避免批注基线仍按磁盘旧文本而编辑器里却是新文本。
 
 ### 编辑与显式保存

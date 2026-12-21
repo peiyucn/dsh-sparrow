@@ -56,9 +56,9 @@ describe('批注编辑态：清楚区分修改原有批注与新建', () => {
     assert.match(hook, /createdAt: previous\?\.createdAt \?\? new Date\(\)\.toISOString\(\)/u)
   })
 
-  it('编辑态标题用品牌色标示，区别于新建态', async () => {
+  it('编辑态标题用批注橙色标示，区别于新建态', async () => {
     const styles = await readSource('notebook/review-styles.ts')
-    assert.match(styles, /\.dsh-desk-review-composer\[data-editing='true'\] \.dsh-desk-review-annoquote \{[^}]*state-business-primary/u)
+    assert.match(styles, /\.dsh-desk-review-composer\[data-editing='true'\] \.dsh-desk-review-annoquote \{[^}]*--dsh-desk-annotation-ink/u)
   })
 
   it('批注输入框随内容自动向下增高，最高 40vh', async () => {

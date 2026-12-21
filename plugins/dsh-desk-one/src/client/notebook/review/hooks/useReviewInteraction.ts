@@ -24,6 +24,34 @@ export function cancelNeedsConfirmation(comment: string): boolean {
 }
 
 
+function locateAnnotationRange(container: HTMLElement, annotation: Pick<DraftAnnotation, 'quote' | 'quoteOccurrence'>): Range | null {
+  return locateQuoteRange(container, annotation.quote, annotation.quoteOccurrence ?? 0)
+    ?? locateQuoteRange(container, annotation.quote)
+}
+
+
+function annotationAtPoint(
+  container: HTMLElement,
+  annotations: readonly DraftAnnotation[],
+  clientX: number,
+  clientY: number,
+): DraftAnnotation | undefined {
+  for (let index = annotations.length - 1; index >= 0; index -= 1) {
+    const annotation = annotations[index]
+    if (annotation === undefined) continue
+    const range = locateAnnotationRange(container, annotation)
+    if (range === null) continue
+    for (const rect of Array.from(range.getClientRects())) {
+      if (rect.width <= 0 || rect.height <= 0) continue
+      if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
+        return annotation
+      }
+    }
+  }
+  return undefined
+}
+
+
 export interface ReviewInteractionController {
   readonly selection: SelectionTarget | null
   readonly composer: ComposeTarget | null
@@ -37,14 +65,17 @@ export interface ReviewInteractionController {
   readonly floatRef: MutableRefObject<HTMLButtonElement | null>
   readonly floatPos: { readonly top: number; readonly left: number } | undefined
   readonly composerAnchor: InlineAnchor | null
+  readonly openAnnotationId: string | null
   readonly setOverlay: (overlay: OverlayKind | null) => void
   readonly toggleOverlay: (kind: OverlayKind) => void
   readonly openOverlay: (kind: OverlayKind) => void
   readonly setDiffOpen: (open: boolean) => void
-  readonly handleSelect: () => void
+  readonly handleSelect: (event?: Pick<MouseEvent, 'clientX' | 'clientY' | 'target'>) => void
   readonly updateComposerAnchor: () => void
   readonly cancelSelection: () => void
   readonly startCompose: (target: ComposeTarget, initialComment?: string) => void
+  readonly closeAnnotation: () => void
+  readonly locateAnnotation: (annotation: DraftAnnotation) => boolean
   readonly saveAnnotation: (comment: string) => void
   readonly submitAll: () => boolean
 }
@@ -65,6 +96,7 @@ export function useReviewInteraction(input: {
   const [composerKey, setComposerKey] = useState(0)
   const [initialComment, setInitialComment] = useState('')
   const [composerAnchor, setComposerAnchor] = useState<InlineAnchor | null>(null)
+  const [openAnnotationId, setOpenAnnotationId] = useState<string | null>(null)
   const composerRefValue = useRef<ComposeTarget | null>(null)
   const [overlay, setOverlay] = useState<OverlayKind | null>(null)
   const [diffOpen, setDiffOpen] = useState(false)
@@ -121,10 +153,17 @@ export function useReviewInteraction(input: {
   }, [composer, selection])
 
 
-  const handleSelect = useCallback((): void => {
+  const handleSelect = useCallback((event?: Pick<MouseEvent, 'clientX' | 'clientY' | 'target'>): void => {
     const rendered = renderRef.current
     const sel = window.getSelection()
-    if (rendered === null || sel === null || sel.isCollapsed) return
+    if (rendered === null || sel === null) return
+    if (sel.isCollapsed) {
+      if (composer !== null || event === undefined) return
+      if (event.target instanceof Element && event.target.closest('a, button') !== null) return
+      const hit = annotationAtPoint(rendered, annotations, event.clientX, event.clientY)
+      setOpenAnnotationId(current => hit !== undefined && current === hit.id ? null : hit?.id ?? null)
+      return
+    }
     const anchor = sel.anchorNode
     const focus = sel.focusNode
     if (anchor === null || focus === null) return
@@ -135,19 +174,19 @@ export function useReviewInteraction(input: {
     const rect = liveRange.getBoundingClientRect()
     const range = locateQuoteInSource(data.currentText, quote)
     const quoteOccurrence = quoteOccurrenceForRange(rendered, liveRange, quote)
+    setOpenAnnotationId(null)
     setSelection({
       quote,
       ...range === undefined ? {} : { startLine: range.start, endLine: range.end },
       quoteOccurrence,
       rect: { top: rect.top, left: rect.left },
     })
-  }, [data.currentText])
+  }, [annotations, composer, data.currentText])
 
   const updateComposerAnchor = useCallback((): void => {
     const next = composerRefValue.current
     if (next === null || renderRef.current === null) return
-    const range = locateQuoteRange(renderRef.current, next.quote, next.quoteOccurrence ?? 0)
-      ?? locateQuoteRange(renderRef.current, next.quote)
+    const range = locateAnnotationRange(renderRef.current, next)
     if (range === null) return
     const anchor = anchorForRange(range, renderRef.current)
     if (anchor === null) return
@@ -163,14 +202,34 @@ export function useReviewInteraction(input: {
     setInitialComment(initial)
     setComposerKey(current => current + 1)
     setComposer(next)
+    setOpenAnnotationId(next.editingId ?? null)
     const container = renderRef.current
     if (container !== null) {
-      const range = locateQuoteRange(container, next.quote, next.quoteOccurrence ?? 0)
-        ?? locateQuoteRange(container, next.quote)
+      const range = locateAnnotationRange(container, next)
       const anchor = range === null ? null : anchorForRange(range, container)
-        setComposerAnchor(anchor)
+      setComposerAnchor(anchor)
     }
   }, [composer, setNotice, t])
+
+  const closeAnnotation = useCallback((): void => {
+    setOpenAnnotationId(null)
+  }, [])
+
+  const locateAnnotation = useCallback((annotation: DraftAnnotation): boolean => {
+    const container = renderRef.current
+    const range = container === null ? null : locateAnnotationRange(container, annotation)
+    if (container === null || range === null) {
+      setNotice(t('review.locateFailed'))
+      return false
+    }
+    const rangeRect = range.getBoundingClientRect()
+    const bounds = container.getBoundingClientRect()
+    const preferredTop = bounds.top + Math.min(Math.max(container.clientHeight * 0.18, 48), 120)
+    const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight)
+    container.scrollTop = Math.min(Math.max(container.scrollTop + rangeRect.top - preferredTop, 0), maxScroll)
+    setOpenAnnotationId(annotation.id)
+    return true
+  }, [setNotice, t])
 
   const saveAnnotation = useCallback((comment: string): void => {
     const activeComposer = composerRefValue.current
@@ -204,6 +263,7 @@ export function useReviewInteraction(input: {
     composerRefValue.current = null
     setComposerAnchor(null)
     setComposer(null)
+    setOpenAnnotationId(null)
     setSelection(null)
     window.getSelection()?.removeAllRanges()
   }, [annotations, data.currentText, notebook, persist, sessionId, target])
@@ -245,6 +305,15 @@ export function useReviewInteraction(input: {
     return () => { window.removeEventListener('resize', onResize) }
   }, [composer, updateComposerAnchor])
 
+  useEffect(() => {
+    if (openAnnotationId === null) return
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && composer === null) setOpenAnnotationId(null)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => { document.removeEventListener('keydown', onKeyDown) }
+  }, [composer, openAnnotationId])
+
   return {
     selection,
     composer,
@@ -258,6 +327,7 @@ export function useReviewInteraction(input: {
     floatRef,
     floatPos,
     composerAnchor,
+    openAnnotationId,
     setOverlay,
     toggleOverlay: (kind) => setOverlay(current => current === kind ? null : kind),
     openOverlay: (kind) => setOverlay(kind),
@@ -266,6 +336,8 @@ export function useReviewInteraction(input: {
     updateComposerAnchor,
     cancelSelection,
     startCompose,
+    closeAnnotation,
+    locateAnnotation,
     saveAnnotation,
     submitAll,
   }

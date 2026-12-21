@@ -16,16 +16,21 @@ export function InlineAnnotations(props: {
   readonly container: HTMLElement | null
   readonly annotations: readonly DraftAnnotation[]
   readonly hiddenAnnotationId?: string
+  readonly openAnnotationId: string | null
   readonly composer: ComposeTarget | null
   readonly composerAnchor: InlineAnchor | null
   readonly composerCard: ReactElement | null
   readonly onEdit: (annotation: DraftAnnotation) => void
   readonly onDelete: (id: string) => void
+  readonly onCloseAnnotation: () => void
 }): ReactElement | null {
-  const { t, container, annotations, hiddenAnnotationId, composer, composerAnchor, composerCard } = props
+  const {
+    t, container, annotations, hiddenAnnotationId, openAnnotationId, composer, composerAnchor, composerCard,
+  } = props
   const [placements, setPlacements] = useState<readonly InlinePlacement[]>([])
   const [layoutVersion, setLayoutVersion] = useState(0)
   const composerRef = useRef<HTMLDivElement | null>(null)
+  const openCardRef = useRef<HTMLDivElement | null>(null)
 
   useLayoutEffect(() => {
     if (container === null) {
@@ -71,19 +76,19 @@ export function InlineAnnotations(props: {
     const composerEl = composerRef.current
     if (composerEl === null || container === null) return
     const ensureVisible = (): void => {
-      const box = composerEl.getBoundingClientRect()
-      const bounds = container.getBoundingClientRect()
-      const overflow = box.bottom - (bounds.bottom - 10)
-      if (overflow <= 0) return
-      const maxScroll = container.scrollHeight - container.clientHeight
-      const next = Math.min(container.scrollTop + overflow, maxScroll)
-      if (next > container.scrollTop) container.scrollTop = next
+      ensureVisibleInContainer(container, composerEl)
     }
     ensureVisible()
     const resize = new ResizeObserver(ensureVisible)
     resize.observe(composerEl)
     return () => { resize.disconnect() }
   }, [composerAnchor, composerCard, container, layoutVersion])
+
+  useLayoutEffect(() => {
+    const card = openCardRef.current
+    if (card === null || container === null) return
+    ensureVisibleInContainer(container, card)
+  }, [container, layoutVersion, openAnnotationId, placements])
 
   if (container === null) return null
   const layers: ReactElement[] = []
@@ -93,6 +98,7 @@ export function InlineAnnotations(props: {
         <span
           key={`mark-${placement.annotation.id}-${box.top}-${box.left}`}
           data-review-overlay=""
+          data-active={placement.annotation.id === openAnnotationId ? 'true' : undefined}
           className="dsh-desk-review-inline-mark"
           style={{ top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px`, height: `${box.height}px` }}
         />,
@@ -101,9 +107,11 @@ export function InlineAnnotations(props: {
   }
   for (const placement of placements) {
     const { annotation, anchor } = placement
+    if (annotation.id !== openAnnotationId) continue
     layers.push(
       <div
         key={`card-${annotation.id}`}
+        ref={openCardRef}
         data-review-overlay=""
         className="dsh-desk-review-inline-card"
         style={{
@@ -115,6 +123,13 @@ export function InlineAnnotations(props: {
           <span className="dsh-desk-review-inline-quote">{quotePreview(annotation.quote)}</span>
           <button type="button" className="dsh-desk-review-inline-link" onClick={() => { props.onEdit(annotation) }}>{t('review.edit')}</button>
           <button type="button" className="dsh-desk-review-inline-link" onClick={() => { props.onDelete(annotation.id) }}>{t('review.delete')}</button>
+          <button
+            type="button"
+            className="dsh-desk-review-inline-link dsh-desk-review-inline-close"
+            aria-label={t('review.closeAnnotation')}
+            title={t('review.closeAnnotation')}
+            onClick={props.onCloseAnnotation}
+          >×</button>
         </div>
         <p className="dsh-desk-review-inline-text">{annotation.text}</p>
       </div>,
@@ -137,6 +152,17 @@ export function InlineAnnotations(props: {
     )
   }
   return <div data-review-overlay="" className="dsh-desk-review-inline-layer">{layers}</div>
+}
+
+function ensureVisibleInContainer(container: HTMLElement, element: HTMLElement): void {
+  const box = element.getBoundingClientRect()
+  const bounds = container.getBoundingClientRect()
+  const overflowBottom = box.bottom - (bounds.bottom - 10)
+  const overflowTop = bounds.top + 10 - box.top
+  const delta = overflowBottom > 0 ? overflowBottom : overflowTop > 0 ? -overflowTop : 0
+  if (delta === 0) return
+  const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight)
+  container.scrollTop = Math.min(Math.max(container.scrollTop + delta, 0), maxScroll)
 }
 
 function clampedLeft(anchorLeft: number, container: HTMLElement, maxWidth: number): number {
