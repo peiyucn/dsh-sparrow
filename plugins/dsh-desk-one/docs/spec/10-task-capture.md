@@ -24,7 +24,7 @@ Phase 1 不加常驻提示词，`desk-one` skill 只在被模型加载时生效�
    - 标题：从用户原话提炼；用户改名用新名。
    - 状态：按实际进度选择——已经开始做用 `doing`，尚未开始才用 `todo`。
    - body：只写一句来源 / 目标，不复述整段对话。
-   - `link_current_session: true`：工具从 `exec.agent.id` 取当前会话 id 写入 `sessionIds`，模型不需要猜 id。
+   - 会话中调用 `desk_task_add` / `desk_task_update` 时，宿主自动从 `exec.agent.id` 取当前会话 id 写入 `sessionIds`（见 17），不依赖模型传 `link_current_session`；显式 `link_current_session: true` 仍可用，`false` 可跳过。
 3. 用户拒绝或没回应 → 不建任务，本会话不再提。
 4. 用户明确要求建任务 → 直接建，不再问一遍。
 
@@ -57,7 +57,7 @@ Phase 1 不加常驻提示词，`desk-one` skill 只在被模型加载时生效�
 - 第一句只是上下文，随后「把 A 和 B 都改掉」→ 在第一条实质性请求时问一次。
 - 会话后来明显进入多步工作且尚未捕获 → 允许补问一次。
 - 用户拒绝后，本会话后续不再问。
-- `desk_task_add` 不传 `link_current_session` 时行为不变；传了但无 agent 上下文时明确报错，不假装关联。
+- `desk_task_add` 在会话中调用时默认自动关联本会话（见 17）；`link_current_session: false` 跳过；显式 `link_current_session: true` 但无 agent 上下文时明确报错，不假装关联。
 - host 半不注册常驻 system prompt（Phase 1 边界）。
 
 ## 非目标

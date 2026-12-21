@@ -26,6 +26,7 @@ Phase 1 只有 desk-one skill + 工具，触发依赖模型是否加载 skill，
 | 8 | 触发时点 | 第一条实质性请求；第一句只是上下文时顺延；会话后来明显多步且尚未捕获时可补问一次；每会话最多问一次 |
 | 9 | 删除 | 新增 `desk_task_delete`，仅用户明确要求删除时用；带 revision；只删卡片，不删会话 / 分组 |
 | 10 | 建卡 / 补挂的泳道 | 按实际进度：已经开始做用 `doing`，尚未开始才用 `todo`；用户同意补挂已有 `todo` 任务且工作已开始时同次带 `status: 'doing'`；不因会话 running / idle 自动改状态 |
+| 11 | 稳定化 | 会话里调用 `desk_task_add` / `desk_task_update` 时宿主默认自动关联当前会话，不再依赖模型记得传 `link_current_session: true`；详见 `17-stable-task-session-link.md` |
 
 ## 触发规则
 
@@ -55,11 +56,12 @@ On the first substantive user request that has task nature, ask once before writ
 Before asking:
 - Do not trigger for pure Q&A, explanations or read-only lookups with no follow-up; do not trigger for subagent sessions or when this session is already linked to a task.
 - Call desk_task_list with linked_to_current_session=true. If it returns a task, this session is already linked: do nothing.
-- If this conversation already created a matching task that is not linked, or the user names an existing task, ask whether to link this session to that task. On consent call desk_task_update with link_current_session=true and the task's current revision; do not create a duplicate.
+- If this conversation already created a matching task that is not linked, or the user names an existing task, ask whether to link this session to that task. On consent call desk_task_update with the task's current revision; do not create a duplicate.
 - When the user references another session that is linked to exactly one existing task and this session has no task yet, Desk One links this session to that task automatically; do not create a duplicate for that task.
 - If several existing tasks could match, ask the user which one; never guess.
-- If no existing task matches, ask whether to create one. On consent call desk_task_add with link_current_session=true, a title taken from the user's own wording, and a one-sentence body. Choose status by actual progress: "doing" when the work has already started, "todo" only when it has not started.
+- If no existing task matches, ask whether to create one. On consent call desk_task_add with a title taken from the user's own wording, and a one-sentence body. Choose status by actual progress: "doing" when the work has already started, "todo" only when it has not started.
 - When the user consents to link this session to an existing task that is still "todo" and the work has already started, pass status "doing" in the same desk_task_update call.
+- Desk One links tasks you create or update from this conversation to this session automatically; you do not need to pass link_current_session. Pass link_current_session=false only to opt out.
 Never create a task or change a link without the user's explicit consent. If the user declines, do not ask again in this session.
 ```
 
@@ -96,7 +98,7 @@ Never create a task or change a link without the user's explicit consent. If the
 - 不新增存储字段；复用任务 `sessionIds`。
 - 不因会话 running / idle 自动改任务状态；仅用户同意建卡 / 补挂时按实际进度选择 `doing` / `todo`。不自动改截止日期、分组、颜色。
 - 不按正文语义跨会话自动搜索 / 猜测任务；只按本轮消息的正式会话引用与已有关联自动补挂唯一候选。
-- 不静默创建任务；除上述「引用会话自动补挂」外不静默改关联；读 `desk_task_list` 可以发生在询问之前。
+- 不静默创建任务；宿主只在「引用会话唯一候选自动补挂」与「会话中调用 `desk_task_add` / `desk_task_update` 自动关联当前会话」两种确定性场景改关联（后者见 17）；读 `desk_task_list` 可以发生在询问之前。
 - 与 `10-task-capture.md` 的触发语义保持一致；本次放宽只改触发边界，不改变先问后建。
 - system prompt 服务是可选的：宿主没有 `systemPrompt` 服务时退化为 skill-only，不影响插件启动。
 - 需要为 desk-one 增加 `@deepseek-ai/dsh-system-prompt` 的 peer/devDependency（rc.4 版本线）。
@@ -128,11 +130,11 @@ Never create a task or change a link without the user's explicit consent. If the
 11. 宿主没有 `systemPrompt` 服务时插件正常启动，skill 仍可用。
 12. 全仓 `npm run verify` 通过；结构守卫覆盖 prompt section 的名称/排序/关键规则。
 
-**不满足即不算完成：** 任何路径静默建卡或静默改关联；对已挂会话重复问；对纯问答触发；缺 `exec.agent` 时假装查询成功。
+**不满足即不算完成：** 任何路径静默建卡；未经用户同意向无关任务写会话关联；对已挂会话重复问；对纯问答触发；缺 `exec.agent` 时假装查询成功。
 
 ## 非目标
 
-- 静默自动建卡 / 自动挂会话。
+- 静默自动建卡；任务工具调用与会话引用之外的自动挂会话。
 - 自动补截止日期、状态、分组、颜色。
 - 跨会话自动搜索并匹配已有任务。
 - 任意 `session_id` 的补挂 / 解绑工具。

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  normalizeRevisionViewMode, readRevisionViewMode, revisionNavigationParams, writeRevisionViewMode,
+  DEFAULT_REVISION_VIEW_MODE, normalizeRevisionViewMode, readRevisionViewMode, resolveRevisionViewMode,
+  revisionNavigationParams, writeRevisionViewMode,
 } from '../../lib/client/file-edit/revision-types.js'
 
 function withStorage(run: (values: Map<string, string>, store: Storage) => void): void {
@@ -30,11 +31,32 @@ describe('修订视图模式记忆', () => {
       writeRevisionViewMode('dsh-resource://desk-one-edit/session/s/a.md', 'edit')
       assert.equal(readRevisionViewMode('dsh-resource://desk-one-edit/session/s/a.md'), 'edit')
       assert.equal(values.size, 1)
-      values.set('dsh-desk-one.revision-view.v1:legacy-preview', 'preview')
+      values.set('dsh-desk-one.revision-view.v2:legacy-preview', 'preview')
       assert.equal(readRevisionViewMode('legacy-preview'), 'edit')
-      values.set('dsh-desk-one.revision-view.v1:bad', 'dropdown')
+      values.set('dsh-desk-one.revision-view.v2:bad', 'dropdown')
       assert.equal(readRevisionViewMode('bad'), undefined)
       assert.equal(readRevisionViewMode('missing'), undefined)
+      values.set('dsh-desk-one.revision-view.v1:old-edit', 'edit')
+      assert.equal(readRevisionViewMode('old-edit'), undefined)
+    })
+  })
+
+  it('没有导航参数与本地记录时默认进入批注模式', () => {
+    withStorage(() => {
+      assert.equal(DEFAULT_REVISION_VIEW_MODE, 'annotate')
+      assert.equal(resolveRevisionViewMode(undefined, 'fresh'), 'annotate')
+      assert.equal(resolveRevisionViewMode('not-a-mode', 'fresh'), 'annotate')
+    })
+  })
+
+  it('导航参数优先于本地记录，本地记录优先于默认值', () => {
+    withStorage(() => {
+      writeRevisionViewMode('a.md', 'edit')
+      assert.equal(resolveRevisionViewMode(undefined, 'a.md'), 'edit')
+      assert.equal(resolveRevisionViewMode('annotate', 'a.md'), 'annotate')
+      writeRevisionViewMode('a.md', 'annotate')
+      assert.equal(resolveRevisionViewMode('edit', 'a.md'), 'edit')
+      assert.equal(resolveRevisionViewMode(undefined, 'a.md'), 'annotate')
     })
   })
 

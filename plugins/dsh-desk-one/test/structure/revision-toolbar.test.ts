@@ -217,6 +217,15 @@ describe('修订工具栏与 tab 图标', () => {
     assert.doesNotMatch(sync.slice(rebuildMeasure, incrementalMeasure), /\breturn\b/u, '重建分支不能在重新同步前提前返回')
   })
 
+  it('修订 tab 首次默认批注，工作区就绪后仍找不到时回退编辑', async () => {
+    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const types = await read('src/client/file-edit/revision-types.ts')
+    assert.match(types, /DEFAULT_REVISION_VIEW_MODE: RevisionViewMode = 'annotate'/u)
+    assert.match(tab, /resolveRevisionViewMode\(navParams\?\.mode, address\)/u)
+    assert.match(tab, /workspaceAccess\.subscribe\(/u)
+    assert.match(tab, /if \(workspaceAccess\.isSettled\(\)\) \{[\s\S]*?notify\(tRef\.current\('edit\.annotateUnavailable'\)\)[\s\S]*?commitView\('edit'\)/u)
+  })
+
   it('批注只保留选区行内模式，整篇批注入口已移除', async () => {
     const tab = await read('src/client/file-edit/FileEditTab.tsx')
     const i18n = await read('src/client/i18n/review.ts')

@@ -22,7 +22,7 @@ import {
   clearEditDraft, readEditDraft, registerEditDraftFlusher, setEditTabDirty, writeEditDraft,
 } from './draft.js'
 import {
-  normalizeRevisionViewMode, readRevisionViewMode, revisionNavigationParams, writeRevisionViewMode,
+  normalizeRevisionViewMode, resolveRevisionViewMode, revisionNavigationParams, writeRevisionViewMode,
   type RevisionNavigationParams, type RevisionViewMode,
 } from './revision-types.js'
 
@@ -121,8 +121,9 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   const [state, setState] = useState<EditorState>(INITIAL_EDITOR_STATE)
   const [reloadKey, setReloadKey] = useState(0)
   const [view, setView] = useState<RevisionViewMode>(() => (
-    normalizeRevisionViewMode(navParams?.mode) ?? readRevisionViewMode(address) ?? 'edit'
+    resolveRevisionViewMode(navParams?.mode, address)
   ))
+  const [workspaceTick, setWorkspaceTick] = useState(0)
   const [discardArmed, setDiscardArmed] = useState(false)
   const [toasts, setToasts] = useState<readonly RevisionToastState[]>([])
   const [pendingEdit, setPendingEdit] = useState<ReviewEmbeddedHeaderProps | null>(null)
@@ -284,6 +285,10 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   useEffect(() => {
     writeRevisionViewMode(address, view)
   }, [address, view])
+
+  useEffect(() => workspaceAccess.subscribe(() => {
+    setWorkspaceTick(value => value + 1)
+  }), [workspaceAccess])
 
   useEffect(() => {
     let cancelled = false
@@ -574,21 +579,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     })()
   }, [flushDraft, notebook, review, sessionId, workspaceAccess])
 
-  useEffect(() => {
-    if (view !== 'annotate' || state.phase !== 'ready' || state.absolutePath === '' || reviewTarget !== null) return
-    const workspace = findWorkspaceForPath(workspaceAccess.list(), state.absolutePath)
-    if (workspace === undefined) return
-    const relativePath = relativeToWorkspace(state.absolutePath, workspace.path)
-    let cancelled = false
-    void notebook.open({ workspaceId: workspace.workspaceId, path: relativePath }).then(({ file }) => {
-      if (cancelled) return
-      setReviewTarget({ path: relativePath, fileId: file.id, workspaceId: workspace.workspaceId })
-    }).catch(() => {
-
-    })
-    return () => { cancelled = true }
-  }, [notebook, reviewTarget, state.absolutePath, state.phase, view, workspaceAccess])
-
   const commitView = (next: RevisionViewMode): void => {
     setView(next)
     try {
@@ -597,6 +587,29 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
 
     }
   }
+
+  useEffect(() => {
+    if (view !== 'annotate' || state.phase !== 'ready' || state.absolutePath === '' || reviewTarget !== null) return
+    const workspace = findWorkspaceForPath(workspaceAccess.list(), state.absolutePath)
+    if (workspace === undefined) {
+      if (workspaceAccess.isSettled()) {
+        notify(tRef.current('edit.annotateUnavailable'))
+        commitView('edit')
+      }
+      return
+    }
+    const relativePath = relativeToWorkspace(state.absolutePath, workspace.path)
+    let cancelled = false
+    void notebook.open({ workspaceId: workspace.workspaceId, path: relativePath }).then(({ file }) => {
+      if (cancelled) return
+      setReviewTarget({ path: relativePath, fileId: file.id, workspaceId: workspace.workspaceId })
+    }).catch((error: unknown) => {
+      if (cancelled) return
+      notify(tRef.current('edit.annotateFailed', { message: messageOf(error) }))
+      commitView('edit')
+    })
+    return () => { cancelled = true }
+  }, [notebook, reviewTarget, state.absolutePath, state.phase, view, workspaceAccess, workspaceTick])
 
   const restoreCurrentModeParam = (): void => {
     if (normalizeRevisionViewMode(navParams?.mode) === view) return
@@ -806,21 +819,27 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   }
 
   const currentToast = toasts[0]
+  const annotateReady = reviewTarget !== null
+    || (navParams?.path !== undefined && navParams.fileId !== undefined && navParams.workspaceId !== undefined)
 
   return (
     <div className="dsh-desk-edit" data-view={view}>
       {view === 'annotate'
         ? (
             <div className="dsh-desk-edit-annotate">
-              <NoteReviewTab
-                {...props}
-                notebook={notebook}
-                bridge={review}
-                sessionId={sessionId}
-                navigationParams={reviewTarget ?? undefined}
-                onNotice={notify}
-                embeddedHeader={embedded => renderHeader(embedded)}
-              />
+              {annotateReady
+                ? (
+                    <NoteReviewTab
+                      {...props}
+                      notebook={notebook}
+                      bridge={review}
+                      sessionId={sessionId}
+                      navigationParams={reviewTarget ?? undefined}
+                      onNotice={notify}
+                      embeddedHeader={embedded => renderHeader(embedded)}
+                    />
+                  )
+                : <p className="dsh-desk-notebook-hint">{t('state.loading')}</p>}
             </div>
           )
         : (

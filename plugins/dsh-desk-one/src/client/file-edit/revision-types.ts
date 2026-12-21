@@ -14,7 +14,9 @@ export interface RevisionFileIdentity {
   readonly workspaceId: string
 }
 
-const VIEW_STORAGE_PREFIX = 'dsh-desk-one.revision-view.v1:'
+const VIEW_STORAGE_PREFIX = 'dsh-desk-one.revision-view.v2:'
+
+export const DEFAULT_REVISION_VIEW_MODE: RevisionViewMode = 'annotate'
 
 export function normalizeRevisionViewMode(value: unknown): RevisionViewMode | undefined {
   if (value === 'annotate') return 'annotate'
@@ -36,6 +38,10 @@ export function writeRevisionViewMode(address: string, mode: RevisionViewMode): 
   } catch {
 
   }
+}
+
+export function resolveRevisionViewMode(navMode: unknown, address: string): RevisionViewMode {
+  return normalizeRevisionViewMode(navMode) ?? readRevisionViewMode(address) ?? DEFAULT_REVISION_VIEW_MODE
 }
 
 export function revisionNavigationParams(

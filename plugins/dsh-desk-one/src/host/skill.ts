@@ -27,8 +27,8 @@ Desk One 是用户的「一张办公桌」，同一份对象存在面板里，�
 - 只在用户新会话的第一条实质性请求判断：任务性质 = 要求产出 / 修改 / 验证 / 协调 / 接手一个可验收的落地结果，结果超出一次解释；包括代码 / 文件 / 配置 / 数据 / 文档修改、交付物、验收、多步跟进。纯问答、解释、只读且无后续的请求不问；subagent 会话、本会话已有任务关联时不问。也不要先建任务再问。
 - 如果第一句只是上下文，看第一条实质性请求；会话后来明显进入多步工作且尚未捕获，可补问一次。用户拒绝后本会话不再提。
 - 问之前先调用 desk_task_list 并传 linked_to_current_session: true，确认本会话是否已挂任务；已挂就不问。
-- 用户同意新建后再调用 desk_task_add：状态按实际进度选择——已经开始做传 doing，尚未开始才用 todo；标题从用户原话提炼（用户改名就按新名），body 只写一句来源 / 目标；传 link_current_session: true 把本会话挂上。
-- 已有任务但没挂本会话：先问是否补挂到那张卡；同意后 desk_task_update 传 link_current_session: true，若任务还在 todo 且工作已经开始，同次传 status: 'doing' 并告知用户；不要新建重复卡。本会话里之前建过但没挂的任务同样按这个流程处理。
+- 用户同意新建后再调用 desk_task_add：状态按实际进度选择——已经开始做传 doing，尚未开始才用 todo；标题从用户原话提炼（用户改名就按新名），body 只写一句来源 / 目标。在当前会话里调用时宿主会自动把本会话挂上，不用传 link_current_session（传 false 可跳过）。
+- 已有任务但没挂本会话：先问是否补挂到那张卡；同意后 desk_task_update 传当前 revision，宿主会自动把本会话挂上（传 link_current_session: false 可跳过）；若任务还在 todo 且工作已经开始，同次传 status: 'doing' 并告知用户；不要新建重复卡。本会话里之前建过但没挂的任务同样按这个流程处理。
 - 任务挂错 / 挂了不可用会话：先 desk_task_list 读 sessionIds 和 revision，再用 desk_task_update 传 unlink_session_ids（指定 id）或 unlink_current_session（本会话）解绑；不要重建任务，也不要直接改存储。
 - 常驻 system prompt 会给出同一套触发规则；工具结果与用户的明确要求优先。
 
