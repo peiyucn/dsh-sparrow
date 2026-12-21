@@ -2,6 +2,7 @@
 
 export const zh = {
   'review.annotate': '批注',
+  'review.annotationExists': '这里已有批注，已打开原批注',
   'review.baselineHint': '基线：{time}',
   'review.baselineMemoryOnly': '文件超过 1 MB，本轮基线只保存在内存：刷新后本轮改动会重置',
   'review.baselineSaveFailed': '本轮基线保存失败：{message}；刷新后本轮改动标记可能丢失',
@@ -69,6 +70,7 @@ export const zh = {
 
 export const en = {
   'review.annotate': 'Annotate',
+  'review.annotationExists': 'This text already has an annotation; opened it.',
   'review.baselineHint': 'Baseline: {time}',
   'review.baselineMemoryOnly': 'This file exceeds 1 MB, so the baseline stays in memory only; the round changes reset after a refresh',
   'review.baselineSaveFailed': 'Could not save this round baseline: {message}; the round changes may reset after a refresh',

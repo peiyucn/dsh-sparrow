@@ -131,7 +131,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
       })
 
   return (
-    <div className="dsh-desk-review" ref={review.rootRef}>
+    <div className="dsh-desk-review" ref={review.rootRef} data-overlay={review.overlay ?? undefined}>
       {header}
       {data.error === null ? null : <p className="dsh-desk-notebook-error">{t('state.loadFailed', { message: data.error })}</p>}
       {data.notice === null || props.onNotice !== undefined ? null : <p className="dsh-desk-review-notice">{data.notice}</p>}

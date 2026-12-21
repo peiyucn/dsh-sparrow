@@ -184,6 +184,9 @@ export const REVIEW_CSS = `
   z-index: 5;
   pointer-events: none;
 }
+.dsh-desk-review[data-overlay] .dsh-desk-review-inline-layer {
+  visibility: hidden;
+}
 .dsh-desk-review-inline-mark {
   position: absolute;
   box-sizing: border-box;
@@ -299,7 +302,7 @@ export const REVIEW_CSS = `
   left: 8px;
   right: 8px;
   bottom: calc(var(--dsh-desk-review-bar-h) + var(--dsh-desk-review-bar-bottom) + 4px);
-  z-index: 4;
+  z-index: 20;
   display: flex;
   flex-direction: column;
   max-height: 60%;

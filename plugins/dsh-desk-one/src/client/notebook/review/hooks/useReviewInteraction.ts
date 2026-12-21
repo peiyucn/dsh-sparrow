@@ -9,7 +9,7 @@ import type { NotebookApi } from '../../api.js'
 import type { ReviewBridge } from '../../review-bridge.js'
 import { annotationMessage, locateQuoteInSource } from '../format.js'
 import {
-  anchorForRange, locateQuoteRange, OVERLAY_SELECTOR, quoteOccurrenceForRange, type InlineAnchor,
+  anchorForRange, locateQuoteRange, normalizeQuote, OVERLAY_SELECTOR, quoteOccurrenceForRange, type InlineAnchor,
 } from '../inline-anchor.js'
 import { persistReviewSession } from '../sessions.js'
 import { isSubmittedAnnotation, textFingerprint } from '../submitted.js'
@@ -46,6 +46,23 @@ function annotationAtPoint(
       if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
         return annotation
       }
+    }
+  }
+  return undefined
+}
+
+
+function findMatchingAnnotation(
+  annotations: readonly DraftAnnotation[],
+  target: Pick<DraftAnnotation, 'quote' | 'quoteOccurrence'>,
+): DraftAnnotation | undefined {
+  const quote = normalizeQuote(target.quote)
+  const occurrence = target.quoteOccurrence ?? 0
+  for (let index = annotations.length - 1; index >= 0; index -= 1) {
+    const annotation = annotations[index]
+    if (annotation === undefined) continue
+    if ((annotation.quoteOccurrence ?? 0) === occurrence && normalizeQuote(annotation.quote) === quote) {
+      return annotation
     }
   }
   return undefined
@@ -198,6 +215,14 @@ export function useReviewInteraction(input: {
       setNotice(t('review.finishCurrentFirst'))
       return
     }
+    const existing = next.editingId === undefined ? findMatchingAnnotation(annotations, next) : undefined
+    if (existing !== undefined) {
+      setSelection(null)
+      window.getSelection()?.removeAllRanges()
+      setOpenAnnotationId(existing.id)
+      setNotice(t('review.annotationExists'))
+      return
+    }
     composerRefValue.current = next
     setInitialComment(initial)
     setComposerKey(current => current + 1)
@@ -209,7 +234,7 @@ export function useReviewInteraction(input: {
       const anchor = range === null ? null : anchorForRange(range, container)
       setComposerAnchor(anchor)
     }
-  }, [composer, setNotice, t])
+  }, [annotations, composer, setNotice, t])
 
   const closeAnnotation = useCallback((): void => {
     setOpenAnnotationId(null)

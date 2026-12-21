@@ -92,7 +92,11 @@ export function InlineAnnotations(props: {
 
   if (container === null) return null
   const layers: ReactElement[] = []
+  const shownAnchors: InlineAnchor[] = []
   for (const placement of placements) {
+    if (shownAnchors.some(anchor => sameAnchor(anchor, placement.anchor))) continue
+    shownAnchors.push(placement.anchor)
+    const active = placements.some(item => item.annotation.id === openAnnotationId && sameAnchor(item.anchor, placement.anchor))
     for (let boxIndex = 0; boxIndex < placement.anchor.boxes.length; boxIndex += 1) {
       const box = placement.anchor.boxes[boxIndex]
       if (box === undefined) continue
@@ -100,7 +104,7 @@ export function InlineAnnotations(props: {
         <span
           key={`mark-${placement.annotation.id}-${boxIndex}-${box.top}-${box.left}`}
           data-review-overlay=""
-          data-active={placement.annotation.id === openAnnotationId ? 'true' : undefined}
+          data-active={active ? 'true' : undefined}
           className="dsh-desk-review-inline-mark"
           style={{ top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px`, height: `${box.height}px` }}
         />,
@@ -178,6 +182,18 @@ function clampedLeft(anchorLeft: number, container: HTMLElement, maxWidth: numbe
 function quotePreview(quote: string): string {
   const flat = quote.replace(/\s+/gu, ' ').trim()
   return flat.length > 48 ? `${flat.slice(0, 48)}…` : flat
+}
+
+function sameAnchor(left: InlineAnchor, right: InlineAnchor): boolean {
+  if (left.top !== right.top || left.bottom !== right.bottom || left.left !== right.left || left.right !== right.right) return false
+  if (left.boxes.length !== right.boxes.length) return false
+  for (let index = 0; index < left.boxes.length; index += 1) {
+    const a = left.boxes[index]
+    const b = right.boxes[index]
+    if (a === undefined || b === undefined) return false
+    if (a.top !== b.top || a.left !== b.left || a.width !== b.width || a.height !== b.height) return false
+  }
+  return true
 }
 
 function samePlacements(left: readonly InlinePlacement[], right: readonly InlinePlacement[]): boolean {
