@@ -1,13 +1,7 @@
-export interface InlineBox {
-  readonly top: number
-  readonly left: number
-  readonly width: number
-  readonly height: number
-}
+import type { DraftTextAnchor } from '../../../notebook-contract.js'
 
 
 export interface InlineAnchor {
-  readonly boxes: readonly InlineBox[]
   readonly top: number
   readonly bottom: number
   readonly left: number
@@ -27,6 +21,14 @@ export interface StreamMatch {
   readonly startOffset: number
   readonly endNode: number
   readonly endOffset: number
+}
+
+
+export interface ReviewTextIndex {
+  readonly haystack: string
+  readonly locateQuote: (quote: string, occurrence?: number) => Range | null
+  readonly locateAnchor: (anchor: DraftTextAnchor, quote: string) => Range | null
+  readonly anchorForRange: (range: Range, quote: string, documentHash: string) => DraftTextAnchor | null
 }
 
 
@@ -105,6 +107,14 @@ export function findQuoteInStream(
 }
 
 
+export function anchorMatchesQuote(haystack: string, anchor: DraftTextAnchor, quote: string): boolean {
+  const needle = normalizeQuote(quote)
+  if (needle === '' || !Number.isInteger(anchor.start) || !Number.isInteger(anchor.end)) return false
+  if (anchor.start < 0 || anchor.end <= anchor.start || anchor.end > haystack.length) return false
+  return haystack.slice(anchor.start, anchor.end) === needle
+}
+
+
 function nearestBlock(node: Text, root: HTMLElement): Element | null {
   let element = node.parentElement
   while (element !== null && element !== root) {
@@ -144,24 +154,6 @@ function collectStream(root: HTMLElement): {
 }
 
 
-export function locateQuoteRange(root: HTMLElement, quote: string, occurrence = 0): Range | null {
-  const { raw, nodes } = collectStream(root)
-  const match = findQuoteInStream(raw, quote, occurrence)
-  if (match === null) return null
-  const startNode = nodes[match.startNode]
-  const endNode = nodes[match.endNode]
-  if (startNode === undefined || endNode === undefined) return null
-  const range = document.createRange()
-  try {
-    range.setStart(startNode, match.startOffset)
-    range.setEnd(endNode, match.endOffset)
-  } catch {
-    return null
-  }
-  return range
-}
-
-
 function rangeStartRawIndex(
   range: Range,
   nodes: readonly Text[],
@@ -188,91 +180,78 @@ function rangeStartRawIndex(
 }
 
 
-export function quoteOccurrenceForRange(root: HTMLElement, range: Range, quote: string): number {
-  const needle = normalizeQuote(quote)
-  if (needle === '') return 0
+export function createReviewTextIndex(root: HTMLElement): ReviewTextIndex {
   const { raw, nodes, nodeRawStarts } = collectStream(root)
-  const startRaw = rangeStartRawIndex(range, nodes, nodeRawStarts)
-  if (startRaw < 0) return 0
   const { chars, haystack } = normalizedTextStream(raw)
-  let firstChar = chars.length
-  for (let index = 0; index < chars.length; index += 1) {
-    const entry = chars[index]
-    if (entry !== undefined && entry.rawIndex >= startRaw) {
-      firstChar = index
-      break
+
+  const rangeForIndices = (start: number, end: number): Range | null => {
+    if (start < 0 || end <= start || end > chars.length) return null
+    const first = chars[start]
+    const last = chars[end - 1]
+    if (first === undefined || last === undefined) return null
+    const firstRaw = raw[first.rawIndex]
+    const lastRaw = raw[last.rawIndex]
+    if (firstRaw === undefined || firstRaw === null || lastRaw === undefined || lastRaw === null) return null
+    const startNode = nodes[firstRaw.nodeIndex]
+    const endNode = nodes[lastRaw.nodeIndex]
+    if (startNode === undefined || endNode === undefined) return null
+    const range = document.createRange()
+    try {
+      range.setStart(startNode, firstRaw.offset)
+      range.setEnd(endNode, lastRaw.offset + lastRaw.char.length)
+    } catch {
+      return null
     }
+    return range
   }
-  let from = 0
-  let occurrence = 0
-  while (from <= haystack.length) {
-    const index = haystack.indexOf(needle, from)
-    if (index < 0) return 0
-    if (index >= firstChar) return occurrence
-    occurrence += 1
-    from = index + 1
+
+  const locateQuote = (quote: string, occurrence = 0): Range | null => {
+    const needle = normalizeQuote(quote)
+    if (needle === '') return null
+    const start = occurrenceIndex(haystack, needle, occurrence)
+    if (start < 0) return null
+    return rangeForIndices(start, start + needle.length)
   }
-  return 0
-}
 
+  const locateAnchor = (anchor: DraftTextAnchor, quote: string): Range | null => {
+    if (!anchorMatchesQuote(haystack, anchor, quote)) return null
+    return rangeForIndices(anchor.start, anchor.end)
+  }
 
-const BOX_MERGE_GAP_PX = 1
-
-export function mergeInlineBoxes(boxes: readonly InlineBox[]): InlineBox[] {
-  const sorted = [...boxes].sort((left, right) => left.top - right.top || left.left - right.left)
-  const merged: InlineBox[] = []
-  for (const box of sorted) {
-    const boxRight = box.left + box.width
-    const boxBottom = box.top + box.height
-    const previous = merged.at(-1)
-    if (previous !== undefined) {
-      const previousRight = previous.left + previous.width
-      const previousBottom = previous.top + previous.height
-      const horizontalGap = Math.max(previous.left, box.left) - Math.min(previousRight, boxRight)
-      const verticalOverlap = Math.min(previousBottom, boxBottom) - Math.max(previous.top, box.top)
-      if (horizontalGap <= BOX_MERGE_GAP_PX && verticalOverlap > 0) {
-        const left = Math.min(previous.left, box.left)
-        const top = Math.min(previous.top, box.top)
-        merged[merged.length - 1] = {
-          top,
-          left,
-          width: Math.max(previousRight, boxRight) - left,
-          height: Math.max(previousBottom, boxBottom) - top,
-        }
-        continue
+  const anchorForRange = (range: Range, quote: string, documentHash: string): DraftTextAnchor | null => {
+    const needle = normalizeQuote(quote)
+    if (needle === '') return null
+    const startRaw = rangeStartRawIndex(range, nodes, nodeRawStarts)
+    if (startRaw < 0) return null
+    let firstChar = chars.length
+    for (let index = 0; index < chars.length; index += 1) {
+      const entry = chars[index]
+      if (entry !== undefined && entry.rawIndex >= startRaw) {
+        firstChar = index
+        break
       }
     }
-    merged.push(box)
+    const start = haystack.indexOf(needle, firstChar)
+    if (start < 0) return null
+    return { start, end: start + needle.length, documentHash }
   }
-  return merged
+
+  return { haystack, locateQuote, locateAnchor, anchorForRange }
 }
 
 
-export function anchorForRange(range: Range, container: HTMLElement): InlineAnchor | null {
+export function measureRangeAnchor(range: Range, container: HTMLElement): InlineAnchor | null {
+  const rect = range.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) return null
   const base = container.getBoundingClientRect()
-  const boxes: InlineBox[] = []
-  for (const rect of Array.from(range.getClientRects())) {
-    if (rect.width <= 0 || rect.height <= 0) continue
-    boxes.push({
-      top: rect.top - base.top - container.clientTop + container.scrollTop,
-      left: rect.left - base.left - container.clientLeft + container.scrollLeft,
-      width: rect.width,
-      height: rect.height,
-    })
+  const top = rect.top - base.top - container.clientTop + container.scrollTop
+  const left = rect.left - base.left - container.clientLeft + container.scrollLeft
+  return {
+    top,
+    bottom: top + rect.height,
+    left,
+    right: left + rect.width,
   }
-  const merged = mergeInlineBoxes(boxes)
-  if (merged.length === 0) return null
-  let top = Number.POSITIVE_INFINITY
-  let bottom = Number.NEGATIVE_INFINITY
-  let left = Number.POSITIVE_INFINITY
-  let right = Number.NEGATIVE_INFINITY
-  for (const box of merged) {
-    top = Math.min(top, box.top)
-    bottom = Math.max(bottom, box.top + box.height)
-    left = Math.min(left, box.left)
-    right = Math.max(right, box.left + box.width)
-  }
-  return { boxes: merged, top, bottom, left, right }
 }
 
 

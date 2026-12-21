@@ -23,6 +23,10 @@ export function ReviewDocumentView(props: {
     const element = localRef.current
     if (containerRef !== undefined) containerRef.current = element
     onRootChange?.(element)
+    return () => {
+      if (containerRef !== undefined && containerRef.current === element) containerRef.current = null
+      onRootChange?.(null)
+    }
   }, [containerRef, onRootChange])
   const handleMouseUp = (event: MouseEvent<HTMLDivElement>): void => {
     if (event.target instanceof Element && event.target.closest(OVERLAY_SELECTOR) !== null) return
@@ -40,7 +44,9 @@ export function ReviewDocumentView(props: {
           ))}
         </dl>
       )}
-      <MarkdownText text={page.body} labels={markdownLabels} omitHtml />
+      <div className="dsh-desk-review-markdown">
+        <MarkdownText text={page.body} labels={markdownLabels} omitHtml />
+      </div>
       {props.children}
     </div>
   )

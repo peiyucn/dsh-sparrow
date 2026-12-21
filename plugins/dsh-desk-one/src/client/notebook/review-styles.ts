@@ -184,23 +184,6 @@ export const REVIEW_CSS = `
   z-index: 5;
   pointer-events: none;
 }
-.dsh-desk-review[data-overlay] .dsh-desk-review-inline-layer {
-  visibility: hidden;
-}
-.dsh-desk-review-inline-mark {
-  position: absolute;
-  box-sizing: border-box;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--dsh-desk-annotation-accent) 28%, transparent);
-  box-shadow: inset 0 -1.5px 0 color-mix(in srgb, var(--dsh-desk-annotation-accent) 78%, transparent);
-  pointer-events: none;
-}
-.dsh-desk-review-inline-mark[data-active='true'] {
-  background: color-mix(in srgb, var(--dsh-desk-annotation-accent) 42%, transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--dsh-desk-annotation-accent) 72%, transparent),
-    inset 0 -2px 0 var(--dsh-desk-annotation-accent);
-}
 .dsh-desk-review-inline-card {
   position: absolute;
   width: min(340px, calc(100cqw - 48px));

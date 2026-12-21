@@ -1,58 +1,57 @@
 # 19 · 预览批注（修订模式的唯一批注方式）
 
-> 状态：已实现（2026-12-21）。来源：owner 反馈「表格 / 复杂 Markdown 的源码可读性太差」，讨论后选定：**引用文字为主锚点，行号只作辅助**；随后 owner 确认预览批注已取代源码批注，修订模式只保留「批注（预览）/ 编辑」两档，源码批注视图不再保留。
+> 状态：已实现（2026-12-21）。来源：owner 反馈「表格 / 复杂 Markdown 的源码可读性太差」，讨论后选定：**引用文字为主锚点，行号只作辅助**；随后 owner 确认预览批注已取代源码批注，修订模式只保留「批注（预览）/ 编辑」两档，源码批注视图不再保留。2026-12-21 起高亮与锚点改为文档版本 + 逻辑文本偏移 + CSS Custom Highlight，不再维护全量像素高亮层。
 
 ## 决策
 
 - 修订 tab 仍只有两档：**批注 / 编辑**。批注的唯一形态就是预览批注——渲染后的 Markdown 上选中文字批注；批注不再提供源码视图，也不再有「查看源码 / 返回预览」切换。
 - 独立「笔记批注」页同样去掉「Markdown / 代码」视图菜单，只渲染预览批注；`ReviewCodeView`、`AnnotationCard`、`review.viewRender` / `review.viewSource`、`edit.viewSource` / `edit.viewPreview` 等源码视图代码与文案已移除。
-- 选区的 `mouseup` 挂在 `ReviewDocumentView` 根容器上，复用现有浮动「批注」按钮、composer、`saveAnnotation` 与「交给 AI 处理」。
-- **主锚点是选中的渲染文字**（`quote`）；行号只是辅助：
-  - 选中时与保存时都用 `locateQuoteInSource(currentText, quote)` 在源码里查找：先精确匹配，再空白折叠（`\s+`）匹配。
-  - 找到 → 回填 `startLine/endLine`（多行引用按起止行）；找不到（跨粗体 / 链接 / 多单元格 / 被格式改写）→ 行号留空，不阻塞保存。
-  - `DraftAnnotation.quoteOccurrence` 可选地记录引用在渲染文本流中的出现序号（从 0 开始；旧数据缺省按 0 处理），同一段文字重复出现时仍回到当时选中的那一处；`quote` 不因预览而改存源码原文；给 AI 的 `annotationMessage` 逻辑不变。
-- **就地批注**：选中渲染文字后浮动「批注」按钮仍在选中位置出现；点它后输入框（composer）贴在**这次选区**的选中文字下方（不再固定在内容区顶部，也不因同文重复而跳去第一处）；保存后输入框关闭，已保存的批注默认只显示橙色高亮（不自动展开卡片，避免遮挡下文或再选字），按引用文字与出现序号定位在选中的那一处。点击高亮文字打开该处卡片（引用预览 + 意见 + 编辑 / 删除 / 关闭）；点同一处再次收起，点关闭按钮、点其他正文或按 Esc 收起；卡片限高 `min(320px, 60vh)` 并内部滚动，展开时只在预览容器内按需滚到完整可见。定位是 best-effort：引用在预览 DOM 里找不到时，批注仍保留在底部「批注草稿」浮层中。
-- **从列表定位**：底部「交给 AI 处理」打开批注草稿浮层后，每条草稿的序号 / 行号 / 引用 / 意见区域本身是定位按钮（`定位到批注位置`）：点击后收起浮层、把预览滚到该批注、打开它的卡片并强化该处高亮；引用在 DOM 中找不到时提示 `review.locateFailed`，不关闭浮层。
-- **重复批注**：同一处（规范化 `quote` 相同且 `quoteOccurrence` 相同）视为同一锚点；同一处允许继续新增多条批注。高亮按锚点只画一份（避免叠加变深）；点击高亮或从底部列表定位时，展开一个卡片列出该锚点的全部批注——头部显示「{count} 条批注」与关闭，正文逐条列出意见及编辑 / 删除。新保存一条后仍默认折叠为单份高亮；删除其中一条时，如果同锚点还有其他批注，展开状态切到剩下的那条并继续显示。底部草稿列表逐条保留、可分别定位 / 编辑 / 删除。
-- **橙色强调**：批注内容区专属元素使用官方 warning / amber 语义色（`--dsw-alias-state-warn-primary` / `-label` / `-tertiary`，并定义在 `.dsh-desk-review` 的 `--dsh-desk-annotation-*` 上）：高亮、卡片与 composer 左竖线 / 浅色底、卡片链接、「批注」浮钮、草稿列表序号 / 引用竖线 / 定位 hover 均为橙色；深色 / 浅色主题自动切换，diff 的 +绿 / −红和官方蓝色按钮保持原样。按钮文字在 amber 底上用固定深色 `--dsw-static-neutral-1000` 保证对比度。会话列表的批注图标保持官方业务蓝，顶部启动提示保持官方发送按钮 hover 蓝底白字（spec 18），都不跟随橙色。
-- **浮层层级**：底部批注 / 改动 / 记录浮层打开时，`.dsh-desk-review[data-overlay] .dsh-desk-review-inline-layer { visibility: hidden }` 隐藏内联高亮与卡片，且 `.dsh-desk-review-layer` 的 `z-index: 20` 压过内联层 / 底栏；避免高亮透过半透明菜单或在菜单上叠出橙色条。
-- 实现：`inline-anchor.ts` 把预览容器的文本节点拼成带 `(nodeIndex, offset)` 的字符流，空白折叠后与 `quote` 匹配得到 Range；`quoteOccurrenceForRange` 从实际选区算出出现序号。`InlineAnnotations.tsx` 渲染在 `.dsh-desk-review-rendered` 滚动容器内部（绝对定位的内容坐标），用 `Range.getClientRects()` 取行盒，绘制半透明橙色高亮（`.dsh-desk-review-inline-mark`）并在末尾行下方 6px 放置卡片 / composer；卡片 / 输入框随预览内容原生滚动，左右按容器宽度收边，不再用外层正偏移 transform。`mergeInlineBoxes` 去掉嵌套行内元素（如粗体）让 `Range` 返回的重复矩形，并把同一行里相邻 / 重叠的行盒合并成一段（`BOX_MERGE_GAP_PX = 1`，仍保留换行后的行分段），避免每个行内节点各画一个圆角块造成“分段选中”的观感；mark 的 React key 带行盒序号，否则重复 key 在窗口 / 侧栏重排后会让 React 留下没有 annotation 数据对应的孤儿高亮（删掉批注也清不掉）。
-- 输入框挂载时用 `focus({ preventScroll: true })` 聚焦，并仅在预览滚动容器内按需下滚到输入框完整可见；避免因聚焦下方节点让 `overflow: hidden` 的外层 stage 或页面被浏览器自动滚动（此前整篇预览会向上跳走、输入框看起来悬在顶部）。输入框随内容增高时 `ResizeObserver` 继续把它留在预览可视区内。
-- 输入框打开期间：点输入框 / 批注卡片 / 浮层以外的位置或按 Esc 不关闭；空内容「取消」一次即关，有内容需二次确认。编辑已有批注时隐藏原批注卡片，输入框出现在原批注位置并预填原意见、标题变「编辑批注 / 保存修改」，保存覆盖原记录并沿用 `createdAt`。
-- 批注草稿浮层仍逐条显示行号（有则显示）、引用与意见，并提供「编辑 / 删除」作为找不到预览锚点时的兜底入口。
+- 选区的 `mouseup` 挂在 `ReviewDocumentView` 根容器上，但只有落在 Markdown 正文包装层 `.dsh-desk-review-markdown` 内的选区才会生成批注；frontmatter 不参与选字批注。
+- **新锚点是文档版本 + 规范化渲染文本偏移**：
+  - `DraftTextAnchor` 为 `{ start, end, documentHash }`，`start/end` 是正文 DOM 文本流（按块边界补空格、空白折叠后）的字符偏移；`documentHash` 是 `textFingerprint(currentText)`。
+  - 新建批注保存 `textAnchor`；旧草稿没有 `textAnchor` 时仍按 `quote` + `quoteOccurrence` 的旧规则解析，成功解析后再次编辑保存会升级为 `textAnchor`。
+  - **文档版本不一致时不再猜位置**：带 `textAnchor` 且 `documentHash` 不匹配的批注不会回退到首次出现或任意其他出现；它保留在底部列表里，正文不画高亮，点定位提示 `review.locateFailed`。
+  - 同一处（解析后指向同一段规范化文本偏移）允许多条批注。渲染时每个锚点只注册一份高亮；点击高亮或从列表定位展开一个卡片，列出该锚点的全部批注，可逐条编辑 / 删除。混用旧草稿与新锚点时按解析后的实际 Range 归组。
+  - `quote` 仍是展示与校验字段，不改成源码原文；给 AI 的 `annotationMessage` 逻辑不变。
+- **行号只作辅助且不再猜**：`locateQuoteInSource(currentText, quote)` 用空白折叠匹配源码；只有源码中恰好一个匹配时回填 `startLine/endLine`，存在多个匹配或匹配不到时不带行号。避免重复句子永远指向第一处。
+- **高亮由浏览器原生维护**：`inline-anchor.ts` 把 `MarkdownText` 包装层里的文本节点建成可查询文本索引；`useReviewAnchors` 把每条批注解析成 DOM `Range`，通过 CSS Custom Highlight API 注册 `::highlight(...)` 样式，橙色的普通态 / 展开态各注册一个 Highlight。不再给全部批注计算和缓存像素矩形、不渲染高亮 DOM 标记、不监听窗口尺寸去同步所有高亮；字体、图片晚加载或容器重排时 Range 自动跟随布局。底部浮层打开时清空高亮注册，关闭后重新注册，不依赖 CSS `visibility: hidden` 隐藏整层。
+- **卡片 / 输入框只在打开时测量**：悬浮层仍在 `.dsh-desk-review-rendered` 滚动容器内的内容坐标定位，随正文原生滚动；位置从当前活动的真实 Range 在渲染时测量，打开期间容器 / 正文尺寸变化只重测当前这一处，不再保存全量 placements 或 `composerAnchor`。
+- **编辑与无锚点兜底**：
+  - 从底部列表点「编辑」会先收起底部浮层，再打开批注橙色输入框并预填原意见；不会再出现列表开着、整层被隐藏导致看不见输入框的情况。
+  - 锚点找不到（旧草稿引用失效、文档已变更、直接失败）仍可点列表「编辑」：输入框以预览区顶部的可见兜底浮层出现（`.dsh-desk-review-inline-fallback`），有内容取消仍二次确认；可正常保存 / 取消，不会进入没有输入框却拦住新选区的状态。
+  - 保存后输入框关闭只留高亮；点高亮文字打开卡片；点关闭按钮、再点该高亮、点其他正文或按 Esc 收起。编辑已有批注时隐藏原卡片，输入框出现在原批注位置（有锚点时）并预填意见、主按钮变为「保存修改」，保存覆盖原记录并沿用 `createdAt`。
+- **橙色强调**：批注内容区使用 `--dsh-desk-annotation-accent` / `-ink` / `-soft`（来自官方 warning / amber 语义 token）：原生高亮、卡片与 composer 左竖线 / 暖色底、卡片链接、「批注」浮钮、底部草稿列表序号 / 引用竖线 / 定位 hover 均为橙色；深色 / 浅色主题自动切换。会话列表批注图标与启动提示保持官方蓝色，diff 红绿保持原样。
+- **底部浮层层级**：底部批注 / 改动 / 记录浮层打开时，Registry 中清空高亮；底部浮层 `z-index: 20` 压过内联浮层 / 底栏。内联浮层不再在 `[data-overlay]` 时被整体隐藏。
 - 启动提示（spec 18）显示在批注模式内容区顶部；预览内不显示「只读」提示。
-- 渲染器仍用官方 `MarkdownText`（不解析 mdast 位置、不改官方组件）；不引入新依赖。
+- 不引入新依赖；渲染器仍用官方 `MarkdownText`（不解析 mdast 位置、不改官方组件）。
 
 ## 涉及文件
 
-- `src/client/notebook/review/format.ts`：`locateQuoteInSource`、`lineRangeText`；已删除 `annotationsByLine` / `selectedRangeOf`。
-- `src/client/notebook/review/types.ts`：`SelectionTarget` / `ComposeTarget` 带 `quoteOccurrence`，行号可选。
-- `src/client/notebook/review/hooks/useReviewInteraction.ts`：`renderRef`、预览选区处理、记录选区出现序号、`openAnnotationId` 折叠卡片状态、点击文字命中切换、`locateAnnotation` 列表定位、保存时回填行号与 `quoteOccurrence`；删去 `view` / `menuOpen` / `codeRef` / `annotationsByLine` / `selectedRange`。
-- `src/client/notebook/review/ReviewTab.tsx` / `components/ReviewDocumentView.tsx`：只渲染预览、把 `InlineAnnotations` 作为预览滚动容器的子节点挂接选区与就地 composer 位置；`components/ReviewCodeView.tsx`、`components/AnnotationCard.tsx` 已删除。
-- `components/ReviewHeader.tsx`：独立页只保留路径 / 复制 / 刷新，没有视图菜单。
-- `components/InlineAnnotations.tsx`、`inline-anchor.ts`：按出现序号定位、预览内高亮、就地批注卡片与就地 composer；编辑/删除在浮层内不触发外层选区。
-- `components/ReviewDocumentView.tsx`：通过 `onRootChange` 把已挂载容器暴露给 InlineAnnotations。
-- `components/ReviewLayers.tsx`、`components/ReviewComposer.tsx`：草稿列表的行号 + 编辑 / 删除 + 整条定位按钮；无行号显示「选中文字」。
-- `src/client/file-edit/FileEditTab.tsx`：从编辑进入批注直接落到预览批注；不再传 `view` / `sourceReadOnly`。
-- `src/client/i18n/review.ts`、`editor.ts`、`review-styles.ts`、spec 07/16/18、README 中英。
-- `test/client/review-format.test.ts`、`test/client/review-edit-mode.test.ts`、`test/structure/revision-toolbar.test.ts`。
+- `src/client/notebook/review/inline-anchor.ts`：`createReviewTextIndex`、`anchorMatchesQuote`、`measureRangeAnchor`；`locateQuote` 仅用于无 `textAnchor` 的旧草稿回退。
+- `src/client/notebook/review/hooks/useReviewAnchors.ts`（新）：构建文本索引、按 `documentHash` 解析 Range、按解析结果归组、注册 / 清理 CSS Highlights、点击命中。
+- `src/notebook-contract.ts`：`DraftAnnotation.textAnchor?: DraftTextAnchor`；`quoteOccurrence` 保留给旧数据读取。
+- `src/client/notebook/review/hooks/useReviewInteraction.ts`：选区提取 `textAnchor`、列表定位 / 删除按解析后的 group、列表编辑先关浮层、移除 `composerAnchor` 与 `window.resize` 重算。
+- `src/client/notebook/review/components/InlineAnnotations.tsx`：只渲染当前打开的卡片 / 输入框，按活动 Range 测量；无锚点 composer 走可见 fallback。
+- `src/client/notebook/review/components/ReviewDocumentView.tsx`：用 `.dsh-desk-review-markdown` 包住 `MarkdownText`。
+- `src/client/notebook/review/ReviewTab.tsx`、`types.ts`、`format.ts`、`review-styles.ts`：传递新锚点 / Range / openGroup，移除像素 mark 样式并加无锚点兜底。
+- `test/client/review-inline-anchor.test.ts`、`review-format.test.ts`、`review-edit-mode.test.ts`、`test/structure/revision-toolbar.test.ts`。
 
 ## 验收
 
-1. 修订 tab 批注模式 / 独立笔记批注页只显示渲染后的 Markdown；选中文字 → 浮动「批注」→ 写意见 → 保存，底部计数与「批注草稿」浮层可见。
-2. 选中的文字能在源码里匹配 → 保存后带 `startLine/endLine`；匹配不到 → 保存成功且无行号；提交给 AI 的文本里只有引用 + 意见（有行号时照旧带行号）。
-3. 无行号时 composer 显示「选中文字」，有行号显示第 N 行 / 范围。
-4. 批注草稿浮层可编辑 / 删除草稿，编辑覆盖原记录并沿用 `createdAt`。
-5. 原有未清理批注切编辑守卫、草稿、交给 AI 后自动清理等行为不变。
-6. 同一段文字多次出现时，选中的那一处打开/保存/编辑/滚动后仍是同一处；打开输入框不引起整篇预览跳走；输入框与卡片不超出预览宽度。
+1. 修订 tab 批注模式 / 独立笔记批注页只显示渲染后的 Markdown；选中正文 → 浮动「批注」→ 写意见 → 保存，底部计数与「批注草稿」浮层可见。
+2. 新批注保存 `textAnchor`（start/end/documentHash）；无 `textAnchor` 的旧草稿仍能按 quote + occurrence 显示 / 定位。带锚点但 `documentHash` 不匹配时不画高亮、不静默跳到别处，列表定位提示找不到。
+3. 源码唯一匹配时回填行号；源码多次匹配或匹配不到时不带行号。composer 无行号显示「选中文字」。
+4. 批注草稿浮层可编辑 / 删除草稿，编辑覆盖原记录并沿用 `createdAt`；从列表点编辑会收起列表并立即看到输入框。
+5. 找不到预览锚点的草稿仍能从列表编辑：显示可见的兜底输入框，可取消 / 保存，取消后可以继续选新文字批注。
+6. 同一段文字多次出现时，新选区按规范化文本偏移定位；保存 / 点击 / 列表定位都在同一处；容器宽度变化或正文晚加载重排后，原生高亮自动跟随，编辑器打开时位置随容器尺寸更新。
 7. 保存后默认只显示橙色高亮；点击高亮文字打开卡片，关闭按钮 / 再次点击 / 点其他正文 / Esc 可以收起；点击底部批注列表任一条会滚动到该处并打开卡片。
-8. 同一处可继续新增重复批注；高亮只画一份，点击展开的卡片列出全部批注并可逐条编辑 / 删除；底部浮层打开时不出现高亮穿透菜单。
-9. 批注强调色在深浅主题使用 warning 橙色 token，diff 红绿与官方蓝色按钮不受影响；代码里不再出现源码批注视图 / 视图切换 / 行模式辅助；verify 全绿。
+8. 同一处可继续新增重复批注；高亮只注册一份，展开卡片列出全部批注并可逐条编辑 / 删除；底部浮层打开时不出现高亮穿透菜单。
+9. 批注强调色在深浅主题使用 warning 橙色 token，diff 红绿与官方蓝色按钮不受影响；操作按钮同高对齐；verify 全绿。
 
 ## 非目标
 
-- 不把行号当主锚点（行号只在能回填时附带）。
+- 不把行号当主锚点（行号只在唯一匹配时附带）。
 - 不做渲染文字与源码字符级的精确位置映射。
-- 预览内高亮 / 就地卡片按引用文字 + 出现序号在渲染 DOM 中 best-effort 定位；源文本在源码里被修改后可能导致渲染文字对不上或出现序号变化（已提交批注仍按原规则随文件变化自动清理）。
-- 不改提交协议与源码行号回填规则；`quoteOccurrence` 是可选字段，旧批注仍可读写。
+- 不自动跟随文档内容修改：`documentHash` 变化后已有 `textAnchor` 失效，只在列表中保留，等待用户重新定位 / 新建。
+- 不改提交协议与 `annotationMessage` 规则；`quoteOccurrence` 只保留读取旧数据。
 - 不保留源码批注模式或源码只读查看入口。

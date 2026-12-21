@@ -70,11 +70,19 @@ export interface NoteFileRef {
 }
 
 
+export interface DraftTextAnchor {
+  readonly start: number
+  readonly end: number
+  readonly documentHash: string
+}
+
+
 export interface DraftAnnotation {
   readonly id: string
   readonly quote: string
   readonly text: string
   readonly quoteOccurrence?: number
+  readonly textAnchor?: DraftTextAnchor
 
   readonly scope?: 'document'
 

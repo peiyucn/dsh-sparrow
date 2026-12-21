@@ -2,6 +2,7 @@
 
 import type { NotebookApi } from '../api.js'
 import type { ReviewBridge } from '../review-bridge.js'
+import type { DraftTextAnchor } from '../../../notebook-contract.js'
 
 
 export interface NoteReviewInjected {
@@ -20,6 +21,7 @@ export interface ComposeTarget {
   readonly startLine?: number
   readonly endLine?: number
   readonly quoteOccurrence?: number
+  readonly textAnchor?: DraftTextAnchor
 
   readonly editingId?: string
 }
@@ -30,6 +32,7 @@ export interface SelectionTarget {
   readonly startLine?: number
   readonly endLine?: number
   readonly quoteOccurrence?: number
+  readonly textAnchor?: DraftTextAnchor
 
   readonly rect: { readonly top: number; readonly left: number }
 }

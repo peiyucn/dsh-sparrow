@@ -31,16 +31,14 @@ function escapeRegExp(value: string): string {
 export function locateQuoteInSource(source: string, quote: string): LineRange | undefined {
   const cleaned = quote.trim()
   if (cleaned === '') return undefined
-  let start = source.indexOf(cleaned)
-  let length = cleaned.length
-  if (start < 0) {
-    const tokens = cleaned.split(/\s+/u).filter(token => token !== '')
-    if (tokens.length === 0) return undefined
-    const match = new RegExp(tokens.map(escapeRegExp).join('\\s+'), 'u').exec(source)
-    if (match === null) return undefined
-    start = match.index
-    length = match[0].length
-  }
+  const tokens = cleaned.split(/\s+/u).filter(token => token !== '')
+  if (tokens.length === 0) return undefined
+  const pattern = new RegExp(tokens.map(escapeRegExp).join('\\s+'), 'gu')
+  const match = pattern.exec(source)
+  if (match === null) return undefined
+  if (pattern.exec(source) !== null) return undefined
+  const start = match.index
+  const length = match[0].length
   let startLine = 1
   for (let index = 0; index < start; index += 1) {
     if (source.charCodeAt(index) === 10) startLine += 1

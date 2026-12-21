@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { findQuoteInStream, mergeInlineBoxes, normalizeQuote } from '../../lib/client/notebook/review/inline-anchor.js'
+import { anchorMatchesQuote, findQuoteInStream, normalizeQuote } from '../../lib/client/notebook/review/inline-anchor.js'
 
 type RawTextChar = { readonly char: string; readonly nodeIndex: number; readonly offset: number }
 
@@ -39,16 +39,12 @@ describe('预览批注的引用文字 -> DOM 文本流定位', () => {
     assert.equal(findQuoteInStream(raw, '重复', -1), null)
   })
 
-  it('嵌套行内元素导致 Range 返回重复或相邻行盒时，去重并合并成连续高亮段', () => {
-    const box = { top: 10, left: 20, width: 42, height: 20 }
-    assert.deepEqual(
-      mergeInlineBoxes([box, { ...box }, { ...box, left: 62 }, { ...box, left: 64 }, { ...box, left: 110 }, { ...box, top: 34 }]),
-      [
-        { top: 10, left: 20, width: 86, height: 20 },
-        { top: 10, left: 110, width: 42, height: 20 },
-        { top: 34, left: 20, width: 42, height: 20 },
-      ],
-    )
-    assert.deepEqual(mergeInlineBoxes([]), [])
+  it('逻辑锚点只在偏移仍对应同一引用文字时成立', () => {
+    const hash = 'document-v1'
+    assert.equal(anchorMatchesQuote('重复 重复 重复', { start: 3, end: 5, documentHash: hash }, '重复'), true)
+    assert.equal(anchorMatchesQuote('重复 重复 重复', { start: 3, end: 5, documentHash: hash }, '重复 重复'), false)
+    assert.equal(anchorMatchesQuote('重复 重复 重复', { start: 99, end: 101, documentHash: hash }, '重复'), false)
+    assert.equal(anchorMatchesQuote('重复 重复 重复', { start: 4, end: 4, documentHash: hash }, '重复'), false)
+    assert.equal(anchorMatchesQuote('重复 重复 重复', { start: 3.5, end: 5, documentHash: hash }, '重复'), false)
   })
 })

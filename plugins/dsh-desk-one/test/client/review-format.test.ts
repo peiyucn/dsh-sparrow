@@ -32,6 +32,12 @@ describe('审阅批注格式化（纯函数）', () => {
     assert.equal(locateQuoteInSource(source, '   '), undefined)
   })
 
+  it('引用在源码中出现多次时不猜行号，避免指向错误的第一处', () => {
+    const source = '| 状态 |\n| 待定 |\n| 待定 |\n'
+    assert.equal(locateQuoteInSource(source, '待定'), undefined)
+    assert.equal(locateQuoteInSource('A  B\nA B\n', 'A B'), undefined)
+  })
+
   it('单行选区显示“第 11 行”，多行才显示起止范围', () => {
     const t = (key: string, vars?: Record<string, string | number>) => (
       key === 'review.lineSingle' ? `第 ${vars?.line} 行` : `第 ${vars?.start}–${vars?.end} 行`

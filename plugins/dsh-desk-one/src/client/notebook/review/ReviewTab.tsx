@@ -49,16 +49,19 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
 
 
   const { target, recovering } = useReviewSession({ notebook, sessionId, navigationParams })
-  const data = useReviewDocument({ notebook, sessionId, target, tabVisible: info.tab.visible, t })
-  const review = useReviewInteraction({ t, notebook, bridge, sessionId, target, data })
-  const [startHintDismissed, setStartHintDismissed] = useState(() => readReviewStartHintDismissed())
   const [renderEl, setRenderEl] = useState<HTMLDivElement | null>(null)
+  const data = useReviewDocument({ notebook, sessionId, target, tabVisible: info.tab.visible, t })
+  const review = useReviewInteraction({ t, notebook, bridge, sessionId, target, container: renderEl, data })
+  const [startHintDismissed, setStartHintDismissed] = useState(() => readReviewStartHintDismissed())
   const startEdit = (annotation: DraftAnnotation): void => {
+    const textAnchor = review.anchorForAnnotation(annotation)
     review.startCompose({
       quote: annotation.quote,
       ...annotation.startLine === undefined ? {} : { startLine: annotation.startLine },
       ...annotation.endLine === undefined ? {} : { endLine: annotation.endLine },
-      ...annotation.quoteOccurrence === undefined ? {} : { quoteOccurrence: annotation.quoteOccurrence },
+      ...textAnchor === null
+        ? { ...annotation.quoteOccurrence === undefined ? {} : { quoteOccurrence: annotation.quoteOccurrence } }
+        : { textAnchor },
       editingId: annotation.id,
     }, annotation.text)
   }
@@ -131,7 +134,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
       })
 
   return (
-    <div className="dsh-desk-review" ref={review.rootRef} data-overlay={review.overlay ?? undefined}>
+    <div className="dsh-desk-review" ref={review.rootRef}>
       {header}
       {data.error === null ? null : <p className="dsh-desk-notebook-error">{t('state.loadFailed', { message: data.error })}</p>}
       {data.notice === null || props.onNotice !== undefined ? null : <p className="dsh-desk-review-notice">{data.notice}</p>}
@@ -174,12 +177,12 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
                   <InlineAnnotations
                     t={t}
                     container={renderEl}
-                    annotations={data.annotations}
-                    hiddenAnnotationId={review.composer?.editingId}
-                    openAnnotationId={review.openAnnotationId}
+                    openGroup={review.openGroup}
+                    openRange={review.openRange}
                     composer={review.composer}
-                    composerAnchor={review.composerAnchor}
+                    composerRange={review.composerRange}
                     composerCard={composerCard}
+                    hidden={review.overlay !== null}
                     onEdit={startEdit}
                     onDelete={review.deleteAnnotation}
                     onCloseAnnotation={review.closeAnnotation}
@@ -199,9 +202,9 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
                 quote: review.selection?.quote ?? '',
                 startLine: review.selection?.startLine,
                 endLine: review.selection?.endLine,
-                ...review.selection?.quoteOccurrence === undefined
+                ...review.selection?.textAnchor === undefined
                   ? {}
-                  : { quoteOccurrence: review.selection.quoteOccurrence },
+                  : { textAnchor: review.selection.textAnchor },
               })}
             >
               {t('review.annotate')}

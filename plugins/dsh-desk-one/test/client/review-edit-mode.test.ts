@@ -18,7 +18,7 @@ describe('批注编辑态：清楚区分修改原有批注与新建', () => {
     assert.match(tab, /onEdit=\{startEdit\}/u)
     assert.match(tab, /onEditAnnotation=\{startEdit\}/u)
     assert.match(tab, /onDeleteAnnotation=\{review\.deleteAnnotation\}/u)
-    assert.match(inline, /annotation\.id === hiddenAnnotationId/u, '编辑期间隐藏原批注就地面板')
+    assert.match(inline, /composer === null && openRange !== null/u, '编辑期间以输入框为主，不再叠加原卡片')
     assert.match(inline, /props\.onDelete\(annotation\.id\)/u)
     assert.match(layers, /onEditAnnotation\(annotation\)/u)
     assert.match(layers, /onDeleteAnnotation\(annotation\.id\)/u)
