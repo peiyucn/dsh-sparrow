@@ -216,6 +216,19 @@ export function quoteOccurrenceForRange(root: HTMLElement, range: Range, quote: 
 }
 
 
+export function uniqueInlineBoxes(boxes: readonly InlineBox[]): InlineBox[] {
+  const seen = new Set<string>()
+  const unique: InlineBox[] = []
+  for (const box of boxes) {
+    const key = `${box.top}|${box.left}|${box.width}|${box.height}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    unique.push(box)
+  }
+  return unique
+}
+
+
 export function anchorForRange(range: Range, container: HTMLElement): InlineAnchor | null {
   const base = container.getBoundingClientRect()
   const boxes: InlineBox[] = []
@@ -228,18 +241,19 @@ export function anchorForRange(range: Range, container: HTMLElement): InlineAnch
       height: rect.height,
     })
   }
-  if (boxes.length === 0) return null
+  const unique = uniqueInlineBoxes(boxes)
+  if (unique.length === 0) return null
   let top = Number.POSITIVE_INFINITY
   let bottom = Number.NEGATIVE_INFINITY
   let left = Number.POSITIVE_INFINITY
   let right = Number.NEGATIVE_INFINITY
-  for (const box of boxes) {
+  for (const box of unique) {
     top = Math.min(top, box.top)
     bottom = Math.max(bottom, box.top + box.height)
     left = Math.min(left, box.left)
     right = Math.max(right, box.left + box.width)
   }
-  return { boxes, top, bottom, left, right }
+  return { boxes: unique, top, bottom, left, right }
 }
 
 

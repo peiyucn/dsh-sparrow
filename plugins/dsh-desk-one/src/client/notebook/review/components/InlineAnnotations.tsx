@@ -93,10 +93,12 @@ export function InlineAnnotations(props: {
   if (container === null) return null
   const layers: ReactElement[] = []
   for (const placement of placements) {
-    for (const box of placement.anchor.boxes) {
+    for (let boxIndex = 0; boxIndex < placement.anchor.boxes.length; boxIndex += 1) {
+      const box = placement.anchor.boxes[boxIndex]
+      if (box === undefined) continue
       layers.push(
         <span
-          key={`mark-${placement.annotation.id}-${box.top}-${box.left}`}
+          key={`mark-${placement.annotation.id}-${boxIndex}-${box.top}-${box.left}`}
           data-review-overlay=""
           data-active={placement.annotation.id === openAnnotationId ? 'true' : undefined}
           className="dsh-desk-review-inline-mark"
