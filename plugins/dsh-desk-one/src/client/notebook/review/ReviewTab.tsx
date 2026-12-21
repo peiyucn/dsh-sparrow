@@ -1,6 +1,6 @@
 
 
-import { useEffect, type ReactElement, type ReactNode } from 'react'
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { LOCALE_NAMESPACE } from '../../../constants.js'
@@ -16,6 +16,7 @@ import { useReviewDocument } from './hooks/useReviewDocument.js'
 import { useReviewInteraction } from './hooks/useReviewInteraction.js'
 import { useReviewSession } from './hooks/useReviewSession.js'
 import { isSubmittedAnnotation } from './submitted.js'
+import { dismissReviewStartHint, readReviewStartHintDismissed } from './start-hint.js'
 import type { NoteReviewParams } from '../review-bridge.js'
 import type { NoteReviewInjected } from './types.js'
 
@@ -50,6 +51,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
   const { target, recovering } = useReviewSession({ notebook, sessionId, navigationParams })
   const data = useReviewDocument({ notebook, sessionId, target, tabVisible: info.tab.visible, t })
   const review = useReviewInteraction({ t, notebook, bridge, sessionId, target, data })
+  const [startHintDismissed, setStartHintDismissed] = useState(() => readReviewStartHintDismissed())
   useEffect(() => {
     if (data.notice !== null) props.onNotice?.(data.notice)
   }, [data.notice, props.onNotice])
@@ -134,6 +136,21 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
       {header}
       {data.error === null ? null : <p className="dsh-desk-notebook-error">{t('state.loadFailed', { message: data.error })}</p>}
       {data.notice === null || props.onNotice !== undefined ? null : <p className="dsh-desk-review-notice">{data.notice}</p>}
+      {startHintDismissed || data.page === null || review.view !== 'source'
+        ? null
+        : (
+            <div className="dsh-desk-review-start-hint" role="note">
+              <span className="dsh-desk-review-start-hint-text">{t('review.startHint')}</span>
+              <button
+                type="button"
+                className="dsh-desk-review-start-hint-dismiss"
+                onClick={() => {
+                  dismissReviewStartHint()
+                  setStartHintDismissed(true)
+                }}
+              >{t('review.startHintDismiss')}</button>
+            </div>
+          )}
       {data.loading && data.page === null
         ? <p className="dsh-desk-notebook-hint">{t('state.loading')}</p>
         : data.page === null

@@ -371,6 +371,40 @@ export const REVIEW_CSS = `
   font-size: 11px;
 }
 
+.dsh-desk-review-start-hint {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  margin: 0 0 8px;
+  padding: 6px 8px 6px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.02));
+  color: var(--dsw-alias-label-secondary, #6b7280);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.dsh-desk-review-start-hint-text {
+  flex: 1;
+  min-width: 0;
+}
+.dsh-desk-review-start-hint-dismiss {
+  flex: none;
+  appearance: none;
+  border: 0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--dsw-alias-state-business-primary, #4176e6);
+  font: inherit;
+  cursor: pointer;
+}
+.dsh-desk-review-start-hint-dismiss:hover {
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 10%, transparent);
+}
+
 .dsh-desk-review-code {
   flex: 1;
   min-height: 0;

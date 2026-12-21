@@ -237,6 +237,21 @@ describe('修订工具栏与 tab 图标', () => {
     assert.doesNotMatch(reviewTab, /onWholeDocument|wholeDocument|documentAnnotations|scope: 'document'|review\.documentScope|review\.wholeDoc/u)
   })
 
+  it('批注模式有空态启动提示，点「知道了」后写入本地记忆不再出现', async () => {
+    const tab = await read('src/client/notebook/review/ReviewTab.tsx')
+    const hint = await read('src/client/notebook/review/start-hint.ts')
+    const styles = await read('src/client/notebook/review-styles.ts')
+    const i18n = await read('src/client/i18n/review.ts')
+    assert.match(tab, /readReviewStartHintDismissed\(\)/u)
+    assert.match(tab, /dismissReviewStartHint\(\)/u)
+    assert.match(tab, /className="dsh-desk-review-start-hint"/u)
+    assert.match(tab, /t\('review\.startHint'\)/u)
+    assert.match(tab, /t\('review\.startHintDismiss'\)/u)
+    assert.match(hint, /dsh-desk-one\.review-start-hint\.v1/u)
+    assert.match(styles, /\.dsh-desk-review-start-hint \{/u)
+    assert.match(i18n, /'review\.startHintDismiss': '知道了'/u)
+  })
+
   it('右键文件的修订项使用 Desk One 图标，文案与预览头 tooltip 统一为进入修订模式', async () => {
     const index = await read('src/client/index.ts')
     const action = await read('src/client/notebook/DocReviewAction.tsx')
