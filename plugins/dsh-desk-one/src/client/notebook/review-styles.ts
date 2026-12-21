@@ -24,7 +24,7 @@ export const REVIEW_CSS = `
   font-size: 12px;
 }
 /* Review entry marks: the sidebar Session-row mark and the official document-preview header action
-   both use the Desk One glyph (「✦」) in the annotation orange, no filled badge. The official
+   both use the Desk One glyph (「✦」) in the official business blue, no filled badge. The official
    Session row owns the 16px leading cell and swaps in a status dot for busy rows, so the mark
    stays purely decorative. */
 .dsh-desk-review-session-mark {
@@ -34,7 +34,7 @@ export const REVIEW_CSS = `
   justify-content: center;
   width: 16px;
   height: 16px;
-  color: var(--dsw-alias-state-warn-label, #dd8629);
+  color: var(--dsw-alias-state-business-primary, #4176e6);
 }
 /* Busy rows replace the leading cell with the official status dot, so the same mark rides the
    trailing cell (one pixel smaller) while a review Session runs or waits for input. */
@@ -516,8 +516,8 @@ export const REVIEW_CSS = `
   padding: 8px 10px 8px 12px;
   border: 0;
   border-radius: var(--dsw-radius-sm, 8px);
-  background: var(--dsh-desk-annotation-accent);
-  color: var(--dsh-desk-annotation-on-accent);
+  background: var(--dsw-alias-button-info-hover, #4176e6);
+  color: var(--dsw-alias-label-on-color, #ffffff);
   font-size: 12px;
   font-weight: 500;
   line-height: 1.6;
@@ -533,15 +533,15 @@ export const REVIEW_CSS = `
   padding: 2px 6px;
   border-radius: 4px;
   background: transparent;
-  color: var(--dsh-desk-annotation-on-accent);
+  color: var(--dsw-alias-label-on-color, #ffffff);
   font: inherit;
   cursor: pointer;
 }
 .dsh-desk-review-start-hint-dismiss:hover {
-  background: color-mix(in srgb, var(--dsh-desk-annotation-on-accent) 14%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-label-on-color, #ffffff) 16%, transparent);
 }
 .dsh-desk-review-start-hint-dismiss:focus-visible {
-  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsh-desk-annotation-on-accent);
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-alias-label-on-color, #ffffff);
   outline-offset: 1px;
 }
 .dsh-desk-review-annohead {

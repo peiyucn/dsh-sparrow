@@ -8,7 +8,7 @@
 - 文案：`选中文字，点击「批注」开始` + 「知道了」按钮；中英都走 i18n（`review.startHint` / `review.startHintDismiss`）。
 - 显示条件：未点「知道了」、页面有正文（`data.page !== null`）。不按批注数量或视图自动隐藏——没点「知道了」就一直挂着。
 - 关闭：点「知道了」→ 在 `localStorage` 的 `dsh-desk-one.review-start-hint.v1` 写入 `1`，组件立刻隐藏；对整个浏览器生效，不分文件 / 会话。存储不可用时保持显示，不抛错。
-- 样式：与批注高亮 / 卡片同一套官方 warning 橙色——`--dsw-alias-state-warn-primary`（浅色 / 深色同为 amber-500）实心底 + `--dsw-static-neutral-1000` 深色文字（在 amber 上保持对比度），无边框，12px / 500 字重；`margin: 8px 0 10px`、`padding: 8px 10px 8px 12px` 与工具栏 / 正文拉开间距；右侧「知道了」同为深色字，悬停加 14% 深色底并带深色 focus-visible 焦点环。不遮挡代码、不挡选区、不使用浮层或动画。
+- 样式：取官方输入框发送按钮 hover 时的蓝色——`--dsw-alias-button-info-hover` 实心蓝底（浅色 deepseek-400 / 深色 deepseek-500）+ `--dsw-alias-label-on-color` 白色文字（on-color ink，深浅主题都是白色），无边框，12px / 500 字重；`margin: 8px 0 10px`、`padding: 8px 10px 8px 12px` 与工具栏 / 正文拉开间距；右侧「知道了」同为白字，悬停加白色 16% 底并带白色 focus-visible 焦点环。不遮挡代码、不挡选区、不使用浮层或动画。
 
 ## 涉及文件
 
