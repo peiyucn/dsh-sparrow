@@ -381,7 +381,7 @@ export const REVIEW_CSS = `
   padding: 8px 10px 8px 12px;
   border: 0;
   border-radius: var(--dsw-radius-sm, 8px);
-  background: var(--dsw-alias-button-info-fill, #4176e6);
+  background: var(--dsw-alias-button-info-hover, #4176e6);
   color: var(--dsw-alias-label-on-color, #ffffff);
   font-size: 12px;
   font-weight: 500;
