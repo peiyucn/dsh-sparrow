@@ -375,16 +375,17 @@ export const REVIEW_CSS = `
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   box-sizing: border-box;
-  margin: 0 0 8px;
-  padding: 6px 8px 6px 10px;
-  border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
+  margin: 8px 0 10px;
+  padding: 8px 10px 8px 12px;
+  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 22%, transparent);
   border-radius: var(--dsw-radius-sm, 8px);
-  background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.02));
-  color: var(--dsw-alias-label-secondary, #6b7280);
-  font-size: 11px;
-  line-height: 1.5;
+  background: var(--dsw-alias-state-business-tertiary, rgba(65, 118, 230, 0.12));
+  color: var(--dsw-alias-state-business-primary, #4176e6);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
 }
 .dsh-desk-review-start-hint-text {
   flex: 1;
@@ -402,7 +403,11 @@ export const REVIEW_CSS = `
   cursor: pointer;
 }
 .dsh-desk-review-start-hint-dismiss:hover {
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 10%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 14%, transparent);
+}
+.dsh-desk-review-start-hint-dismiss:focus-visible {
+  outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4176e6));
+  outline-offset: 1px;
 }
 
 .dsh-desk-review-code {

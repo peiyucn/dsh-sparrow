@@ -249,6 +249,9 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(tab, /t\('review\.startHintDismiss'\)/u)
     assert.match(hint, /dsh-desk-one\.review-start-hint\.v1/u)
     assert.match(styles, /\.dsh-desk-review-start-hint \{/u)
+    assert.match(styles, /\.dsh-desk-review-start-hint \{[^}]*margin: 8px 0 10px/u, '与工具栏 / 正文拉开间距')
+    assert.match(styles, /\.dsh-desk-review-start-hint \{[^}]*background: var\(--dsw-alias-state-business-tertiary/u, '提示条用官方蓝的浅色底，深浅主题跟随 token')
+    assert.match(styles, /\.dsh-desk-review-start-hint \{[^}]*color: var\(--dsw-alias-state-business-primary/u, '提示条文字用官方主题蓝')
     assert.match(i18n, /'review\.startHintDismiss': '知道了'/u)
   })
 
