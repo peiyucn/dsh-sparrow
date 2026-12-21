@@ -60,8 +60,6 @@ export const zh = {
   'review.tabTitle': '笔记批注',
   'review.text': '文本',
   'review.unwrap': '不换行',
-  'review.viewRender': 'Markdown',
-  'review.viewSource': '代码',
   'review.wrap': '换行',
 } as const
 
@@ -126,7 +124,5 @@ export const en = {
   'review.tabTitle': 'Annotations',
   'review.text': 'Text',
   'review.unwrap': 'No wrap',
-  'review.viewRender': 'Markdown',
-  'review.viewSource': 'Code',
   'review.wrap': 'Wrap',
 } satisfies Record<keyof typeof zh, string>

@@ -10,11 +10,14 @@ const readSource = (relative: string) => readFile(
 )
 
 describe('批注编辑态：清楚区分修改原有批注与新建', () => {
-  it('编辑已有批注时隐藏原卡片，编辑框出现在原位置', async () => {
+  it('编辑已有批注从批注草稿列表发起，输入框预填原意见', async () => {
     const tab = await readSource('notebook/review/ReviewTab.tsx')
-    const view = await readSource('notebook/review/components/ReviewCodeView.tsx')
-    assert.match(tab, /hiddenAnnotationId=\{review\.composer\?\.editingId\}/u)
-    assert.match(view, /annotation\.id !== hiddenAnnotationId/u)
+    const layers = await readSource('notebook/review/components/ReviewLayers.tsx')
+    assert.match(tab, /onEditAnnotation=\{\(annotation\) => review\.startCompose\(/u)
+    assert.match(tab, /editingId: annotation\.id/u)
+    assert.match(tab, /\}, annotation\.text\)/u)
+    assert.match(layers, /onEditAnnotation\(annotation\)/u)
+    assert.match(layers, /onDeleteAnnotation\(annotation\.id\)/u)
   })
 
   it('编辑时预填原批注正文，新建批注仍为空', async () => {

@@ -60,30 +60,6 @@ export function lineRangeText(t: DeskTranslator, start: number, end: number | un
 }
 
 
-export function selectedRangeOf(
-  composer: { readonly startLine?: number; readonly endLine?: number } | null,
-  selection: { readonly startLine?: number; readonly endLine?: number } | null,
-): LineRange | undefined {
-  const active = composer ?? selection
-  if (active === null || active.startLine === undefined) return undefined
-  return { start: active.startLine, end: active.endLine ?? active.startLine }
-}
-
-
-export function annotationsByLine(annotations: readonly DraftAnnotation[]): Map<number, DraftAnnotation[]> {
-  const byLine = new Map<number, DraftAnnotation[]>()
-  for (const annotation of annotations) {
-    if (annotation.endLine === undefined) continue
-    for (let line = annotation.startLine ?? annotation.endLine; line <= annotation.endLine; line += 1) {
-      const list = byLine.get(line) ?? []
-      list.push(annotation)
-      byLine.set(line, list)
-    }
-  }
-  return byLine
-}
-
-
 export function annotationMessage(path: string, annotations: readonly DraftAnnotation[]): string {
   return annotations
     .map((annotation, index) => {

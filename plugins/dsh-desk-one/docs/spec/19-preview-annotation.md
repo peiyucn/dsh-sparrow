@@ -1,43 +1,41 @@
-# 19 · 预览视图批注
+# 19 · 预览批注（修订模式的唯一批注方式）
 
-> 状态：已实现（2026-12-21）。来源：owner 反馈「表格 / 复杂 Markdown 的源码可读性太差」，讨论后选定：**引用文字为主锚点，行号只作辅助**。
+> 状态：已实现（2026-12-21）。来源：owner 反馈「表格 / 复杂 Markdown 的源码可读性太差」，讨论后选定：**引用文字为主锚点，行号只作辅助**；随后 owner 确认预览批注已取代源码批注，修订模式只保留「批注（预览）/ 编辑」两档，源码批注视图不再保留。
 
 ## 决策
 
-- 修订 tab 仍只有两档：**批注 / 编辑**。批注默认显示预览（Markdown 渲染视图）；从编辑进入批注时重置为预览。不设「源码批注」独立模式。
-- 批注内顶部有「查看源码 / 返回预览」切换（组件状态 `annotateView`，默认 `render`）：不写 localStorage、不写导航模式、不参与切编辑守卫。源码查看是只读的——`FileEditTab` 给 `NoteReviewTab` 传 `sourceReadOnly`，源码视图不接选区批注 `onMouseUp`；已有的行内批注卡仍照常展示。
-- 预览（Markdown 渲染视图）也可直接在渲染文字上选中批注：选区 `mouseup` 挂在 `ReviewDocumentView` 根容器上，复用现有浮动「批注」按钮、composer、`saveAnnotation` 与「交给 AI 处理」。
+- 修订 tab 仍只有两档：**批注 / 编辑**。批注的唯一形态就是预览批注——渲染后的 Markdown 上选中文字批注；批注不再提供源码视图，也不再有「查看源码 / 返回预览」切换。
+- 独立「笔记批注」页同样去掉「Markdown / 代码」视图菜单，只渲染预览批注；`ReviewCodeView`、`AnnotationCard`、`review.viewRender` / `review.viewSource`、`edit.viewSource` / `edit.viewPreview` 等源码视图代码与文案已移除。
+- 选区的 `mouseup` 挂在 `ReviewDocumentView` 根容器上，复用现有浮动「批注」按钮、composer、`saveAnnotation` 与「交给 AI 处理」。
 - **主锚点是选中的渲染文字**（`quote`）；行号只是辅助：
   - 选中时与保存时都用 `locateQuoteInSource(currentText, quote)` 在源码里查找：先精确匹配，再空白折叠（`\s+`）匹配。
   - 找到 → 回填 `startLine/endLine`（多行引用按起止行）；找不到（跨粗体 / 链接 / 多单元格 / 被格式改写）→ 行号留空，不阻塞保存。
-  - 数据模型不变（`DraftAnnotation.startLine/endLine` 本来就可选）；`quote` 不因预览而改存源码原文。
-- 预览中选区没有行号时：浮动按钮照常出现；composer 的标题显示「选中文字」而不是「第 0 行」；提交消息沿用 `annotationMessage` —— 无行号时不输出「行号：」行，只给引用文字 + 意见；有行号时照旧带行号。
-- composer 在预览模式或没有行号时固定显示在内容区顶部（header / 提示条之后、滚动区之前），不随预览滚走；源码视图且能定位到行时仍在对应行后。
-- 批注列表 / 浮层继续显示全部批注；有行号的预览批注在源码视图同样按行内卡片出现。预览内的批注文字高亮本轮未做（下一步可做 best-effort）。
-- 预览视图不再显示「渲染视图只读」提示；启动提示（spec 18）在源码与预览视图都显示。
-- `NoteReviewTab` 增加可选的 `view` 覆盖（`activeView = props.view ?? review.view`）；独立页自己的 Markdown / 代码菜单仍走原 `review.view` 状态。
+  - 数据模型不变（`DraftAnnotation.startLine/endLine` 本来就可选）；`quote` 不因预览而改存源码原文；给 AI 的 `annotationMessage` 逻辑不变。
+- composer 固定显示在内容区顶部（header / 提示条之后、滚动区之前），不随预览滚走；没有行号时标题显示「选中文字」，有行号时显示「第 N 行」/ 起止范围。输入框一旦打开，点其它位置 / Esc 不关闭；空内容「取消」一次即关，有内容需二次确认。
+- 批注草稿浮层逐条显示行号（有则显示）、引用与意见，并提供「编辑 / 删除」：编辑预填原意见、标题变「编辑批注 / 保存修改」，保存覆盖原记录并沿用 `createdAt`；删除即移除该草稿。
+- 启动提示（spec 18）显示在批注模式内容区顶部；预览内不显示「只读」提示。
 - 渲染器仍用官方 `MarkdownText`（不解析 mdast 位置、不改官方组件）；不引入新依赖。
 
 ## 涉及文件
 
-- `src/client/notebook/review/format.ts`：`locateQuoteInSource`、`selectedRangeOf` 支持无行号。
+- `src/client/notebook/review/format.ts`：`locateQuoteInSource`、`lineRangeText`；已删除 `annotationsByLine` / `selectedRangeOf`。
 - `src/client/notebook/review/types.ts`：`SelectionTarget` 行号可选。
-- `src/client/notebook/review/hooks/useReviewInteraction.ts`：`renderRef`、预览选区处理、保存时回填行号。
-- `src/client/notebook/review/ReviewTab.tsx` / `components/ReviewDocumentView.tsx`：预览选区挂接、预览 composer 位置。
-- `components/ReviewComposer.tsx` / `components/AnnotationCard.tsx`：无行号显示「选中文字」。
-- `src/client/i18n/review.ts`、`review-styles.ts`、spec 07/16/18、README 中英。
-- `src/client/file-edit/FileEditTab.tsx`：批注默认预览、只读源码查看开关；`src/client/i18n/editor.ts` 新增 `edit.viewSource` / `edit.viewPreview`；`ReviewCodeView.tsx` 的 `onMouseUp` 变成可选。
-- `test/client/review-format.test.ts`、`test/structure/revision-toolbar.test.ts`。
+- `src/client/notebook/review/hooks/useReviewInteraction.ts`：`renderRef`、预览选区处理、保存时回填行号；删去 `view` / `menuOpen` / `codeRef` / `annotationsByLine` / `selectedRange`。
+- `src/client/notebook/review/ReviewTab.tsx` / `components/ReviewDocumentView.tsx`：只渲染预览、挂接选区与 composer 位置；`components/ReviewCodeView.tsx`、`components/AnnotationCard.tsx` 已删除。
+- `components/ReviewHeader.tsx`：独立页只保留路径 / 复制 / 刷新，没有视图菜单。
+- `components/ReviewLayers.tsx`、`components/ReviewComposer.tsx`：草稿列表的行号 + 编辑 / 删除；无行号显示「选中文字」。
+- `src/client/file-edit/FileEditTab.tsx`：从编辑进入批注直接落到预览批注；不再传 `view` / `sourceReadOnly`。
+- `src/client/i18n/review.ts`、`editor.ts`、`review-styles.ts`、spec 07/16/18、README 中英。
+- `test/client/review-format.test.ts`、`test/client/review-edit-mode.test.ts`、`test/structure/revision-toolbar.test.ts`。
 
 ## 验收
 
-1. 预览视图选中渲染文字 → 出现浮动「批注」→ 可保存 → 底部计数与「批注草稿」浮层可见。
-2. 选中的文字能在源码里匹配 → 保存后带 startLine/endLine（预览 composer / 源码视图行号卡片可体现）。
-3. 匹配不到 → 保存成功且无行号；提交给 AI 的文本里只有引用 + 意见。
-4. 源码视图的选择 / 行号 / 行内卡片行为不变。
-5. 无行号时 composer 不显示「第 0 行」，改显示「选中文字」。
-6. verify 全绿。
-7. 源码查看时选中文字不出现浮动「批注」；「返回预览」后回到可批注的渲染视图。
+1. 修订 tab 批注模式 / 独立笔记批注页只显示渲染后的 Markdown；选中文字 → 浮动「批注」→ 写意见 → 保存，底部计数与「批注草稿」浮层可见。
+2. 选中的文字能在源码里匹配 → 保存后带 `startLine/endLine`；匹配不到 → 保存成功且无行号；提交给 AI 的文本里只有引用 + 意见（有行号时照旧带行号）。
+3. 无行号时 composer 显示「选中文字」，有行号显示第 N 行 / 范围。
+4. 批注草稿浮层可编辑 / 删除草稿，编辑覆盖原记录并沿用 `createdAt`。
+5. 原有未清理批注切编辑守卫、草稿、交给 AI 后自动清理等行为不变。
+6. 代码里不再出现源码批注视图 / 视图切换 / 行模式辅助；verify 全绿。
 
 ## 非目标
 
@@ -45,4 +43,4 @@
 - 不做渲染文字与源码字符级的精确位置映射。
 - 本轮不做预览内批注高亮 / 悬浮气泡定位（后续可用 quote 在渲染 DOM 里做 best-effort 高亮）。
 - 不改批注数据结构、不改提交协议。
-- 不做「源码批注」独立模式（源码只作为批注内的只读查看）。
+- 不保留源码批注模式或源码只读查看入口。

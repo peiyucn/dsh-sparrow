@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 import {
-  Button, DiffBlock, IconCloseOutlineRegular, IconCodeOutlineRegular, IconEditOutlineRegular, IconEyeOutlineRegular,
-  IconQuoteOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
+  Button, DiffBlock, IconCloseOutlineRegular, IconEditOutlineRegular, IconQuoteOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
   Modal, SegmentedControl, Toast, Tooltip,
   type DiffBlockLabels,
 } from '@deepseek-ai/dsh-client-ui-primitives'
@@ -124,7 +123,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   const [view, setView] = useState<RevisionViewMode>(() => (
     resolveRevisionViewMode(navParams?.mode, address)
   ))
-  const [annotateView, setAnnotateView] = useState<'render' | 'source'>('render')
   const [workspaceTick, setWorkspaceTick] = useState(0)
   const [discardArmed, setDiscardArmed] = useState(false)
   const [toasts, setToasts] = useState<readonly RevisionToastState[]>([])
@@ -287,10 +285,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   useEffect(() => {
     writeRevisionViewMode(address, view)
   }, [address, view])
-
-  useEffect(() => {
-    if (view === 'edit') setAnnotateView('render')
-  }, [view])
 
   useEffect(() => workspaceAccess.subscribe(() => {
     setWorkspaceTick(value => value + 1)
@@ -735,10 +729,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   ]
   const changeMode = (next: RevisionViewMode): void => {
     if (next === 'annotate') {
-      if (view !== 'annotate') {
-        setAnnotateView('render')
-        enterAnnotate()
-      }
+      if (view !== 'annotate') enterAnnotate()
       return
     }
     requestEditMode()
@@ -810,15 +801,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                     onClick={annotate.onRefresh}
                   />
                 </Tooltip>
-                <Tooltip label={t(annotateView === 'render' ? 'edit.viewSource' : 'edit.viewPreview')} side="bottom" delayMs={400}>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="dsh-desk-edit-act dsh-desk-edit-act-outline"
-                    icon={annotateView === 'render' ? <IconCodeOutlineRegular /> : <IconEyeOutlineRegular />}
-                    onClick={() => { setAnnotateView(annotateView === 'render' ? 'source' : 'render') }}
-                  >{t(annotateView === 'render' ? 'edit.viewSource' : 'edit.viewPreview')}</Button>
-                </Tooltip>
                 </>
               )}
         <Tooltip label={t('edit.closeRevision')} side="bottom" delayMs={400}>
@@ -841,7 +823,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     || (navParams?.path !== undefined && navParams.fileId !== undefined && navParams.workspaceId !== undefined)
 
   return (
-    <div className="dsh-desk-edit" data-view={view} data-annotate-view={annotateView}>
+    <div className="dsh-desk-edit" data-view={view}>
       {view === 'annotate'
         ? (
             <div className="dsh-desk-edit-annotate">
@@ -853,8 +835,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                       bridge={review}
                       sessionId={sessionId}
                       navigationParams={reviewTarget ?? undefined}
-                      view={annotateView}
-                      sourceReadOnly
                       onNotice={notify}
                       embeddedHeader={embedded => renderHeader(embedded)}
                     />

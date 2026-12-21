@@ -25,10 +25,8 @@ export interface ReviewDocumentController {
   readonly baselineAt: string | null
   readonly records: readonly ReviewHistoryEntry[] | null
   readonly annotations: readonly DraftAnnotation[]
-  readonly lines: readonly string[]
   readonly currentText: string
   readonly changes: ReturnType<typeof lineChanges>
-  readonly changedLines: ReadonlySet<number>
   readonly diff: { readonly oldText: string; readonly newText: string } | null
   readonly totals: { readonly added: number; readonly removed: number } | null
   readonly markdownLabels: MarkdownLabels
@@ -216,7 +214,6 @@ export function useReviewDocument(input: {
     })
   }, [fileId, notebook, t])
 
-  const lines = useMemo(() => (page === null ? [] : pageText(page).split('\n')), [page])
   const markdownLabels = useMemo(() => ({
     code: { copyLabel: t('review.copy'), copiedLabel: t('review.copied') },
     footnotes: t('review.footnotes'),
@@ -248,7 +245,6 @@ export function useReviewDocument(input: {
     () => baseline === null || page === null ? null : lineChanges(baseline, currentText),
     [baseline, currentText, page],
   )
-  const changedLines = useMemo(() => new Set(changes?.addedLines ?? []), [changes])
   const diff = changes === null || baseline === null ? null : { oldText: baseline, newText: currentText }
   const totals = changes === null ? null : { added: changes.addedLines.length, removed: changes.removed }
 
@@ -260,10 +256,8 @@ export function useReviewDocument(input: {
     baselineAt,
     records,
     annotations,
-    lines,
     currentText,
     changes,
-    changedLines,
     diff,
     totals,
     markdownLabels,

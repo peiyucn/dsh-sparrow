@@ -4,9 +4,7 @@ import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { LOCALE_NAMESPACE } from '../../../constants.js'
-import type { DraftAnnotation } from '../../../notebook-contract.js'
 import { DeskTabGlyph } from '../../tabIcons.js'
-import { ReviewCodeView } from './components/ReviewCodeView.js'
 import { ReviewComposer } from './components/ReviewComposer.js'
 import { ReviewDocumentView } from './components/ReviewDocumentView.js'
 import { ReviewHeader } from './components/ReviewHeader.js'
@@ -18,7 +16,7 @@ import { useReviewSession } from './hooks/useReviewSession.js'
 import { isSubmittedAnnotation } from './submitted.js'
 import { dismissReviewStartHint, readReviewStartHintDismissed } from './start-hint.js'
 import type { NoteReviewParams } from '../review-bridge.js'
-import type { NoteReviewInjected, ReviewView } from './types.js'
+import type { NoteReviewInjected } from './types.js'
 
 export interface ReviewEmbeddedHeaderProps {
   readonly loading: boolean
@@ -36,8 +34,6 @@ type ReviewProps =
     readonly embeddedHeader?: (props: ReviewEmbeddedHeaderProps) => ReactNode
     readonly onNotice?: (notice: string) => void
     readonly navigationParams?: NoteReviewParams
-    readonly view?: ReviewView
-    readonly sourceReadOnly?: boolean
   }
 
 
@@ -54,7 +50,6 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
   const data = useReviewDocument({ notebook, sessionId, target, tabVisible: info.tab.visible, t })
   const review = useReviewInteraction({ t, notebook, bridge, sessionId, target, data })
   const [startHintDismissed, setStartHintDismissed] = useState(() => readReviewStartHintDismissed())
-  const activeView = props.view ?? review.view
   useEffect(() => {
     if (data.notice !== null) props.onNotice?.(data.notice)
   }, [data.notice, props.onNotice])
@@ -100,13 +95,6 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
     ? t('review.changes')
     : `${t('review.changes')} +${data.totals.added} −${data.totals.removed}`
 
-  const editInline = (annotation: DraftAnnotation): void => review.startCompose({
-    quote: annotation.quote,
-    ...annotation.startLine === undefined ? {} : { startLine: annotation.startLine },
-    ...annotation.endLine === undefined ? {} : { endLine: annotation.endLine },
-    editingId: annotation.id,
-  }, annotation.text)
-
   const header = props.embeddedHeader === undefined
     ? (
         <ReviewHeader
@@ -114,10 +102,6 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
           path={target.path}
           title={data.page?.title}
           loading={data.loading}
-          view={activeView}
-          menuOpen={review.menuOpen}
-          onMenuOpenChange={review.setMenuOpen}
-          onSelectView={(next) => { review.setMenuOpen(false); review.setView(next) }}
           onCopyPath={copyPath}
           onRefresh={() => { void data.load() }}
         />
@@ -154,7 +138,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
               >{t('review.startHintDismiss')}</button>
             </div>
           )}
-      {review.composer !== null && (activeView === 'render' || review.composer.startLine === undefined)
+      {review.composer !== null
         ? <div className="dsh-desk-review-preview-composer">{composerCard}</div>
         : null}
       {data.loading && data.page === null
@@ -170,32 +154,13 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
             )
           : (
               <div className="dsh-desk-review-scroll">
-                {activeView === 'render'
-                  ? (
-                      <ReviewDocumentView
-                        t={t}
-                        page={data.page}
-                        markdownLabels={data.markdownLabels}
-                        containerRef={review.renderRef}
-                        onMouseUp={props.sourceReadOnly === true ? undefined : review.handleSelect}
-                      />
-                    )
-                  : (
-                      <ReviewCodeView
-                        t={t}
-                        codeRef={review.codeRef}
-                        lines={data.lines}
-                        changedLines={data.changedLines}
-                        annotationsByLine={review.annotationsByLine}
-                        selectedRange={review.selectedRange}
-                        composer={review.composer}
-                        hiddenAnnotationId={review.composer?.editingId}
-                        composerCard={composerCard}
-                        onMouseUp={review.handleSelect}
-                        onEditAnnotation={editInline}
-                        onDeleteAnnotation={(id) => data.persist(data.annotations.filter(item => item.id !== id))}
-                      />
-                    )}
+                <ReviewDocumentView
+                  t={t}
+                  page={data.page}
+                  markdownLabels={data.markdownLabels}
+                  containerRef={review.renderRef}
+                  onMouseUp={review.handleSelect}
+                />
               </div>
             )}
       {review.selection === null || review.composer !== null || data.page === null
@@ -229,6 +194,13 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
         onToggleDiff={() => review.setDiffOpen(!review.diffOpen)}
         onSubmitAll={review.submitAll}
         onClose={() => review.setOverlay(null)}
+        onEditAnnotation={(annotation) => review.startCompose({
+          quote: annotation.quote,
+          ...annotation.startLine === undefined ? {} : { startLine: annotation.startLine },
+          ...annotation.endLine === undefined ? {} : { endLine: annotation.endLine },
+          editingId: annotation.id,
+        }, annotation.text)}
+        onDeleteAnnotation={(id) => data.persist(data.annotations.filter(item => item.id !== id))}
       />
       <ReviewSubmitBar
         t={t}

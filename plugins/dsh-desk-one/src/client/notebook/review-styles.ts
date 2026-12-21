@@ -299,6 +299,18 @@ export const REVIEW_CSS = `
   white-space: pre-wrap;
   word-break: break-word;
 }
+.dsh-desk-review-pending-range {
+  margin: 0 0 4px;
+  color: var(--dsw-alias-label-tertiary, #8a919f);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.dsh-desk-review-pending-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
 .dsh-desk-review-quote {
   margin: 0;
   padding: 0 0 0 8px;
@@ -417,62 +429,6 @@ export const REVIEW_CSS = `
   margin-left: 0;
 }
 
-.dsh-desk-review-code {
-  flex: 1;
-  min-height: 0;
-  overflow-x: auto;
-  /* The code view is its own vertical scroller (overflow-x forces overflow-y to auto), so the
-     floating bar's clearance belongs to THIS padding: the last line must stop above the buttons. */
-  box-sizing: border-box;
-  padding: 10px 12px var(--dsh-desk-review-bar-clear);
-  border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
-  border-radius: var(--dsw-radius-sm, 8px);
-  background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.02));
-  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
-  font-size: var(--dsh-content-font-size, 14px);
-  line-height: 1.6;
-}
-.dsh-desk-review-line {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 0 2px;
-  border-radius: 3px;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-/* This round's changed source lines, painted with the official diff-added material: the code view
-   and the bottom "本轮改动" pill read as one state. Annotation / selection tints paint over it. */
-.dsh-desk-review-line[data-changed] {
-  background: var(--dsw-alias-code-diff-added, rgba(58, 154, 91, 0.14));
-  box-shadow: inset 3px 0 0 var(--dsw-alias-state-success-primary, #3a9a5b);
-}
-.dsh-desk-review-line[data-changed] .dsh-desk-review-lineno {
-  color: var(--dsw-alias-state-success-primary, #3a9a5b);
-}
-.dsh-desk-review-line[data-marked] {
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 12%, transparent);
-}
-.dsh-desk-review-lineno {
-  flex: none;
-  min-width: 2.6em;
-  text-align: right;
-  color: var(--dsw-alias-label-caption, #8a919f);
-  user-select: none;
-  font-variant-numeric: tabular-nums;
-}
-.dsh-desk-review-source {
-  flex: 1;
-  min-width: 0;
-  color: var(--dsw-alias-label-primary, #1f2329);
-}
-.dsh-desk-review-anno {
-  margin: 2px 0 6px 2.6em;
-  padding: 6px 8px;
-  border-left: 2px solid var(--dsw-alias-state-business-primary, #4176e6);
-  border-radius: 6px;
-  background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.03));
-}
 .dsh-desk-review-annohead {
   display: flex;
   align-items: center;
@@ -492,14 +448,6 @@ export const REVIEW_CSS = `
   white-space: nowrap;
   color: var(--dsw-alias-label-caption, #8a919f);
   font-size: 10px;
-}
-.dsh-desk-review-annotext {
-  margin: 4px 0 0;
-  color: var(--dsw-alias-label-primary, #1f2329);
-  font-family: var(--dsw-alias-font-base, system-ui, sans-serif);
-  font-size: var(--dsh-content-font-size-secondary, 13px);
-  line-height: 1.6;
-  white-space: pre-wrap;
 }
 .dsh-desk-review-float {
   position: absolute;
@@ -545,9 +493,6 @@ export const REVIEW_CSS = `
   color: var(--dsw-alias-state-error-primary, #c0503f);
 }
 
-.dsh-desk-review-line[data-selected] {
-  background: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6) 18%, transparent);
-}
 .dsh-desk-review-float {
   padding: 2px 10px;
   font-size: 11px;
@@ -565,7 +510,6 @@ export const REVIEW_CSS = `
   font-size: var(--dsh-content-font-size, 14px);
   line-height: 1.7;
 }
-.dsh-desk-edit-annotate .dsh-desk-review-code,
 .dsh-desk-edit-annotate .dsh-desk-review-rendered {
   border-color: var(--dsw-alias-state-business-primary, #4176e6);
   box-shadow: 0 0 0 1px var(--dsw-alias-state-business-primary, #4176e6);

@@ -14,8 +14,6 @@ export interface NoteReviewInjected {
 export type OverlayKind = 'annotations' | 'records' | 'diff'
 
 
-export type ReviewView = 'source' | 'render'
-
 
 export interface ComposeTarget {
   readonly quote: string

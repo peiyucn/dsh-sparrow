@@ -1,17 +1,17 @@
 
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { MutableRefObject } from 'react'
 import type { DraftAnnotation } from '../../../../notebook-contract.js'
 import type { DeskTranslator } from '../../../app/types.js'
 import { messageOf } from '../../../app/utils.js'
 import type { NotebookApi } from '../../api.js'
 import type { ReviewBridge } from '../../review-bridge.js'
-import { annotationsByLine, annotationMessage, locateQuoteInSource, selectedRangeOf } from '../format.js'
+import { annotationMessage, locateQuoteInSource } from '../format.js'
 import { persistReviewSession } from '../sessions.js'
 import { isSubmittedAnnotation, textFingerprint } from '../submitted.js'
 import type {
-  ComposeTarget, OverlayKind, ReviewTarget, ReviewView, SelectionTarget,
+  ComposeTarget, OverlayKind, ReviewTarget, SelectionTarget,
 } from '../types.js'
 import type { ReviewDocumentController } from './useReviewDocument.js'
 
@@ -27,22 +27,15 @@ export interface ReviewInteractionController {
   readonly composerKey: number
   readonly initialComment: string
   readonly overlay: OverlayKind | null
-  readonly view: ReviewView
-  readonly menuOpen: boolean
   readonly diffOpen: boolean
-  readonly codeRef: MutableRefObject<HTMLDivElement | null>
   readonly renderRef: MutableRefObject<HTMLDivElement | null>
   readonly rootRef: MutableRefObject<HTMLDivElement | null>
   readonly composerRef: MutableRefObject<HTMLDivElement | null>
   readonly floatRef: MutableRefObject<HTMLButtonElement | null>
   readonly floatPos: { readonly top: number; readonly left: number } | undefined
-  readonly selectedRange: { readonly start: number; readonly end: number } | undefined
-  readonly annotationsByLine: ReadonlyMap<number, readonly DraftAnnotation[]>
   readonly setOverlay: (overlay: OverlayKind | null) => void
   readonly toggleOverlay: (kind: OverlayKind) => void
   readonly openOverlay: (kind: OverlayKind) => void
-  readonly setView: (view: ReviewView) => void
-  readonly setMenuOpen: (open: boolean) => void
   readonly setDiffOpen: (open: boolean) => void
   readonly handleSelect: () => void
   readonly cancelSelection: () => void
@@ -68,10 +61,7 @@ export function useReviewInteraction(input: {
   const [initialComment, setInitialComment] = useState('')
   const composerRefValue = useRef<ComposeTarget | null>(null)
   const [overlay, setOverlay] = useState<OverlayKind | null>(null)
-  const [view, setView] = useState<ReviewView>('source')
-  const [menuOpen, setMenuOpen] = useState(false)
   const [diffOpen, setDiffOpen] = useState(false)
-  const codeRef = useRef<HTMLDivElement | null>(null)
   const renderRef = useRef<HTMLDivElement | null>(null)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const composerRef = useRef<HTMLDivElement | null>(null)
@@ -124,43 +114,20 @@ export function useReviewInteraction(input: {
 
 
   const handleSelect = useCallback((): void => {
-    const code = codeRef.current
     const rendered = renderRef.current
     const sel = window.getSelection()
-    if (sel === null || sel.isCollapsed) return
+    if (rendered === null || sel === null || sel.isCollapsed) return
     const anchor = sel.anchorNode
     const focus = sel.focusNode
     if (anchor === null || focus === null) return
-    const inCode = code !== null && code.contains(anchor) && code.contains(focus)
-    const inRender = rendered !== null && rendered.contains(anchor) && rendered.contains(focus)
-    if (!inCode && !inRender) return
+    if (!rendered.contains(anchor) || !rendered.contains(focus)) return
     const quote = sel.toString().replace(/\n+$/u, '').trim()
     if (quote === '') return
     const rect = sel.getRangeAt(0).getBoundingClientRect()
-    let startLine: number | undefined
-    let endLine: number | undefined
-    if (inCode && code !== null) {
-      const lineOf = (node: Node | null): number | undefined => {
-        let element = node instanceof Element ? node : node?.parentElement ?? null
-        while (element !== null && !code.contains(element)) element = element.parentElement
-        const holder = element?.closest('[data-line]')
-        if (holder === null || holder === undefined) return undefined
-        return Number(holder.getAttribute('data-line'))
-      }
-      const anchorLine = lineOf(anchor)
-      const focusLine = lineOf(focus)
-      if (anchorLine === undefined || focusLine === undefined) return
-      startLine = Math.min(anchorLine, focusLine)
-      endLine = Math.max(anchorLine, focusLine)
-    } else if (inRender) {
-      const range = locateQuoteInSource(data.currentText, quote)
-      startLine = range?.start
-      endLine = range?.end
-    }
+    const range = locateQuoteInSource(data.currentText, quote)
     setSelection({
       quote,
-      ...startLine === undefined ? {} : { startLine },
-      ...endLine === undefined ? {} : { endLine },
+      ...range === undefined ? {} : { startLine: range.start, endLine: range.end },
       rect: { top: rect.top, left: rect.left },
     })
   }, [data.currentText])
@@ -234,8 +201,6 @@ export function useReviewInteraction(input: {
     return true
   }, [annotations, bridge, data.currentText, loadRecords, notebook, persist, sessionId, setNotice, t, target])
 
-  const lineAnnotations = useMemo(() => annotationsByLine(annotations), [annotations])
-  const selectedRange = selectedRangeOf(composer, selection)
   const rootRect = rootRef.current?.getBoundingClientRect()
   const floatPos = selection === null || rootRect === undefined
     ? undefined
@@ -247,22 +212,15 @@ export function useReviewInteraction(input: {
     composerKey,
     initialComment,
     overlay,
-    view,
-    menuOpen,
     diffOpen,
-    codeRef,
     renderRef,
     rootRef,
     composerRef,
     floatRef,
     floatPos,
-    selectedRange,
-    annotationsByLine: lineAnnotations,
     setOverlay,
     toggleOverlay: (kind) => setOverlay(current => current === kind ? null : kind),
     openOverlay: (kind) => setOverlay(kind),
-    setView,
-    setMenuOpen,
     setDiffOpen,
     handleSelect,
     cancelSelection,
