@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type ReactElement } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactElement } from 'react'
 import type { DraftAnnotation } from '../../../../notebook-contract.js'
 import type { DeskTranslator } from '../../../app/types.js'
 import { measureRangeAnchor } from '../inline-anchor.js'
@@ -19,7 +19,9 @@ export function InlineAnnotations(props: {
   readonly onCloseAnnotation: () => void
 }): ReactElement | null {
   const { t, container, openGroup, openRange, composer, composerRange, composerCard, hidden } = props
-  const [, setLayoutVersion] = useState(0)
+  const [layoutVersion, setLayoutVersion] = useState(0)
+  const cardRef = useRef<HTMLDivElement | null>(null)
+  const composerRef = useRef<HTMLDivElement | null>(null)
   const fallback = composerCard !== null && composerRange === null
   const hasPopover = composerCard !== null || (!hidden && composer === null && openGroup.length > 0 && openRange !== null)
 
@@ -47,6 +49,14 @@ export function InlineAnnotations(props: {
     }
   }, [container, fallback, hasPopover])
 
+  useLayoutEffect(() => {
+    if (container === null) return
+    if (!hidden && composer === null && cardRef.current !== null) {
+      ensureVisibleInContainer(container, cardRef.current)
+    }
+    if (composerRef.current !== null) ensureVisibleInContainer(container, composerRef.current)
+  }, [composer, composerRange, container, hidden, layoutVersion, openGroup, openRange])
+
   if (container === null) return null
   const layers: ReactElement[] = []
   const cardAnchor = !hidden && composer === null && openRange !== null
@@ -57,6 +67,7 @@ export function InlineAnnotations(props: {
     layers.push(
       <div
         key={`card-${openGroup.map(item => item.id).join('-')}`}
+        ref={cardRef}
         data-review-overlay=""
         className="dsh-desk-review-inline-card"
         style={{
@@ -100,6 +111,7 @@ export function InlineAnnotations(props: {
     layers.push(
       <div
         key={`composer-${composer.editingId ?? 'new'}`}
+        ref={composerRef}
         data-review-overlay=""
         className={`dsh-desk-review-inline-composer${composerAnchor === null ? ' dsh-desk-review-inline-fallback' : ''}`}
         style={style}
@@ -110,6 +122,18 @@ export function InlineAnnotations(props: {
   }
   if (layers.length === 0) return null
   return <div data-review-overlay="" className="dsh-desk-review-inline-layer">{layers}</div>
+}
+
+
+function ensureVisibleInContainer(container: HTMLElement, element: HTMLElement): void {
+  const box = element.getBoundingClientRect()
+  const bounds = container.getBoundingClientRect()
+  const overflowBottom = box.bottom - (bounds.bottom - 10)
+  const overflowTop = bounds.top + 10 - box.top
+  const delta = overflowBottom > 0 ? overflowBottom : overflowTop > 0 ? -overflowTop : 0
+  if (delta === 0) return
+  const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight)
+  container.scrollTop = Math.min(Math.max(container.scrollTop + delta, 0), maxScroll)
 }
 
 

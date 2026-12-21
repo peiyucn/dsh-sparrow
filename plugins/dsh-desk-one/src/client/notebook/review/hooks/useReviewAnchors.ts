@@ -47,6 +47,7 @@ export function useReviewAnchors(input: {
 }): ReviewAnchors {
   const { container, contentKey, annotations, documentHash, activeAnnotationId, hidden } = input
   const [indexState, setIndexState] = useState<IndexState | null>(null)
+  const [domVersion, setDomVersion] = useState(0)
   const highlightId = useId().replace(/[^a-zA-Z0-9_-]/gu, '')
   const markName = `dsh-review-${highlightId}-mark`
   const activeName = `dsh-review-${highlightId}-active`
@@ -57,7 +58,26 @@ export function useReviewAnchors(input: {
       return
     }
     setIndexState({ container, contentKey, index: createReviewTextIndex(container) })
-  }, [container, contentKey])
+  }, [container, contentKey, domVersion])
+
+  useLayoutEffect(() => {
+    if (container === null) return
+    const root = container.querySelector<HTMLElement>('.dsh-desk-review-markdown')
+    if (root === null) return
+    let frame = 0
+    const observer = new MutationObserver(() => {
+      if (frame !== 0) return
+      frame = window.requestAnimationFrame(() => {
+        frame = 0
+        setDomVersion(current => current + 1)
+      })
+    })
+    observer.observe(root, { childList: true, subtree: true, characterData: true })
+    return () => {
+      if (frame !== 0) window.cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [container])
 
   const index = indexState !== null && indexState.container === container && indexState.contentKey === contentKey
     ? indexState.index

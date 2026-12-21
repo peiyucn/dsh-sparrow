@@ -322,6 +322,7 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(inline, /top: `\$\{composerAnchor\.bottom \+ 6\}px`/u)
     assert.match(inline, /clampedLeft\(composerAnchor\.left, container, 380\)/u)
     assert.match(anchors, /createReviewTextIndex\(container\)/u)
+    assert.match(anchors, /new MutationObserver/u, '代码块等异步重排替换文本节点后重建索引')
     assert.match(anchors, /CSS\.highlights\.set\(markName, normal\)/u)
     assert.match(anchors, /new Highlight\(\)/u)
     assert.match(anchorLib, /export function createReviewTextIndex/u)

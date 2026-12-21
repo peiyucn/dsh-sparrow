@@ -14,8 +14,8 @@
   - 同一处（解析后指向同一段规范化文本偏移）允许多条批注。渲染时每个锚点只注册一份高亮；点击高亮或从列表定位展开一个卡片，列出该锚点的全部批注，可逐条编辑 / 删除。混用旧草稿与新锚点时按解析后的实际 Range 归组。
   - `quote` 仍是展示与校验字段，不改成源码原文；给 AI 的 `annotationMessage` 逻辑不变。
 - **行号只作辅助且不再猜**：`locateQuoteInSource(currentText, quote)` 用空白折叠匹配源码；只有源码中恰好一个匹配时回填 `startLine/endLine`，存在多个匹配或匹配不到时不带行号。避免重复句子永远指向第一处。
-- **高亮由浏览器原生维护**：`inline-anchor.ts` 把 `MarkdownText` 包装层里的文本节点建成可查询文本索引；`useReviewAnchors` 把每条批注解析成 DOM `Range`，通过 CSS Custom Highlight API 注册 `::highlight(...)` 样式，橙色的普通态 / 展开态各注册一个 Highlight。不再给全部批注计算和缓存像素矩形、不渲染高亮 DOM 标记、不监听窗口尺寸去同步所有高亮；字体、图片晚加载或容器重排时 Range 自动跟随布局。底部浮层打开时清空高亮注册，关闭后重新注册，不依赖 CSS `visibility: hidden` 隐藏整层。
-- **卡片 / 输入框只在打开时测量**：悬浮层仍在 `.dsh-desk-review-rendered` 滚动容器内的内容坐标定位，随正文原生滚动；位置从当前活动的真实 Range 在渲染时测量，打开期间容器 / 正文尺寸变化只重测当前这一处，不再保存全量 placements 或 `composerAnchor`。
+- **高亮由浏览器原生维护**：`inline-anchor.ts` 把 `MarkdownText` 包装层里的文本节点建成可查询文本索引；`useReviewAnchors` 把每条批注解析成 DOM `Range`，通过 CSS Custom Highlight API 注册 `::highlight(...)` 样式，橙色的普通态 / 展开态各注册一个 Highlight。不再给全部批注计算和缓存像素矩形、不渲染高亮 DOM 标记、不监听窗口尺寸去同步所有高亮；字体、图片晚加载或容器重排时 Range 自动跟随布局。Markdown 正文 DOM 变化（如代码块语法高亮异步替换文本节点）时通过 MutationObserver 重建索引并重新解析。底部浮层打开时清空高亮注册，关闭后重新注册，不依赖 CSS `visibility: hidden` 隐藏整层。
+- **卡片 / 输入框只在打开时测量**：悬浮层仍在 `.dsh-desk-review-rendered` 滚动容器内的内容坐标定位，随正文原生滚动；位置从当前活动的真实 Range 在渲染时测量，打开期间容器 / 正文尺寸变化只重测当前这一处，不再保存全量 placements 或 `composerAnchor`。打开卡片 / 输入框后若超出预览可视区，只在预览容器内按需滚动到完整可见，不会滚动整页。
 - **编辑与无锚点兜底**：
   - 从底部列表点「编辑」会先收起底部浮层，再打开批注橙色输入框并预填原意见；不会再出现列表开着、整层被隐藏导致看不见输入框的情况。
   - 锚点找不到（旧草稿引用失效、文档已变更、直接失败）仍可点列表「编辑」：输入框以预览区顶部的可见兜底浮层出现（`.dsh-desk-review-inline-fallback`），有内容取消仍二次确认；可正常保存 / 取消，不会进入没有输入框却拦住新选区的状态。
@@ -53,5 +53,6 @@
 - 不把行号当主锚点（行号只在唯一匹配时附带）。
 - 不做渲染文字与源码字符级的精确位置映射。
 - 不自动跟随文档内容修改：`documentHash` 变化后已有 `textAnchor` 失效，只在列表中保留，等待用户重新定位 / 新建。
+- KaTeX 公式等会把同一内容渲染成多套文本节点（MathML + 视觉 HTML）并改变 `Selection.toString()` 的拼接结果；跨公式 / 公式内选区当前可能无法解析为文本锚点，需要后续单独映射，不在本轮自动验证通过范围内。
 - 不改提交协议与 `annotationMessage` 规则；`quoteOccurrence` 只保留读取旧数据。
 - 不保留源码批注模式或源码只读查看入口。
