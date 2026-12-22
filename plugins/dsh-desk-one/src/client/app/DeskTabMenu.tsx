@@ -8,6 +8,7 @@ import { DeskGlyph } from '../brand.js'
 import type { DeskTranslator, Tab } from './types.js'
 import type { DeskTabEntry } from './tabs.js'
 import { useAnchoredPanel } from '../tasks/hooks/useAnchoredPanel.js'
+import { useMenuDismiss } from './useMenuDismiss.js'
 
 interface DeskTabMenuProps {
   readonly t: DeskTranslator
@@ -25,29 +26,7 @@ export function DeskTabMenu({ t, tab, onSelectTab, entries, onWish }: DeskTabMen
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([])
   const style = useAnchoredPanel({ open, anchorRef, panelRef, gap: 4, margin: 8, maxWidth: 288, fitContent: true, align: 'start' })
 
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: PointerEvent): void => {
-      const target = event.target as Node | null
-      if (target === null) return
-      if (anchorRef.current?.contains(target) === true) return
-      if (panelRef.current?.contains(target) === true) return
-      setOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        setOpen(false)
-        anchorRef.current?.focus()
-      }
-    }
-    document.addEventListener('pointerdown', onPointerDown, true)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown, true)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open])
+  useMenuDismiss(open, anchorRef, panelRef, setOpen)
 
   useEffect(() => {
     if (!open) return

@@ -1,12 +1,6 @@
-const START_HINT_DISMISSED_KEY = 'dsh-desk-one.review-start-hint.v1'
+import { browserStorage } from '../../browserStorage.js'
 
-function browserStorage(): Storage | undefined {
-  try {
-    return typeof localStorage === 'undefined' ? undefined : localStorage
-  } catch {
-    return undefined
-  }
-}
+const START_HINT_DISMISSED_KEY = 'dsh-desk-one.review-start-hint.v1'
 
 export function readReviewStartHintDismissed(): boolean {
   try {

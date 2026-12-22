@@ -29,7 +29,7 @@ export function normalizeRelativePath(relativePath: string): string {
 }
 
 
-function isWithin(rootReal: string, absoluteFile: string): boolean {
+export function isWithin(rootReal: string, absoluteFile: string): boolean {
   return absoluteFile === rootReal || absoluteFile.startsWith(`${rootReal}/`) || absoluteFile.startsWith(`${rootReal}\\`)
 }
 

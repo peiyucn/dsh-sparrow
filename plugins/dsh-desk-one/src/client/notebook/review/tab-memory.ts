@@ -2,21 +2,13 @@
 
 import type { NoteReviewParams } from '../review-bridge.js'
 import type { NotebookApi } from '../api.js'
+import { browserStorage } from '../../browserStorage.js'
 
 
 const KEY_PREFIX = 'dsh-desk-one.review-tab.'
 
 
 const MAX_MEMO_ENTRIES = 100
-
-
-function browserStorage(): Storage | undefined {
-  try {
-    return typeof localStorage === 'undefined' ? undefined : localStorage
-  } catch {
-    return undefined
-  }
-}
 
 
 function memoStorageKeys(): string[] {

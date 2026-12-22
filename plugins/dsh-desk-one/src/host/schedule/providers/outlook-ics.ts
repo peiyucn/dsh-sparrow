@@ -1,8 +1,8 @@
 
 
 import { isIP } from 'node:net'
-import { SCHEDULE_REQUEST_TIMEOUT_MS } from '../../../constants.js'
 import { ScheduleError } from '../types.js'
+import { describeNetworkError, discardBody, looksLikeHtmlPage, resolveTimeout } from '../http.js'
 
 
 export type IcsHostPolicy = 'outlook' | 'public'
@@ -74,7 +74,7 @@ export async function fetchOutlookIcs(
   }
   body = body.replace(/^\uFEFF/, '').trim()
 
-  if (looksLikeHtml(contentType, body)) {
+  if (looksLikeHtmlPage(contentType, body)) {
     throw new ScheduleError(
       'AUTH_EXPIRED',
       policy === 'outlook'
@@ -123,14 +123,6 @@ async function fetchPublicIcs(
   throw new ScheduleError('UNSUPPORTED', '订阅链接重定向次数过多')
 }
 
-
-async function discardBody(response: Response): Promise<void> {
-  try {
-    await response.body?.cancel()
-  } catch {
-
-  }
-}
 
 function parseIcsUrl(raw: string, policy: IcsHostPolicy): URL {
   let url: URL
@@ -215,22 +207,4 @@ function throwForStatus(status: number, label: string): never {
     throw new ScheduleError('TRANSIENT', `${label} 暂时不可用（HTTP ${status}），稍后重试`, 'SCHEDULE_TRANSIENT')
   }
   throw new ScheduleError('UNSUPPORTED', `${label} 请求失败（HTTP ${status}）`)
-}
-
-function looksLikeHtml(contentType: string, body: string): boolean {
-  if (/text\/html/i.test(contentType)) return true
-  return /^\s*<(?:!doctype\s+html|html)\b/i.test(body)
-}
-
-function resolveTimeout(value: number | undefined): number {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0
-    ? value
-    : SCHEDULE_REQUEST_TIMEOUT_MS
-}
-
-function describeNetworkError(error: unknown): string {
-  if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
-    return '请求超时或被中止'
-  }
-  return error instanceof Error ? error.message : String(error)
 }

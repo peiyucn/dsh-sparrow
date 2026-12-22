@@ -1,14 +1,8 @@
+import { browserStorage } from '../../browserStorage.js'
+
 export type ReviewSidebarMode = 'list' | 'follow'
 
 const SIDEBAR_MODE_KEY = 'dsh-desk-one.review-sidebar-mode.v1'
-
-function browserStorage(): Storage | undefined {
-  try {
-    return typeof localStorage === 'undefined' ? undefined : localStorage
-  } catch {
-    return undefined
-  }
-}
 
 export function normalizeSidebarMode(value: unknown): ReviewSidebarMode {
   return value === 'follow' ? 'follow' : 'list'

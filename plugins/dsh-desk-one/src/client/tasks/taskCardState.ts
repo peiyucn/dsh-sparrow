@@ -1,4 +1,5 @@
 import { TASK_CARD_STATE_LIMIT, TASK_CARD_STATE_STORAGE_KEY } from '../../constants.js'
+import { browserStorage } from '../browserStorage.js'
 
 export type TaskCardUiState = {
   readonly card?: 'collapsed'
@@ -8,15 +9,6 @@ export type TaskCardUiState = {
 export type TaskCardUiStateMap = Record<string, TaskCardUiState>
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>
-
-function browserStorage(): StorageLike | undefined {
-  try {
-    if (typeof window === 'undefined') return undefined
-    return window.localStorage
-  } catch {
-    return undefined
-  }
-}
 
 function normalizeState(value: unknown): TaskCardUiState {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return {}

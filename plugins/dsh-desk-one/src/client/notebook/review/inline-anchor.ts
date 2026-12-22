@@ -359,8 +359,3 @@ export function measureRangeStartAnchor(range: Range, container: HTMLElement): I
   const first = Array.from(range.getClientRects()).find(rect => rect.width > 0 && rect.height > 0)
   return anchorFromRect(first ?? range.getBoundingClientRect(), container)
 }
-
-
-export function overlayDismissTarget(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest(OVERLAY_SELECTOR) !== null
-}
