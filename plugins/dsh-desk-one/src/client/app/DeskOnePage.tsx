@@ -90,15 +90,25 @@ export function DeskOnePage(props: DeskPanelProps) {
 
 
   const data = useNotesData(t, { listNotes, updateNote, deleteNote })
+  const [quotingNote, setQuotingNote] = useState(false)
+  const quotePendingRef = useRef(false)
   const quoteNote = useCallback((_note: DeskNote, text: string): void => {
-    const result = quoteNoteToConversation(text)
-    if (result.ok) {
-      data.setActionError(null)
-      return
-    }
-    data.setActionError(result.reason === 'empty'
-      ? t('note.quoteEmpty')
-      : result.reason === 'no-conversation' ? t('note.quoteNoConversation') : t('note.quoteUnavailable'))
+    if (quotePendingRef.current) return
+    quotePendingRef.current = true
+    setQuotingNote(true)
+    data.setActionError(null)
+    void quoteNoteToConversation(text).then((result) => {
+      if (!result.ok) {
+        data.setActionError(result.reason === 'empty'
+          ? t('note.quoteEmpty')
+          : result.reason === 'create-failed' ? t('note.quoteCreateFailed') : t('note.quoteUnavailable'))
+      }
+    }, () => {
+      data.setActionError(t('note.quoteUnavailable'))
+    }).finally(() => {
+      quotePendingRef.current = false
+      setQuotingNote(false)
+    })
   }, [data.setActionError, quoteNoteToConversation, t])
   const trash = useTrash({
     notes: data.notes,
@@ -238,6 +248,7 @@ export function DeskOnePage(props: DeskPanelProps) {
                       onTrash={trash.trashNote}
                       onBodyCommit={wall.commitBody}
                       onQuote={quoteNote}
+                      quoteBusy={quotingNote}
                       onAskDesk={() => askDesk(t('coauthor.prompt.noteAdd'))}
                     />
                   )}

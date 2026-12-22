@@ -42,7 +42,7 @@ export interface DeskPanelInjected {
   readonly openBrowser: (workspaceId: string) => Promise<import('./notebook/review-bridge.js').ReviewOpenResult>
 
   readonly startWithPrompt: (prompt: string) => void
-  readonly quoteNoteToConversation: (text: string) => NoteQuoteResult
+  readonly quoteNoteToConversation: (text: string) => Promise<NoteQuoteResult>
   readonly listNotes: (query?: string) => Promise<readonly DeskNote[]>
   readonly createNote: (input: {
     readonly title?: string

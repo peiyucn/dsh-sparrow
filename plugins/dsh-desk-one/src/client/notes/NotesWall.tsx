@@ -26,12 +26,13 @@ export function NotesWall(props: {
   readonly onTrash: (note: DeskNote) => void
   readonly onBodyCommit: (note: DeskNote, element: HTMLTextAreaElement) => void
   readonly onQuote: (note: DeskNote, text: string) => void
+  readonly quoteBusy: boolean
 
   readonly onAskDesk: () => void
 }): ReactElement {
   const {
     t, setWallRef, canvasRef, placed, loading, empty, animating, trashingIds,
-    onAddAt, onRaise, onDragStart, onResizeStart, onColor, onTrash, onBodyCommit, onQuote, onAskDesk,
+    onAddAt, onRaise, onDragStart, onResizeStart, onColor, onTrash, onBodyCommit, onQuote, quoteBusy, onAskDesk,
   } = props
   return (
     <div
@@ -79,6 +80,7 @@ export function NotesWall(props: {
             onTrash={onTrash}
             onBodyCommit={onBodyCommit}
             onQuote={onQuote}
+            quoteBusy={quoteBusy}
           />
         ))}
       </div>

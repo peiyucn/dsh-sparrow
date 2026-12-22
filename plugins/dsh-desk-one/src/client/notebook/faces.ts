@@ -11,6 +11,8 @@ export interface SidebarRightLike {
   openResource?(address: string, options?: { readonly kind?: string; readonly params?: unknown }): void
 
   readonly mounted?: SnapshotLike<string | undefined>
+  isFullscreen?(): boolean
+  exitFullscreen?(): void
 }
 
 
@@ -58,7 +60,7 @@ export interface ConversationLike {
 
 export interface SessionNavigationLike {
 
-  startSession(workspaceId: string, options?: { readonly prompt?: string }): void
+  startSession(workspaceId?: string, options?: { readonly prompt?: string }): void
 
   openWorkspace?(workspaceId: string, beforeOpen?: (sessionId: string) => void): Promise<void>
 
