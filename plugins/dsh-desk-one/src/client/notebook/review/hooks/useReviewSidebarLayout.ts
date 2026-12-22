@@ -6,6 +6,7 @@ export const FOLLOW_GAP_PX = 8
 export const FOLLOW_PADDING_PX = 6
 export const FOLLOW_MIN_HEIGHT_PX = 56
 export const FOLLOW_COMPOSER_KEY = 'composer:new'
+export const FOLLOW_LEADER_DROP_PX = 3
 
 
 export interface FollowStackItem {
@@ -21,14 +22,19 @@ export interface FollowPosition {
 }
 
 
+export interface FollowLeaderEnd {
+  readonly x: number
+  readonly y: number
+}
+
+
 export interface FollowLeader {
   readonly key: string
   readonly path: string
   readonly active: boolean
   readonly startX: number
   readonly startY: number
-  readonly endX: number
-  readonly endY: number
+  readonly ends: readonly FollowLeaderEnd[]
 }
 
 
@@ -74,10 +80,30 @@ export function stackFollowItems(
 }
 
 
-export function followLeaderPath(startX: number, startY: number, endX: number, endY: number): string {
+export function followLeaderPath(
+  startX: number,
+  startY: number,
+  gutterX: number,
+  ends: readonly FollowLeaderEnd[],
+): string {
+  if (ends.length === 0) return ''
   const round = (value: number): number => Math.round(value * 100) / 100
-  const bend = Math.max(16, Math.abs(endX - startX) * 0.45)
-  return `M ${round(startX)} ${round(startY)} C ${round(startX + bend)} ${round(startY)}, ${round(endX - bend)} ${round(endY)}, ${round(endX)} ${round(endY)}`
+  const bendY = startY + FOLLOW_LEADER_DROP_PX
+  const endYs = ends.map(end => end.y)
+  const topY = Math.min(bendY, ...endYs)
+  const bottomY = Math.max(bendY, ...endYs)
+  const parts = [
+    `M ${round(startX)} ${round(startY)}`,
+    `L ${round(startX)} ${round(bendY)}`,
+    `L ${round(gutterX)} ${round(bendY)}`,
+  ]
+  if (Math.abs(bottomY - topY) > 0.01) {
+    parts.push(`M ${round(gutterX)} ${round(topY)}`, `L ${round(gutterX)} ${round(bottomY)}`)
+  }
+  for (const end of ends) {
+    parts.push(`M ${round(gutterX)} ${round(end.y)}`, `L ${round(end.x)} ${round(end.y)}`)
+  }
+  return parts.join(' ')
 }
 
 
@@ -96,6 +122,20 @@ function visibleLineRect(range: Range, top: number, bottom: number): DOMRect | n
     return rect
   }
   return null
+}
+
+
+function lastVisibleLineRect(range: Range, top: number, bottom: number): DOMRect | null {
+  let chosen: DOMRect | null = null
+  for (const rect of Array.from(range.getClientRects())) {
+    if (rect.width <= 0 || rect.height <= 0) continue
+    if (rect.bottom <= top + 1 || rect.top >= bottom - 1) continue
+    if (chosen === null || rect.bottom > chosen.bottom + 0.5
+      || (Math.abs(rect.bottom - chosen.bottom) <= 0.5 && rect.right > chosen.right)) {
+      chosen = rect
+    }
+  }
+  return chosen
 }
 
 
@@ -124,6 +164,7 @@ export function computeFollowLayout(input: FollowComputeInput): FollowLayout {
   const docRect = container.getBoundingClientRect()
   const body = aside.querySelector<HTMLElement>('.dsh-desk-review-aside-body') ?? aside
   const bodyRect = body.getBoundingClientRect()
+  const asideRect = aside.getBoundingClientRect()
   const docContentTop = docRect.top + container.clientTop - container.scrollTop
   const offset = docRect.top + container.clientTop - (bodyRect.top + body.clientTop)
   const composerKey = composer === null ? null : composer.replacesKey ?? FOLLOW_COMPOSER_KEY
@@ -177,27 +218,38 @@ export function computeFollowLayout(input: FollowComputeInput): FollowLayout {
   const docBottom = docTop + container.clientHeight
   const bodyTop = bodyRect.top + body.clientTop
   const bodyBottom = bodyTop + body.clientHeight
+  const gutterX = asideRect.left - stageRect.left + 2
   for (const item of placedAnchored) {
     const entry = entries.get(item.key)
     const card = cards.get(item.key)
     if (entry === undefined || entry.range === null || card === undefined) continue
-    const anchor = visibleLineRect(entry.range, docTop, docBottom)
+    const anchor = lastVisibleLineRect(entry.range, docTop, docBottom)
     if (anchor === null) continue
     const cardRect = card.getBoundingClientRect()
     if (cardRect.bottom <= bodyTop + 1 || cardRect.top >= bodyBottom - 1) continue
     const startX = anchor.right - stageRect.left
-    const startY = anchor.top + anchor.height / 2 - stageRect.top
+    const startY = anchor.bottom - stageRect.top
+    if (gutterX - startX < 4) continue
     const endX = cardRect.left - stageRect.left + 1
-    const endY = cardRect.top - stageRect.top + Math.min(20, cardRect.height / 2)
-    if (endX - startX < 2) continue
+    const notes = Array.from(card.querySelectorAll<HTMLElement>('.dsh-desk-review-aside-note'))
+      .map(note => note.getBoundingClientRect())
+      .filter(rect => rect.width > 0 && rect.height > 0)
+    const ends: FollowLeaderEnd[] = notes.length > 0
+      ? notes.map(rect => ({
+          x: Math.round(endX * 100) / 100,
+          y: Math.round((rect.top - stageRect.top + Math.min(18, rect.height / 2)) * 100) / 100,
+        }))
+      : [{
+          x: Math.round(endX * 100) / 100,
+          y: Math.round((cardRect.top - stageRect.top + Math.min(20, cardRect.height / 2)) * 100) / 100,
+        }]
     leaders.push({
       key: item.key,
-      path: followLeaderPath(startX, startY, endX, endY),
+      path: followLeaderPath(startX, startY, gutterX, ends),
       active: entry.active,
       startX: Math.round(startX * 100) / 100,
       startY: Math.round(startY * 100) / 100,
-      endX: Math.round(endX * 100) / 100,
-      endY: Math.round(endY * 100) / 100,
+      ends,
     })
   }
   return { positions, leaders, canvasHeight }

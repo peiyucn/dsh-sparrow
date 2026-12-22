@@ -339,7 +339,7 @@ export const REVIEW_CSS = `
   color: var(--dsh-desk-annotation-accent);
 }
 .dsh-desk-review-leader {
-  opacity: 0.82;
+  opacity: 0.7;
   transition: opacity 0.12s ease;
 }
 .dsh-desk-review-leader[data-active='true'] {
@@ -348,12 +348,14 @@ export const REVIEW_CSS = `
 .dsh-desk-review-leader-path {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.5;
+  stroke-width: 1.25;
+  stroke-dasharray: 4 4;
   stroke-linecap: round;
+  stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 .dsh-desk-review-leader[data-active='true'] .dsh-desk-review-leader-path {
-  stroke-width: 2;
+  stroke-width: 1.75;
 }
 .dsh-desk-review-leader-dot,
 .dsh-desk-review-leader-end {

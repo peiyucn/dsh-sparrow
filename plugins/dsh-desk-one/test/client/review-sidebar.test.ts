@@ -112,10 +112,12 @@ describe('跟随模式排列算法', () => {
     ])
   })
 
-  it('引导线是平滑三次贝塞尔，从正文锚点向右进入侧栏', () => {
-    const path = followLeaderPath(100, 20, 300, 40)
-    assert.match(path, /^M 100 20 C /u)
-    assert.match(path, /300 40$/u)
-    assert.equal(followLeaderPath(100, 20, 300, 40), followLeaderPath(100, 20, 300, 40))
+  it('引导线只用横平竖直的直线，从锚点最后一行底部经侧栏左侧通道分叉到每个批注行', () => {
+    const ends = [{ x: 300, y: 60 }, { x: 300, y: 90 }]
+    const path = followLeaderPath(100, 20, 260, ends)
+    assert.equal(path, 'M 100 20 L 100 23 L 260 23 M 260 23 L 260 90 M 260 60 L 300 60 M 260 90 L 300 90')
+    assert.doesNotMatch(path, /[CQSTA]/u, '不画贝塞尔曲线或斜线')
+    assert.equal(followLeaderPath(100, 20, 260, ends), path)
+    assert.equal(followLeaderPath(100, 20, 260, []), '')
   })
 })

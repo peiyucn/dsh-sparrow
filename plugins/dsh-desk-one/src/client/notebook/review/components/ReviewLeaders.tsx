@@ -10,7 +10,9 @@ export function ReviewLeaders(props: { readonly leaders: readonly FollowLeader[]
         <g key={leader.key} className="dsh-desk-review-leader" data-review-leader={leader.key} data-active={leader.active ? 'true' : undefined}>
           <path d={leader.path} className="dsh-desk-review-leader-path" />
           <circle cx={leader.startX} cy={leader.startY} r={2.5} className="dsh-desk-review-leader-dot" />
-          <circle cx={leader.endX} cy={leader.endY} r={2} className="dsh-desk-review-leader-end" />
+          {leader.ends.map((end, index) => (
+            <circle key={index} cx={end.x} cy={end.y} r={2} className="dsh-desk-review-leader-end" />
+          ))}
         </g>
       ))}
     </svg>

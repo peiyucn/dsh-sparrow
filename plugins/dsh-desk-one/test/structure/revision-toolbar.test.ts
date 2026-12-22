@@ -464,10 +464,12 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(tab, /enabled: followEnabled,/u)
     assert.match(tab, /const followLeaders = wide && sidebarMode === 'follow' && review\.overlay === null && follow !== null/u)
     assert.match(styles, /\.dsh-desk-review-leader-path \{[^}]*stroke: currentColor/u)
+    assert.match(styles, /\.dsh-desk-review-leader-path \{[^}]*stroke-dasharray: 4 4/u)
     assert.match(styles, /\.dsh-desk-review-leader\[data-active='true'\]/u)
     const leader = await read('src/client/notebook/review/components/ReviewLeaders.tsx')
     assert.match(leader, /data-review-leader=\{leader\.key\}/u)
     assert.match(leader, /<path d=\{leader\.path\} className="dsh-desk-review-leader-path" \/>/u)
+    assert.match(leader, /leader\.ends\.map/u)
   })
 
   it('右键文件的修订项使用 Desk One 图标，文案与预览头 tooltip 统一为进入修订模式', async () => {
