@@ -1,14 +1,9 @@
 import { useId, useLayoutEffect, useMemo, useState } from 'react'
 import type { DraftAnnotation, DraftTextAnchor } from '../../../../notebook-contract.js'
-import { createReviewTextIndex, type ReviewTextIndex } from '../inline-anchor.js'
+import { createReviewTextIndex, type ResolvedAnnotation, type ReviewTextIndex } from '../inline-anchor.js'
 
 
-export interface ResolvedAnnotation {
-  readonly annotation: DraftAnnotation
-  readonly range: Range
-  readonly key: string
-  readonly anchor: DraftTextAnchor
-}
+export type { ResolvedAnnotation } from '../inline-anchor.js'
 
 
 export interface AnchorTarget {

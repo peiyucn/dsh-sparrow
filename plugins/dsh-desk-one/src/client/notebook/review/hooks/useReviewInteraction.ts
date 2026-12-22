@@ -6,7 +6,7 @@ import { messageOf } from '../../../app/utils.js'
 import type { NotebookApi } from '../../api.js'
 import type { ReviewBridge } from '../../review-bridge.js'
 import { annotationMessage, locateQuoteInSource } from '../format.js'
-import { OVERLAY_SELECTOR } from '../inline-anchor.js'
+import { OVERLAY_SELECTOR, type ResolvedAnnotation } from '../inline-anchor.js'
 import { persistReviewSession } from '../sessions.js'
 import { isSubmittedAnnotation, textFingerprint } from '../submitted.js'
 import type {
@@ -18,6 +18,17 @@ import type { ReviewDocumentController } from './useReviewDocument.js'
 
 export function cancelNeedsConfirmation(comment: string): boolean {
   return comment.trim() !== ''
+}
+
+
+export function nextOpenAnnotationId(
+  current: string | null,
+  hit: DraftAnnotation | undefined,
+  groupKeyOf: (id: string | null | undefined) => string | null,
+): string | null {
+  if (hit === undefined) return null
+  if (current !== null && groupKeyOf(current) === groupKeyOf(hit.id)) return null
+  return hit.id
 }
 
 
@@ -35,8 +46,10 @@ export interface ReviewInteractionController {
   readonly floatPos: { readonly top: number; readonly left: number } | undefined
   readonly openAnnotationId: string | null
   readonly openGroup: readonly DraftAnnotation[]
+  readonly openGroupKey: string | null
   readonly openRange: Range | null
   readonly composerRange: Range | null
+  readonly resolvedAnnotations: readonly ResolvedAnnotation[]
   readonly setOverlay: (overlay: OverlayKind | null) => void
   readonly toggleOverlay: (kind: OverlayKind) => void
   readonly openOverlay: (kind: OverlayKind) => void
@@ -141,10 +154,7 @@ export function useReviewInteraction(input: {
       if (composer !== null || event === undefined) return
       if (event.target instanceof Element && event.target.closest('a, button') !== null) return
       const hit = anchors.annotationAtPoint(event.clientX, event.clientY)
-      setOpenAnnotationId(current => {
-        if (hit === undefined) return null
-        return current !== null && anchors.groupKeyForId(current) === anchors.groupKeyForId(hit.id) ? null : hit.id
-      })
+      setOpenAnnotationId(current => nextOpenAnnotationId(current, hit, anchors.groupKeyForId))
       return
     }
     const anchor = sel.anchorNode
@@ -289,6 +299,7 @@ export function useReviewInteraction(input: {
   }, [composer, openAnnotationId])
 
   const openGroup = anchors.groupForId(openAnnotationId)
+  const openGroupKey = anchors.groupKeyForId(openAnnotationId)
   const openRange = anchors.rangeForId(openAnnotationId)
   const composerRange = composer === null ? null : anchors.rangeForTarget(composer, composer.editingId)
 
@@ -306,8 +317,10 @@ export function useReviewInteraction(input: {
     floatPos,
     openAnnotationId,
     openGroup,
+    openGroupKey,
     openRange,
     composerRange,
+    resolvedAnnotations: anchors.resolved,
     setOverlay,
     toggleOverlay: (kind) => setOverlay(current => current === kind ? null : kind),
     openOverlay: (kind) => setOverlay(kind),

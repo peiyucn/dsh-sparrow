@@ -1,4 +1,4 @@
-import type { DraftTextAnchor } from '../../../notebook-contract.js'
+import type { DraftAnnotation, DraftTextAnchor } from '../../../notebook-contract.js'
 
 
 export interface InlineAnchor {
@@ -29,6 +29,14 @@ export interface ReviewTextIndex {
   readonly locateQuote: (quote: string, occurrence?: number) => Range | null
   readonly locateAnchor: (anchor: DraftTextAnchor, quote: string) => Range | null
   readonly anchorForRange: (range: Range, quote: string, documentHash: string) => DraftTextAnchor | null
+}
+
+
+export interface ResolvedAnnotation {
+  readonly annotation: DraftAnnotation
+  readonly range: Range
+  readonly key: string
+  readonly anchor: DraftTextAnchor
 }
 
 
