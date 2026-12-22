@@ -166,4 +166,10 @@ describe('文档改动后的多信号重映射', () => {
     assert.equal(normalized.lineAt.length, normalized.text.length)
     assert.deepEqual(Array.from(normalized.lineAt), [1, 1, 1, 3, 3])
   })
+
+  it('去掉 HTML 标签直到稳定，嵌套尖括号不会重新组合成标签', () => {
+    const normalized = normalizeSourceForSearch('<<script>script> 安全 <b>正文</b> <scr<script>ipt>')
+    assert.equal(normalized.text, '安全 正文 ipt>')
+    assert.doesNotMatch(normalized.text, /<\/?[A-Za-z][^>]*>/u)
+  })
 })

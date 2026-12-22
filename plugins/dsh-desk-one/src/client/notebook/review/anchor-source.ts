@@ -44,7 +44,11 @@ function stripInlineMarkdown(line: string): string {
   text = text.replace(/!\[([^\]]*)\]\([^)]*\)/gu, '$1')
   text = text.replace(/\[([^\]]+)\]\([^)]*\)/gu, '$1')
   text = text.replace(/\[([^\]]+)\]\[[^\]]*\]/gu, '$1')
-  text = text.replace(/<\/?[A-Za-z][^>]*>/gu, '')
+  let previousHtml = ''
+  while (previousHtml !== text) {
+    previousHtml = text
+    text = text.replace(/<\/?[A-Za-z][^>]*>/gu, '')
+  }
   text = text.replace(/(\*\*|__|~~)/gu, '')
   let previous = ''
   while (previous !== text) {
