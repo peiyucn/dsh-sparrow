@@ -30,7 +30,3 @@ export function fileEditTitle(address: string): string {
   const parsed = parseFileEditAddress(address)
   return parsed === undefined ? address : fileEditBaseName(parsed.path)
 }
-
-export function fileEditResourceAddress(sessionId: string, path: string): string {
-  return sessionFileAddress(sessionId, path)
-}

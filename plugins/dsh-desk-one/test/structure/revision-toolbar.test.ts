@@ -1,18 +1,26 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { read } from './helpers.ts'
+import { REVIEW_CSS } from '../../lib/client/notebook/review-styles.js'
+import { FILE_EDIT_CSS } from '../../lib/client/file-edit/styles.js'
+
+const readEditor = async (): Promise<string> => `${await read('src/client/file-edit/FileEditTab.tsx')}\n${await read('src/client/file-edit/useEditorGutter.ts')}`
 
 describe('修订工具栏与 tab 图标', () => {
-  it('修订 tab 使用 Desk One 图标而不是通用编辑图标', async () => {
+  it('修订 tab 使用 Desk One 图标而不是通用编辑图标，长文件名下也不参与收缩', async () => {
     const title = await read('src/client/file-edit/FileEditTabTitle.tsx')
+    const styles = FILE_EDIT_CSS
+    const reviewStyles = REVIEW_CSS
     assert.match(title, /from '\.\.\/brand\.js'/u)
     assert.match(title, /<DeskGlyph size=\{16\} strokeWidth=\{2\} tone="brand" \/>/u)
     assert.doesNotMatch(title, /IconEditOutlineRegular/u)
+    assert.match(styles, /\.dsh-desk-edit-tabtitle svg \{\s*flex: none;/u)
+    assert.match(reviewStyles, /\.dsh-desk-review-tabicon svg \{\s*flex: none;/u)
   })
 
   it('顶部是中性表面的修订工具栏，含修订模式、关闭退出和官方 Toast', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
-    const styles = await read('src/client/file-edit/styles.ts')
+    const tab = await readEditor()
+    const styles = FILE_EDIT_CSS
     assert.match(tab, /edit\.revisionMode/u)
     assert.match(tab, /edit\.closeRevision/u)
     assert.match(tab, /info\.tab\.actions\.close\(\)/u)
@@ -25,8 +33,8 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('模式切换与操作按钮共用一套紧凑控件规格（28px / 8px / 12px 500），只有保存带主按钮强调', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
-    const styles = await read('src/client/file-edit/styles.ts')
+    const tab = await readEditor()
+    const styles = FILE_EDIT_CSS
     assert.match(tab, /<SegmentedControl<RevisionViewMode>/u)
     assert.doesNotMatch(tab, /<SegmentedTabs/u)
     assert.match(tab, /className="dsh-desk-edit-act dsh-desk-edit-act-outline"[\s\S]*?icon=\{<RestoreIcon \/>\}[\s\S]*?disabled=\{!dirty \|\| state\.saving\}/u)
@@ -51,16 +59,43 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes \[role='tab'\] \{[^}]*padding: 0 8px/u)
   })
 
-  it('批注样式用品牌蓝 token，不在深色主题下变白', async () => {
-    const styles = await read('src/client/file-edit/styles.ts')
-    const review = await read('src/client/notebook/review-styles.ts')
-    assert.match(review, /\.dsh-desk-review-composer \{[\s\S]*--dsw-alias-brand-primary-new-colorprimary-new-color/u)
+  it('批注强调色用官方 warning 橙色 token，深浅主题通用且不与业务蓝 / diff 混用', async () => {
+    const styles = FILE_EDIT_CSS
+    const review = REVIEW_CSS
+    const anchors = await read('src/client/notebook/review/hooks/useReviewAnchors.ts')
+    assert.match(review, /--dsh-desk-annotation-accent: var\(--dsw-alias-state-warn-primary, #f59e0b\)/u)
+    assert.match(review, /--dsh-desk-annotation-ink: var\(--dsw-alias-state-warn-label, #dd8629\)/u)
+    assert.match(review, /--dsh-desk-annotation-soft: var\(--dsw-alias-state-warn-tertiary, #fef5e7\)/u)
+    assert.match(review, /--dsh-desk-annotation-on-accent: var\(--dsw-static-neutral-1000, #1f2329\)/u)
+    assert.match(anchors, /::highlight\(\$\{markName\}\)[\s\S]*?var\(--dsh-desk-annotation-accent/u)
+    assert.match(review, /\.dsh-desk-review-inline-card \{[^}]*background: var\(--dsh-desk-annotation-soft\)/u)
+    assert.match(review, /\.dsh-desk-review-composer \{[^}]*border-left: 2px solid var\(--dsh-desk-annotation-accent\)/u)
+    assert.match(review, /\.dsh-desk-review-float \{[^}]*background: var\(--dsh-desk-annotation-accent\)/u)
+    assert.match(review, /\.dsh-desk-review-session-mark \{[^}]*color: var\(--dsw-alias-state-business-primary/u, '会话列表的批注图标保持官方业务蓝')
+    assert.match(review, /\.dsh-desk-review-difftag-plus \{[^}]*state-success-primary/u, 'diff 新增仍是绿色')
+    assert.match(review, /\.dsh-desk-review-difftag-minus \{[^}]*state-error-primary/u, 'diff 删除仍是红色')
     assert.doesNotMatch(styles, /var\(--dsw-alias-brand-primary,/u)
     assert.doesNotMatch(review, /var\(--dsw-alias-brand-primary,/u)
+    assert.doesNotMatch(review, /--dsw-alias-brand-primary-new-colorprimary-new-color/u)
+  })
+
+  it('批注 / 编辑切换有统一颜色语义：批注用 warning 橙色，编辑用 business 蓝色', async () => {
+    const tab = await readEditor()
+    const styles = FILE_EDIT_CSS
+    assert.match(tab, /className=\{`dsh-desk-edit-modes dsh-desk-edit-modes-\$\{view\}`\}/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes-annotate \{[^}]*--dsh-desk-edit-mode-pill: var\(--dsw-alias-state-warn-tertiary/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes-annotate \{[^}]*--dsh-desk-edit-mode-accent: var\(--dsw-alias-state-warn-primary/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes-annotate \{[^}]*--dsh-desk-edit-mode-ink: var\(--dsw-alias-state-warn-label/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes-edit \{[^}]*--dsh-desk-edit-mode-pill: var\(--dsw-alias-state-business-tertiary/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes-edit \{[^}]*--dsh-desk-edit-mode-accent: var\(--dsw-alias-state-business-primary/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes-edit \{[^}]*--dsh-desk-edit-mode-ink: var\(--dsw-alias-state-business-primary/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes > span\[aria-hidden='true'\]:first-child \{[^}]*background: var\(--dsh-desk-edit-mode-pill\)/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes \[role='tab'\]\[aria-selected='true'\] \{[^}]*color: var\(--dsh-desk-edit-mode-ink\)/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes \[role='tab'\]\[aria-selected='true'\] \.dsh-desk-edit-seg-icon \{[^}]*color: var\(--dsh-desk-edit-mode-accent\)/u)
   })
 
   it('所有批注未清理前切编辑都经过弹窗守卫，且不再有「交给 AI 处理并编辑」', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const review = await read('src/client/notebook/review/ReviewTab.tsx')
     const doc = await read('src/client/notebook/review/hooks/useReviewDocument.ts')
     assert.match(tab, /edit\.pendingEditTitle/u)
@@ -75,8 +110,8 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('编辑守卫弹窗把「取消」呈现为主安全操作，「清空所有批注并编辑」降为红色 ghost 且需再点一次确认', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
-    const styles = await read('src/client/file-edit/styles.ts')
+    const tab = await readEditor()
+    const styles = FILE_EDIT_CSS
     const editor = await read('src/client/i18n/editor.ts')
     const start = tab.indexOf('open={pendingEdit !== null}')
     assert.ok(start > 0, '应能找到未清理批注的守卫弹窗')
@@ -116,7 +151,7 @@ describe('修订工具栏与 tab 图标', () => {
     assert.doesNotMatch(styles, /\.dsh-desk-edit-pending-clear[^{]*\{[^}]*background: var\(--dsw-alias-state-error-primary/u, '清空按钮不应是整块实心红底（避免盖过安全操作）')
   })
 
-  it('提交批注写入等待修改标记，并在文件内容变化后自动清理', async () => {
+  it('提交批注写入等待修改标记，并在文件内容变化后只清理已提交批注', async () => {
     const review = await read('src/client/notebook/review/ReviewTab.tsx')
     const interaction = await read('src/client/notebook/review/hooks/useReviewInteraction.ts')
     const doc = await read('src/client/notebook/review/hooks/useReviewDocument.ts')
@@ -125,6 +160,7 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(interaction, /annotations\.every\(isSubmittedAnnotation\)/u)
     assert.match(doc, /submittedFileFingerprint/u)
     assert.match(doc, /review\.submittedCleared/u)
+    assert.match(doc, /unsubmittedAnnotations/u)
   })
 
   it('主按钮始终叫「交给 AI 处理」，不再出现「再次填入输入框」', async () => {
@@ -139,7 +175,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('外部文件变化不再弹 Toast，也不订阅只为提示服务的资源版本', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const editor = await read('src/client/i18n/editor.ts')
     assert.doesNotMatch(tab, /edit\.externalChanged/u)
     assert.doesNotMatch(tab, /useResource<'file'>/u)
@@ -147,7 +183,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('编辑守卫依赖 file-edit 自己的文件身份，导航参数被覆盖后仍能再次弹出', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const review = await read('src/client/notebook/review/ReviewTab.tsx')
     assert.match(tab, /navigationParams=\{reviewTarget \?\? undefined\}/u)
     assert.match(tab, /revisionNavigationParams\(navParams, reviewTarget, next\)/u)
@@ -156,8 +192,8 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('编辑模式带与软换行对齐的行号栏，长行照常自动换行', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
-    const styles = await read('src/client/file-edit/styles.ts')
+    const tab = await readEditor()
+    const styles = FILE_EDIT_CSS
     assert.match(tab, /className="dsh-desk-edit-shell"/u)
     assert.match(tab, /className="dsh-desk-edit-linenos"/u)
     assert.match(tab, /onScroll=\{gutterScrollHandler\}/u)
@@ -180,7 +216,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('编辑区是非受控 textarea：打字不触发 React 重渲染与 defaultValue 写回', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const textarea = tab.slice(tab.indexOf('<textarea'), tab.indexOf('</textarea>') === -1 ? tab.length : tab.indexOf('onKeyDown={onEditorKeyDown}'))
     assert.doesNotMatch(textarea, /\bdefaultValue=/u, '不向 React 传会触发 defaultValue 写回的受控/半受控属性')
     assert.match(tab, /useLayoutEffect\(\(\) => \{[\s\S]*?if \(input\.value !== state\.text\) input\.value = state\.text/u, '初始文本由布局副作用直接写入 DOM')
@@ -193,7 +229,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('镜像行增量更新走文本节点，回写行高只量变化的行', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     assert.match(tab, /const syncGutter = useCallback\(\(incremental = false\): void => \{/u)
     assert.match(tab, /if \(changed\.length > 0\) measureRows\(changed\)/u)
     assert.match(tab, /const current = cell\.firstChild/u)
@@ -202,8 +238,32 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(tab, /const scheduleGutterSync = useCallback\(\(\): void => \{[\s\S]*?window\.requestAnimationFrame\(\(\) => \{[\s\S]*?syncGutter\(true\)/u)
   })
 
+  it('行数变化重建行号格后重新对齐滚动位置，回车不让行号回跳', async () => {
+    const tab = await readEditor()
+    const start = tab.indexOf('const syncGutter = useCallback')
+    const end = tab.indexOf('const scheduleGutterSync = useCallback')
+    assert.ok(start >= 0 && end > start)
+    const sync = tab.slice(start, end)
+    const rebuildMeasure = sync.indexOf('measureRows(null)')
+    const incrementalMeasure = sync.indexOf('if (changed.length > 0) measureRows(changed)')
+    const resync = sync.lastIndexOf('if (gutter.scrollTop !== input.scrollTop) gutter.scrollTop = input.scrollTop')
+    assert.ok(rebuildMeasure >= 0, '行数变化时重建行号格并整栏测量')
+    assert.ok(incrementalMeasure > rebuildMeasure, '行数不变时只重量变化的行')
+    assert.ok(resync > incrementalMeasure, '整栏与增量测量完成后都要重新同步 scrollTop')
+    assert.doesNotMatch(sync.slice(rebuildMeasure, incrementalMeasure), /\breturn\b/u, '重建分支不能在重新同步前提前返回')
+  })
+
+  it('修订 tab 首次默认批注，工作区就绪后仍找不到时回退编辑', async () => {
+    const tab = await readEditor()
+    const types = await read('src/client/file-edit/revision-types.ts')
+    assert.match(types, /DEFAULT_REVISION_VIEW_MODE: RevisionViewMode = 'annotate'/u)
+    assert.match(tab, /resolveRevisionViewMode\(navParams\?\.mode, address\)/u)
+    assert.match(tab, /workspaceAccess\.subscribe\(/u)
+    assert.match(tab, /if \(workspaceAccess\.isSettled\(\)\) \{[\s\S]*?notify\(tRef\.current\('edit\.annotateUnavailable'\)\)[\s\S]*?commitView\('edit'\)/u)
+  })
+
   it('批注只保留选区行内模式，整篇批注入口已移除', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const i18n = await read('src/client/i18n/review.ts')
     const header = await read('src/client/notebook/review/components/ReviewHeader.tsx')
     const reviewTab = await read('src/client/notebook/review/ReviewTab.tsx')
@@ -211,6 +271,280 @@ describe('修订工具栏与 tab 图标', () => {
     assert.doesNotMatch(i18n, /review\.wholeDoc|review\.documentScope/u)
     assert.doesNotMatch(header, /onWholeDocument|wholeDoc/u)
     assert.doesNotMatch(reviewTab, /onWholeDocument|wholeDocument|documentAnnotations|scope: 'document'|review\.documentScope|review\.wholeDoc/u)
+  })
+
+  it('批注模式有空态启动提示，点「知道了」后写入本地记忆不再出现', async () => {
+    const tab = await read('src/client/notebook/review/ReviewTab.tsx')
+    const hint = await read('src/client/notebook/review/start-hint.ts')
+    const styles = REVIEW_CSS
+    const i18n = await read('src/client/i18n/review.ts')
+    assert.match(tab, /readReviewStartHintDismissed\(\)/u)
+    assert.match(tab, /dismissReviewStartHint\(\)/u)
+    assert.match(tab, /className="dsh-desk-review-start-hint"/u)
+    assert.match(tab, /t\('review\.startHint'\)/u)
+    assert.match(tab, /t\('review\.startHintDismiss'\)/u)
+    assert.match(hint, /dsh-desk-one\.review-start-hint\.v1/u)
+    assert.match(styles, /\.dsh-desk-review-start-hint \{/u)
+    assert.match(styles, /\.dsh-desk-review-start-hint \{[^}]*margin: 8px 0 10px/u, '与工具栏 / 正文拉开间距')
+    assert.match(styles, /\.dsh-desk-review-start-hint \{[^}]*background: var\(--dsw-alias-button-info-hover/u, '提示条底色用官方发送按钮 hover 时的蓝色')
+    assert.match(styles, /\.dsh-desk-review-start-hint \{[^}]*color: var\(--dsw-alias-label-on-color/u, '提示条文字用 on-color 白色，深浅主题通用')
+    assert.match(i18n, /'review\.startHintDismiss': '知道了'/u)
+  })
+
+  it('预览视图支持选中文字批注：引用文字 + 行号 + 上下文一起保存，改动后按多信号重映射', async () => {
+    const tab = await read('src/client/notebook/review/ReviewTab.tsx')
+    const doc = await read('src/client/notebook/review/components/ReviewDocumentView.tsx')
+    const hook = await read('src/client/notebook/review/hooks/useReviewInteraction.ts')
+    const anchors = await read('src/client/notebook/review/hooks/useReviewAnchors.ts')
+    const anchorSource = await read('src/client/notebook/review/anchor-source.ts')
+    const inlineAnchor = await read('src/client/notebook/review/inline-anchor.ts')
+    const reviewDoc = await read('src/client/notebook/review/hooks/useReviewDocument.ts')
+    const contract = await read('src/notebook-contract.ts')
+    assert.match(doc, /onMouseUp=\{handleMouseUp\}/u)
+    assert.match(doc, /event\.target\.closest\(OVERLAY_SELECTOR\)/u)
+    assert.match(doc, /props\.onMouseUp\?\.\(event\)/u)
+    assert.match(tab, /containerRef=\{review\.renderRef\}/u)
+    assert.match(tab, /onMouseUp=\{review\.handleSelect\}/u)
+    assert.match(hook, /anchors\.lineForRange\(liveRange, quote\)/u)
+    assert.match(hook, /locateQuoteInSource\(data\.currentText, activeComposer\.quote\)/u)
+    assert.match(hook, /sourceText: data\.currentText/u)
+    assert.match(hook, /onRemap: handleAnchorRemap/u)
+    assert.match(anchors, /locateAnchorInSource\(annotation\.textAnchor, annotation\.quote, sourceText, documentHash\)/u)
+    assert.match(anchorSource, /export function findSourceQuoteCandidates/u)
+    assert.match(anchorSource, /export function chooseRemappedOccurrence/u)
+    assert.match(anchorSource, /export function renderedQuoteOccurrences/u)
+    assert.match(inlineAnchor, /anchorForRange: \(range: Range, quote: string, documentHash: string, source\?: string\)/u)
+    for (const field of ['before', 'after', 'startLine', 'endLine']) {
+      assert.match(contract, new RegExp(`readonly ${field}\\?: (?:string|number)`, 'u'))
+    }
+    assert.match(reviewDoc, /unsubmittedAnnotations\(annotations\)/u, '文件改动后只清理已提交批注，保留尚未处理的批注')
+    assert.match(reviewDoc, /import \{[^}]*unsubmittedAnnotations[^}]*\} from '\.\.\/submitted\.js'/u)
+    assert.doesNotMatch(tab, /review\.renderHint/u)
+  })
+
+  it('修订模式保持批注 / 编辑两档：批注只有预览批注，没有源码批注或只读源码查看', async () => {
+    const tab = await readEditor()
+    const reviewTab = await read('src/client/notebook/review/ReviewTab.tsx')
+    const header = await read('src/client/notebook/review/components/ReviewHeader.tsx')
+    const i18n = await read('src/client/i18n/review.ts')
+    const editor = await read('src/client/i18n/editor.ts')
+    const styles = REVIEW_CSS
+    assert.match(tab, /\{ value: 'annotate' as const, label: <ModeSegment value="annotate" label=\{t\('edit\.viewAnnotate'\)\} \/> as unknown as string \}/u)
+    assert.match(tab, /\{ value: 'edit' as const, label: <ModeSegment value="edit" label=\{t\('edit\.viewEdit'\)\} \/> as unknown as string \}/u)
+    assert.doesNotMatch(tab, /value: 'preview' as const|value: 'source' as const/u, '不新增第三种修订模式')
+    assert.doesNotMatch(tab, /annotateView|sourceReadOnly|edit\.viewSource|edit\.viewPreview|IconCodeOutlineRegular|IconEyeOutlineRegular/u, '批注内没有查看源码切换')
+    assert.doesNotMatch(header, /Menu|onSelectView|review\.viewRender|review\.viewSource/u, '独立页也没有 Markdown / 代码视图菜单')
+    assert.doesNotMatch(reviewTab, /ReviewCodeView|sourceReadOnly|onSelectView|menuOpen|review\.view\b/u)
+    assert.doesNotMatch(i18n, /review\.viewRender|review\.viewSource/u)
+    assert.doesNotMatch(editor, /edit\.viewSource|edit\.viewPreview|edit\.viewSourceAnnotate|edit\.viewPreviewAnnotate/u)
+    assert.doesNotMatch(styles, /\.dsh-desk-review-code\b|\.dsh-desk-review-line\b|\.dsh-desk-review-source\b|\.dsh-desk-review-lineno\b/u)
+    assert.match(reviewTab, /<ReviewDocumentView/u)
+    assert.match(reviewTab, /onMouseUp=\{review\.handleSelect\}/u)
+  })
+
+  it('新建批注与选区按钮始终就地：逻辑锚点 + 原生高亮都在正文内容坐标里', async () => {
+    const tab = await read('src/client/notebook/review/ReviewTab.tsx')
+    const doc = await read('src/client/notebook/review/components/ReviewDocumentView.tsx')
+    const inline = await read('src/client/notebook/review/components/InlineAnnotations.tsx')
+    const hook = await read('src/client/notebook/review/hooks/useReviewInteraction.ts')
+    const anchors = await read('src/client/notebook/review/hooks/useReviewAnchors.ts')
+    const anchorLib = await read('src/client/notebook/review/inline-anchor.ts')
+    const styles = REVIEW_CSS
+    assert.match(tab, /<InlineAnnotations/u)
+    assert.match(tab, /onEdit=\{startEdit\}/u)
+    assert.match(tab, /composerRange=\{review\.composerRange\}/u)
+    assert.match(tab, /selectionRange=\{review\.selectionRange\}/u)
+    assert.match(tab, /onAnnotate=\{annotateSelection\}/u)
+    assert.match(tab, /showExisting=\{!wide\}/u, '宽屏有右栏时原有批注的打开卡片 / 编辑输入框不重复出现在正文里')
+    assert.match(tab, /hidden=\{review\.overlay !== null\}/u)
+    assert.doesNotMatch(tab, /dsh-desk-review-float/u, '选区批注按钮不再挂在根节点上按视口坐标漂移')
+    assert.match(doc, /\{props\.children\}/u)
+    assert.match(doc, /dsh-desk-review-markdown/u)
+    assert.match(inline, /measureRangeAnchor\(openRange, container\)/u)
+    assert.match(inline, /measureRangeAnchor\(composerRange, container\)/u)
+    assert.match(inline, /measureRangeStartAnchor\(selectionRange, container\)/u)
+    assert.match(inline, /data-review-selection-action/u)
+    assert.match(inline, /composerInline = composerCard !== null && \(composer\?\.editingId === undefined \|\| showExisting\)/u)
+    assert.match(inline, /hasExistingCard = showExisting && !hidden && composer === null/u)
+    assert.match(inline, /top: `\$\{Math\.max\(selectionAnchor\.top - 32, 4\)\}px`/u)
+    assert.match(inline, /top: `\$\{cardAnchor\.bottom \+ 6\}px`/u)
+    assert.match(inline, /clampedLeft\(cardAnchor\.left, container, 340\)/u)
+    assert.match(inline, /top: `\$\{composerAnchor\.bottom \+ 6\}px`/u)
+    assert.match(inline, /clampedLeft\(composerAnchor\.left, container, 380\)/u)
+    assert.match(anchors, /createReviewTextIndex\(container\)/u)
+    assert.match(anchors, /new MutationObserver/u, '代码块等异步重排替换文本节点后重建索引')
+    assert.match(anchors, /CSS\.highlights\.set\(markName, normal\)/u)
+    assert.match(anchors, /new Highlight\(\)/u)
+    assert.match(anchorLib, /export function createReviewTextIndex/u)
+    assert.match(anchorLib, /export function anchorMatchesQuote/u)
+    assert.match(anchorLib, /export function measureRangeAnchor/u)
+    assert.match(anchorLib, /export function measureRangeStartAnchor/u)
+    assert.match(anchorLib, /range\.getClientRects\(\)\)\.find\(rect => rect\.width > 0 && rect\.height > 0\)/u)
+    assert.match(anchorLib, /export interface ReviewTextIndex/u)
+    assert.match(hook, /anchors\.anchorForRange\(liveRange, quote\)/u)
+    assert.match(hook, /const composerRange = composer === null \? null : anchors\.rangeForTarget/u)
+    assert.match(hook, /const selectionRange = selection === null \? null : anchors\.rangeForTarget\(selection\)/u)
+    assert.doesNotMatch(hook, /floatPos|floatRef|rootRef/u, '不再按挂载时的视口 Rect 计算选区按钮位置')
+    assert.match(styles, /\.dsh-desk-review-float \{[^}]*pointer-events: auto/u)
+    assert.match(styles, /\.dsh-desk-review-rendered \{[^}]*position: relative/u)
+    assert.match(styles, /\.dsh-desk-review-inline-layer \{[^}]*pointer-events: none/u)
+    assert.match(styles, /\.dsh-desk-review-inline-card \{[^}]*position: absolute/u)
+    assert.match(styles, /\.dsh-desk-review-inline-composer \{[^}]*position: absolute/u)
+    assert.doesNotMatch(inline, /dsh-desk-review-inline-mark/u)
+    assert.doesNotMatch(styles, /dsh-desk-review-inline-mark/u)
+    assert.doesNotMatch(anchorLib, /mergeInlineBoxes/u)
+    assert.doesNotMatch(styles, /\[data-overlay\][^{]*\{[^}]*visibility: hidden/u)
+  })
+
+  it('已保存批注默认折叠为高亮：点击标注文字、关闭按钮切换卡片，底部列表可定位', async () => {
+    const tab = await read('src/client/notebook/review/ReviewTab.tsx')
+    const inline = await read('src/client/notebook/review/components/InlineAnnotations.tsx')
+    const hook = await read('src/client/notebook/review/hooks/useReviewInteraction.ts')
+    const anchors = await read('src/client/notebook/review/hooks/useReviewAnchors.ts')
+    const layers = await read('src/client/notebook/review/components/ReviewLayers.tsx')
+    const styles = REVIEW_CSS
+    const i18n = await read('src/client/i18n/review.ts')
+    assert.match(inline, /openGroup: readonly DraftAnnotation\[\]/u)
+    assert.match(inline, /openRange: Range \| null/u)
+    assert.match(inline, /composer === null && openGroup\.length > 0 && openRange !== null/u)
+    assert.match(inline, /dsh-desk-review-inline-close/u)
+    assert.match(inline, /onClick=\{props\.onCloseAnnotation\}/u)
+    assert.match(inline, /dsh-desk-review-inline-entry/u)
+    assert.match(inline, /openGroup\.map\(\(annotation\) => \(/u)
+    assert.match(hook, /const \[openAnnotationId, setOpenAnnotationId\] = useState<string \| null>\(null\)/u)
+    assert.match(hook, /if \(sel\.isCollapsed\) \{[\s\S]*?anchors\.annotationAtPoint\(event\.clientX, event\.clientY\)/u)
+    assert.match(hook, /if \(current !== null && groupKeyOf\(current\) === groupKeyOf\(hit\.id\)\) return null/u)
+    assert.match(hook, /setOpenAnnotationId\(null\)[\s\S]*?setSelection\(\{/u, '开始新选区时收起已打开卡片')
+    assert.match(hook, /const locateAnnotation = useCallback[\s\S]*?anchors\.rangeForTarget\(annotation, annotation\.id\)[\s\S]*?rendered\.scrollTop = [\s\S]*?setOpenAnnotationId\(annotation\.id\)/u)
+    assert.match(hook, /review\.locateFailed/u)
+    assert.match(tab, /openGroup=\{review\.openGroup\}/u)
+    assert.match(tab, /openRange=\{review\.openRange\}/u)
+    assert.match(tab, /onCloseAnnotation=\{review\.closeAnnotation\}/u)
+    assert.match(tab, /onLocateAnnotation=\{\(annotation\) => \{[\s\S]*?review\.locateAnnotation\(annotation\)[\s\S]*?review\.setOverlay\(null\)/u)
+    assert.match(layers, /readonly onLocateAnnotation\?: \(annotation: DraftAnnotation\) => void/u)
+    assert.match(layers, /className="dsh-desk-review-pending-main dsh-desk-review-pending-locate"/u)
+    assert.match(layers, /onClick=\{\(\) => \{ onLocateAnnotation\(annotation\) \}\}/u)
+    assert.match(styles, /\.dsh-desk-review-pending-locate \{[^}]*cursor: pointer/u)
+    assert.match(anchors, /if \(item\.key === activeKey\) active\.add\(item\.range\)/u)
+    assert.match(anchors, /if \(hidden\) \{[\s\S]*?CSS\.highlights\.delete\(markName\)/u)
+    assert.doesNotMatch(styles, /\.dsh-desk-review\[data-overlay\]/u)
+    assert.match(styles, /\.dsh-desk-review-layer \{[^}]*z-index: 20/u)
+    assert.match(styles, /\.dsh-desk-review-inline-card \{[^}]*max-height: min\(320px, 60vh\)/u)
+    assert.match(styles, /\.dsh-desk-review-inline-card \{[^}]*overflow-y: auto/u)
+    assert.match(styles, /\.dsh-desk-review-inline-link \{[^}]*display: inline-flex[^}]*align-items: center[^}]*height: 20px[^}]*line-height: 1/u, '编辑 / 删除 / 关闭按钮同高同基线居中')
+    assert.match(styles, /\.dsh-desk-review-inline-close \{[^}]*width: 20px[^}]*padding: 0[^}]*font-size: 15px[^}]*line-height: 1/u, '关闭按钮与文字按钮共用 20px 命中高度')
+    assert.match(i18n, /'review\.closeAnnotation': '关闭批注'/u)
+    assert.match(i18n, /'review\.locateAnnotation': '定位到批注位置'/u)
+    assert.match(i18n, /'review\.locateFailed': '在预览里找不到这处引用/u)
+  })
+
+  it('同一处重复批注：共享逻辑锚点，高亮只注册一份，展开时列出全部批注', async () => {
+    const inline = await read('src/client/notebook/review/components/InlineAnnotations.tsx')
+    const hook = await read('src/client/notebook/review/hooks/useReviewInteraction.ts')
+    const anchors = await read('src/client/notebook/review/hooks/useReviewAnchors.ts')
+    const tab = await read('src/client/notebook/review/ReviewTab.tsx')
+    const i18n = await read('src/client/i18n/review.ts')
+    const styles = REVIEW_CSS
+    assert.match(anchors, /key: `\$\{anchor\.start\}:\$\{anchor\.end\}`/u)
+    assert.match(anchors, /resolved\.filter\(entry => entry\.key === item\.key\)/u)
+    assert.match(anchors, /if \(seen\.has\(item\.key\)\) continue/u)
+    assert.match(inline, /openGroup\.length > 1[\s\S]*?t\('review\.recordAnnotations', \{ count: openGroup\.length \}\)/u)
+    assert.match(inline, /openGroup\.map\(\(annotation\) => \([\s\S]*?props\.onEdit\(annotation\)[\s\S]*?props\.onDelete\(annotation\.id\)/u)
+    assert.match(styles, /\.dsh-desk-review-inline-entry \{[^}]*border-top: 0\.5px solid/u)
+    assert.match(styles, /\.dsh-desk-review-inline-entry-actions \{[^}]*justify-content: flex-end/u)
+    assert.match(hook, /const deleteAnnotation = useCallback/u)
+    assert.match(hook, /const siblings = anchors\.groupForId\(id\)\.filter\(annotation => annotation\.id !== id\)/u)
+    assert.match(hook, /return siblings\.at\(-1\)\?\.id \?\? null/u, '删掉一条时若同锚点还有另一条，展开状态切到剩下那条')
+    assert.match(tab, /onDelete=\{review\.deleteAnnotation\}/u)
+    assert.match(tab, /onDeleteAnnotation=\{review\.deleteAnnotation\}/u)
+    assert.doesNotMatch(hook, /findMatchingAnnotation/u)
+    assert.doesNotMatch(i18n, /review\.annotationExists/u)
+  })
+
+  it('宽屏展示 Word 式右侧批注栏，窄屏保持就地弹窗', async () => {
+    const tab = await read('src/client/notebook/review/ReviewTab.tsx')
+    const layout = await read('src/client/notebook/review/hooks/useWideLayout.ts')
+    const sidebar = await read('src/client/notebook/review/components/ReviewSidebar.tsx')
+    const i18n = await read('src/client/i18n/review.ts')
+    const styles = REVIEW_CSS
+    assert.match(layout, /export const ANNOTATION_SIDEBAR_MIN_PX = 920/u)
+    assert.match(layout, /export const ANNOTATION_SIDEBAR_WIDTH_PX = 272/u)
+    assert.match(layout, /new ResizeObserver\(read\)/u)
+    assert.match(tab, /useWideLayout\(stageEl\)/u)
+    assert.match(tab, /ref=\{setStageEl\}/u)
+    assert.doesNotMatch(tab, /\{wide\s*\?\s*null\s*:\s*\(\s*<InlineAnnotations/u, '宽屏有右栏时也在正文当前位置批注')
+    assert.match(tab, /<InlineAnnotations[\s\S]*?selectionRange=\{review\.selectionRange\}/u)
+    assert.match(tab, /\{wide\s*\?\s*\(\s*<ReviewSidebar/u)
+    assert.match(tab, /reviewSidebarGroups\(data\.annotations, review\.resolvedAnnotations\)/u)
+    assert.match(sidebar, /className="dsh-desk-review-aside"/u)
+    assert.match(sidebar, /aria-label=\{t\('review\.asideLabel'\)\}/u)
+    assert.match(sidebar, /review\.asideEmpty/u)
+    assert.match(sidebar, /group\.resolved \? t\('review\.asideLocate'\) : t\('review\.locateFailed'\)/u)
+    assert.match(sidebar, /data-review-overlay=""/u, '右栏承载原有批注的编辑输入框')
+    assert.match(tab, /composer=\{wide && existingComposer \? composerCard : null\}/u, '只有编辑原有批注时输入框回到右栏')
+    assert.match(tab, /followComposerKey=\{wide \? followComposerKey : null\}/u)
+    assert.match(styles, /\.dsh-desk-review-aside \{[^}]*flex: 0 0 272px/u)
+    assert.match(styles, /\.dsh-desk-review-aside-group\[data-active='true'\]/u)
+    assert.match(styles, /\.dsh-desk-review-aside-group\[data-resolved='false'\]/u)
+    assert.match(i18n, /'review\.asideTitle': '批注'/u)
+    assert.match(i18n, /'review\.asideTitle': 'Annotations'/u)
+    assert.match(sidebar, /aria-selected=\{mode === 'list'\}/u)
+    assert.match(sidebar, /aria-selected=\{mode === 'follow'\}/u)
+    assert.match(sidebar, /props\.onModeChange\('follow'\)/u)
+    assert.match(sidebar, /follow\.positions\.get\(group\.key\)/u)
+    assert.match(sidebar, /data-follow-key=\{group\.key\}/u)
+    assert.match(tab, /<ReviewLeaders leaders=\{follow\.leaders\} \/>/u)
+    assert.match(sidebar, /data-follow-scroll/u)
+    assert.match(sidebar, /style=\{\{ height: `\$\{follow\.canvasHeight\}px` \}\}/u)
+    assert.match(sidebar, /review\.asideFollowUnplaced/u)
+    assert.match(styles, /\.dsh-desk-review-follow-canvas \{[^}]*position: relative/u)
+    assert.match(tab, /readReviewSidebarMode\(\)/u)
+    assert.match(tab, /writeReviewSidebarMode\(mode\)/u)
+    assert.match(tab, /useReviewFollowLayout\(\{/u)
+    assert.match(tab, /enabled: followEnabled,/u)
+    assert.match(tab, /const followLeaders = wide && sidebarMode === 'follow' && review\.overlay === null && follow !== null/u)
+    assert.match(styles, /\.dsh-desk-review-leader-path \{[^}]*stroke: currentColor/u)
+    assert.match(styles, /\.dsh-desk-review-leader-path \{[^}]*stroke-dasharray: 4 4/u)
+    assert.match(styles, /\.dsh-desk-review-leader\[data-active='true'\]/u)
+    const leader = await read('src/client/notebook/review/components/ReviewLeaders.tsx')
+    assert.match(leader, /data-review-leader=\{leader\.key\}/u)
+    assert.match(leader, /<path d=\{leader\.path\} className="dsh-desk-review-leader-path" \/>/u)
+    assert.match(leader, /leader\.ends\.map/u)
+  })
+
+  it('宽度足够时渲染 Markdown 目录栏，随正文滚动高亮当前章节并可点击跳转', async () => {
+    const tab = await read('src/client/notebook/review/ReviewTab.tsx')
+    const outline = await read('src/client/notebook/review/components/ReviewOutline.tsx')
+    const outlineHook = await read('src/client/notebook/review/hooks/useReviewOutline.ts')
+    const wideLayout = await read('src/client/notebook/review/hooks/useWideLayout.ts')
+    const styles = REVIEW_CSS
+    const i18n = await read('src/client/i18n/review.ts')
+    assert.match(wideLayout, /export const OUTLINE_SIDEBAR_MIN_PX = 1180/u)
+    assert.match(wideLayout, /export const OUTLINE_SIDEBAR_WIDTH_PX = 200/u)
+    assert.match(wideLayout, /export function isWideOutlineLayout/u)
+    assert.match(tab, /useWideLayout\(stageEl, OUTLINE_SIDEBAR_MIN_PX\)/u)
+    assert.match(tab, /outlineWide[\s\S]*?<ReviewOutline t=\{t\} container=\{renderEl\} contentKey=\{data\.currentText\} \/>/u)
+    assert.match(outline, /data-active=\{item\.id === activeId \? 'true' : undefined\}/u)
+    assert.match(outline, /aria-label=\{props\.t\('review\.outlineLabel'\)\}/u)
+    assert.match(outline, /outlineDepth\(item\.level, minimumLevel\)/u)
+    assert.match(outlineHook, /new MutationObserver\(schedule\)/u, '正文标题异步渲染 / 代码高亮重排后重建目录')
+    assert.match(outlineHook, /outlineActiveIndex\(tops, threshold, atBottom\)/u)
+    assert.match(outlineHook, /getBoundingClientRect\(\)\.top - docRect\.top - container\.clientTop/u)
+    assert.match(outlineHook, /container\.scrollTop = Math\.min\(maxScroll/u)
+    assert.match(outlineHook, /listRef/u)
+    assert.match(outline, /list\.scrollTop/u, '当前章节超出目录视口时目录自身滚动跟随')
+    assert.match(styles, /\.dsh-desk-review-outline \{[^}]*flex: 0 0 200px/u)
+    assert.match(styles, /\.dsh-desk-review-outline-item\[data-active='true'\]|data-active='true'\]::before/u)
+    assert.match(i18n, /'review\.outlineTitle': '目录'/u)
+    assert.match(i18n, /'review\.outlineTitle': 'Contents'/u)
+  })
+
+  it('批注模式底部渐隐的滚动留白同时覆盖正文、目录栏与批注栏', async () => {
+    const styles = REVIEW_CSS
+    assert.match(styles, /\.dsh-desk-review-rendered \{[^}]*padding: 10px 12px var\(--dsh-desk-review-bar-clear\);/u)
+    assert.match(styles, /\.dsh-desk-review-outline-list \{[^}]*padding: 4px 4px calc\(var\(--dsh-desk-review-bar-clear\) \+ 8px\);/u)
+    assert.match(styles, /\.dsh-desk-review-aside-body \{[^}]*padding: 8px 8px calc\(var\(--dsh-desk-review-bar-clear\) \+ 8px\);/u)
+    assert.match(styles, /\.dsh-desk-review-aside\[data-mode='follow'\] \.dsh-desk-review-aside-body \{[^}]*padding: 0 0 calc\(var\(--dsh-desk-review-bar-clear\) \+ 8px\);/u)
   })
 
   it('右键文件的修订项使用 Desk One 图标，文案与预览头 tooltip 统一为进入修订模式', async () => {
@@ -233,6 +567,8 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(index, /icon: \{ key: REVISION_MENU_ICON_KEY \}/u, '文件右键菜单项引用同一个图标 key')
     assert.doesNotMatch(index, /edit\.contextMenu': '在 DSH 中编辑|edit\.contextMenu': 'Edit in DSH'/u)
     assert.match(index, /label: menuCtx\.locale\.bind\(LOCALE_NAMESPACE\)\('edit\.contextMenu'\)/u, '右键菜单项文字走本地化字典')
+    assert.match(index, /const result = await fileEdit\.open\(\{ sessionId: target\.sessionId, path: target\.path \}\)/u, '右键入口走默认 / 上次模式，不强制编辑')
+    assert.doesNotMatch(index, /fileEdit\.open\(\{ sessionId: target\.sessionId, path: target\.path, mode: 'edit' \}\)/u)
     assert.doesNotMatch(editor, /在 DSH 中编辑|Edit in DSH/u, '旧右键文案不应残留')
     assert.doesNotMatch(review, /'review\.entryLabel': '修订'|'review\.entryLabel': 'Revise'/u, '旧 tooltip 文案不应残留')
 

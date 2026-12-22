@@ -19,6 +19,7 @@ import { ReviewSessionIcon } from './notebook/ReviewSessionIcon.js'
 import { ReviewSessionTrailingIcon } from './notebook/ReviewSessionTrailingIcon.js'
 import { hydrateReviewSessions } from './notebook/review/sessions.js'
 import { createCoauthorBridge } from './coauthor.js'
+import { createNoteQuoteBridge } from './note-quote.js'
 import { DESK_TAB_ICONS, DeskBaseIcon } from './tabIcons.js'
 import { DeskGlyph } from './brand.js'
 import { installDeskClient, passesClientGate } from './install.js'
@@ -32,6 +33,7 @@ import { SelectionNotice } from './selection/SelectionNotice.js'
 import { SessionTasksSection } from './tasks/SessionTasksSection.js'
 import { openDeskTab } from './app/openTab.js'
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
+import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 
 
 
@@ -77,6 +79,16 @@ export function apply(ctx: ClientContext): void {
   ctx.inject(['uiWorkspace'], (navigationCtx) => {
     const detach = coauthor.attachNavigation(navigationCtx.get('uiWorkspace') as never)
     navigationCtx.effect(() => detach, `${PACKAGE_NAME}: coauthor navigation`)
+  })
+
+  const noteQuote = createNoteQuoteBridge()
+  ctx.inject(['uiSession', 'sessions', 'uiWorkspace'], (quoteCtx) => {
+    const detach = noteQuote.attach({
+      uiSession: quoteCtx.get('uiSession') as never,
+      sessions: quoteCtx.get('sessions') as never,
+      navigation: quoteCtx.get('uiWorkspace') as never,
+    })
+    quoteCtx.effect(() => detach, `${PACKAGE_NAME}: note quote`)
   })
 
 
@@ -128,7 +140,7 @@ export function apply(ctx: ClientContext): void {
           icon: { key: REVISION_MENU_ICON_KEY },
           failureLabel: menuCtx.locale.bind(LOCALE_NAMESPACE)('edit.openFailed'),
           run: async () => {
-            const result = await fileEdit.open({ sessionId: target.sessionId, path: target.path, mode: 'edit' })
+            const result = await fileEdit.open({ sessionId: target.sessionId, path: target.path })
             if (!result.ok) throw new Error(result.message ?? menuCtx.locale.bind(LOCALE_NAMESPACE)('edit.openFailed'))
           },
         }]
@@ -182,6 +194,7 @@ export function apply(ctx: ClientContext): void {
       workspaceAccess,
       openReview: review.open,
       startWithPrompt: (prompt) => { coauthor.start(prompt) },
+      quoteNoteToConversation: (text) => noteQuote.quote(text),
       openBrowser: review.openFilesBrowser,
       listNotes: api.listNotes,
       createNote: api.createNote,

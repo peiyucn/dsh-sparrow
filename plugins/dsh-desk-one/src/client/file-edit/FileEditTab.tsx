@@ -21,8 +21,9 @@ import { DeskGlyph } from '../brand.js'
 import {
   clearEditDraft, readEditDraft, registerEditDraftFlusher, setEditTabDirty, writeEditDraft,
 } from './draft.js'
+import { useEditorGutter } from './useEditorGutter.js'
 import {
-  normalizeRevisionViewMode, readRevisionViewMode, revisionNavigationParams, writeRevisionViewMode,
+  normalizeRevisionViewMode, resolveRevisionViewMode, revisionNavigationParams, writeRevisionViewMode,
   type RevisionNavigationParams, type RevisionViewMode,
 } from './revision-types.js'
 
@@ -121,8 +122,9 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   const [state, setState] = useState<EditorState>(INITIAL_EDITOR_STATE)
   const [reloadKey, setReloadKey] = useState(0)
   const [view, setView] = useState<RevisionViewMode>(() => (
-    normalizeRevisionViewMode(navParams?.mode) ?? readRevisionViewMode(address) ?? 'edit'
+    resolveRevisionViewMode(navParams?.mode, address)
   ))
+  const [workspaceTick, setWorkspaceTick] = useState(0)
   const [discardArmed, setDiscardArmed] = useState(false)
   const [toasts, setToasts] = useState<readonly RevisionToastState[]>([])
   const [pendingEdit, setPendingEdit] = useState<ReviewEmbeddedHeaderProps | null>(null)
@@ -141,114 +143,10 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   const notifiedFlagsRef = useRef('')
   const annotateApiRef = useRef<ReviewEmbeddedHeaderProps | null>(null)
   const pendingDraftCheckedRef = useRef('')
-  const editorInputRef = useRef<HTMLTextAreaElement | null>(null)
-  const gutterRef = useRef<HTMLDivElement | null>(null)
-  const mirrorRef = useRef<HTMLDivElement | null>(null)
-  const gutterRowsRef = useRef<HTMLElement[]>([])
-  const mirrorRowsRef = useRef<HTMLDivElement[]>([])
-  const gutterHostRef = useRef<HTMLDivElement | null>(null)
-  const syncedTextRef = useRef<string | null>(null)
-  const pendingSyncRef = useRef(false)
-  const gutterScrollHandler = useCallback((): void => {
-    const gutter = gutterRef.current
-    const input = editorInputRef.current
-    if (gutter === null || input === null) return
-    if (gutter.scrollTop !== input.scrollTop) gutter.scrollTop = input.scrollTop
-  }, [])
-  const measureRows = useCallback((indices: readonly number[] | null): void => {
-    const rows = gutterRowsRef.current
-    const measured = mirrorRowsRef.current
-    const count = Math.min(rows.length, measured.length)
-    if (indices === null) {
-      const heights: number[] = []
-      for (let index = 0; index < count; index += 1) heights.push(measured[index]?.getBoundingClientRect().height ?? 0)
-      for (let index = 0; index < count; index += 1) {
-        const height = heights[index] ?? 0
-        const row = rows[index]
-        if (height <= 0 || row === undefined) continue
-        const next = `${height}px`
-        if (row.style.height !== next) row.style.height = next
-      }
-      return
-    }
-    const heights = new Map<number, number>()
-    for (const index of indices) heights.set(index, measured[index]?.getBoundingClientRect().height ?? 0)
-    for (const [index, height] of heights) {
-      const row = rows[index]
-      if (height <= 0 || row === undefined) continue
-      const next = `${height}px`
-      if (row.style.height !== next) row.style.height = next
-    }
-  }, [])
-  const syncGutter = useCallback((incremental = false): void => {
-    const gutter = gutterRef.current
-    const input = editorInputRef.current
-    const mirror = mirrorRef.current
-    if (gutter === null || input === null || mirror === null) return
-    const text = syncedTextRef.current ?? ''
-    const lines = text.split('\n')
-    if (gutter.scrollTop !== input.scrollTop) gutter.scrollTop = input.scrollTop
-    const width = `${input.clientWidth}px`
-    if (mirror.style.width !== width) mirror.style.width = width
-    const rows = gutterRowsRef.current
-    const measured = mirrorRowsRef.current
-    const reuse = incremental && rows.length === lines.length && measured.length === lines.length && gutterHostRef.current === gutter
-    if (!reuse) {
-      const minWidth = `max(3.2em, calc(${String(lines.length).length}ch + 18px))`
-      if (gutter.style.minWidth !== minWidth) gutter.style.minWidth = minWidth
-      const numberFragment = document.createDocumentFragment()
-      const nextRows: HTMLElement[] = []
-      for (let index = 0; index < lines.length; index += 1) {
-        const row = document.createElement('span')
-        row.className = 'dsh-desk-edit-lineno'
-        row.textContent = String(index + 1)
-        numberFragment.appendChild(row)
-        nextRows.push(row)
-      }
-      gutter.replaceChildren(numberFragment)
-      const mirrorFragment = document.createDocumentFragment()
-      const nextMeasured: HTMLDivElement[] = []
-      for (const line of lines) {
-        const cell = document.createElement('div')
-        cell.textContent = line === '' ? '\u200b' : line
-        mirrorFragment.appendChild(cell)
-        nextMeasured.push(cell)
-      }
-      mirror.replaceChildren(mirrorFragment)
-      gutterRowsRef.current = nextRows
-      mirrorRowsRef.current = nextMeasured
-      gutterHostRef.current = gutter
-      measureRows(null)
-      return
-    }
-    const changed: number[] = []
-    for (let index = 0; index < lines.length; index += 1) {
-      const line = lines[index]
-      const nextText = line === '' ? '\u200b' : line
-      const cell = measured[index]
-      if (cell === undefined) continue
-      const current = cell.firstChild
-      if (current !== null && current.nodeType === Node.TEXT_NODE) {
-        if (current.nodeValue !== nextText) {
-          current.nodeValue = nextText
-          changed.push(index)
-        }
-      } else if (cell.textContent !== nextText) {
-        const textNode = document.createTextNode(nextText)
-        cell.replaceChildren(textNode)
-        changed.push(index)
-      }
-    }
-    if (changed.length > 0) measureRows(changed)
-  }, [measureRows])
-  const scheduleGutterSync = useCallback((): void => {
-    if (pendingSyncRef.current) return
-    pendingSyncRef.current = true
-    window.requestAnimationFrame(() => {
-      pendingSyncRef.current = false
-      syncGutter(true)
-    })
-  }, [syncGutter])
+  const {
+    editorInputRef, gutterRef, mirrorRef, syncedTextRef, gutterScrollHandler, syncGutter, scheduleGutterSync,
+    resetGutter, gutterIsFresh,
+  } = useEditorGutter()
   const updateEditorText = useCallback((next: string): void => {
     syncedTextRef.current = next
     stateRef.current = { ...stateRef.current, text: next, notice: null }
@@ -283,6 +181,10 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   useEffect(() => {
     writeRevisionViewMode(address, view)
   }, [address, view])
+
+  useEffect(() => workspaceAccess.subscribe(() => {
+    setWorkspaceTick(value => value + 1)
+  }), [workspaceAccess])
 
   useEffect(() => {
     let cancelled = false
@@ -363,12 +265,10 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     if (view !== 'edit' || state.phase !== 'ready') return
     const input = editorInputRef.current
     if (input === null) return
-    if (state.text === syncedTextRef.current && input.value === state.text && gutterHostRef.current === gutterRef.current) return
+    if (state.text === syncedTextRef.current && input.value === state.text && gutterIsFresh()) return
     if (input.value !== state.text) input.value = state.text
     syncedTextRef.current = state.text
-    gutterRowsRef.current = []
-    mirrorRowsRef.current = []
-    gutterHostRef.current = null
+    resetGutter()
     syncGutter()
   }, [state.text, state.phase, view, syncGutter])
 
@@ -573,21 +473,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     })()
   }, [flushDraft, notebook, review, sessionId, workspaceAccess])
 
-  useEffect(() => {
-    if (view !== 'annotate' || state.phase !== 'ready' || state.absolutePath === '' || reviewTarget !== null) return
-    const workspace = findWorkspaceForPath(workspaceAccess.list(), state.absolutePath)
-    if (workspace === undefined) return
-    const relativePath = relativeToWorkspace(state.absolutePath, workspace.path)
-    let cancelled = false
-    void notebook.open({ workspaceId: workspace.workspaceId, path: relativePath }).then(({ file }) => {
-      if (cancelled) return
-      setReviewTarget({ path: relativePath, fileId: file.id, workspaceId: workspace.workspaceId })
-    }).catch(() => {
-
-    })
-    return () => { cancelled = true }
-  }, [notebook, reviewTarget, state.absolutePath, state.phase, view, workspaceAccess])
-
   const commitView = (next: RevisionViewMode): void => {
     setView(next)
     try {
@@ -596,6 +481,29 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
 
     }
   }
+
+  useEffect(() => {
+    if (view !== 'annotate' || state.phase !== 'ready' || state.absolutePath === '' || reviewTarget !== null) return
+    const workspace = findWorkspaceForPath(workspaceAccess.list(), state.absolutePath)
+    if (workspace === undefined) {
+      if (workspaceAccess.isSettled()) {
+        notify(tRef.current('edit.annotateUnavailable'))
+        commitView('edit')
+      }
+      return
+    }
+    const relativePath = relativeToWorkspace(state.absolutePath, workspace.path)
+    let cancelled = false
+    void notebook.open({ workspaceId: workspace.workspaceId, path: relativePath }).then(({ file }) => {
+      if (cancelled) return
+      setReviewTarget({ path: relativePath, fileId: file.id, workspaceId: workspace.workspaceId })
+    }).catch((error: unknown) => {
+      if (cancelled) return
+      notify(tRef.current('edit.annotateFailed', { message: messageOf(error) }))
+      commitView('edit')
+    })
+    return () => { cancelled = true }
+  }, [notebook, reviewTarget, state.absolutePath, state.phase, view, workspaceAccess, workspaceTick])
 
   const restoreCurrentModeParam = (): void => {
     if (normalizeRevisionViewMode(navParams?.mode) === view) return
@@ -738,7 +646,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
       <span className="dsh-desk-edit-brandlabel">{t('edit.revisionMode')}</span>
       <SegmentedControl<RevisionViewMode>
         id={modeId}
-        className="dsh-desk-edit-modes"
+        className={`dsh-desk-edit-modes dsh-desk-edit-modes-${view}`}
         label={t('edit.modeLabel')}
         value={view}
         options={modeOptions}
@@ -805,21 +713,27 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   }
 
   const currentToast = toasts[0]
+  const annotateReady = reviewTarget !== null
+    || (navParams?.path !== undefined && navParams.fileId !== undefined && navParams.workspaceId !== undefined)
 
   return (
     <div className="dsh-desk-edit" data-view={view}>
       {view === 'annotate'
         ? (
             <div className="dsh-desk-edit-annotate">
-              <NoteReviewTab
-                {...props}
-                notebook={notebook}
-                bridge={review}
-                sessionId={sessionId}
-                navigationParams={reviewTarget ?? undefined}
-                onNotice={notify}
-                embeddedHeader={embedded => renderHeader(embedded)}
-              />
+              {annotateReady
+                ? (
+                    <NoteReviewTab
+                      {...props}
+                      notebook={notebook}
+                      bridge={review}
+                      sessionId={sessionId}
+                      navigationParams={reviewTarget ?? undefined}
+                      onNotice={notify}
+                      embeddedHeader={embedded => renderHeader(embedded)}
+                    />
+                  )
+                : <p className="dsh-desk-notebook-hint">{t('state.loading')}</p>}
             </div>
           )
         : (

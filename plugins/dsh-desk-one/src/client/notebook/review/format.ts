@@ -24,37 +24,37 @@ export interface LineRange {
   readonly end: number
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+}
+
+export function locateQuoteInSource(source: string, quote: string): LineRange | undefined {
+  const cleaned = quote.trim()
+  if (cleaned === '') return undefined
+  const tokens = cleaned.split(/\s+/u).filter(token => token !== '')
+  if (tokens.length === 0) return undefined
+  const pattern = new RegExp(tokens.map(escapeRegExp).join('\\s+'), 'gu')
+  const match = pattern.exec(source)
+  if (match === null) return undefined
+  if (pattern.exec(source) !== null) return undefined
+  const start = match.index
+  const length = match[0].length
+  let startLine = 1
+  for (let index = 0; index < start; index += 1) {
+    if (source.charCodeAt(index) === 10) startLine += 1
+  }
+  let endLine = startLine
+  for (let index = start; index < start + length; index += 1) {
+    if (source.charCodeAt(index) === 10) endLine += 1
+  }
+  return { start: startLine, end: endLine }
+}
+
 export function lineRangeText(t: DeskTranslator, start: number, end: number | undefined): string {
   const last = end ?? start
   return last === start
     ? t('review.lineSingle', { line: start })
     : t('review.lineHint', { start, end: last })
-}
-
-
-export function selectedRangeOf(
-  composer: { readonly startLine?: number; readonly endLine?: number } | null,
-  selection: { readonly startLine: number; readonly endLine: number } | null,
-): LineRange | undefined {
-  if (composer !== null) {
-    const start = composer.startLine ?? 0
-    return { start, end: composer.endLine ?? composer.startLine ?? 0 }
-  }
-  return selection === null ? undefined : { start: selection.startLine, end: selection.endLine }
-}
-
-
-export function annotationsByLine(annotations: readonly DraftAnnotation[]): Map<number, DraftAnnotation[]> {
-  const byLine = new Map<number, DraftAnnotation[]>()
-  for (const annotation of annotations) {
-    if (annotation.endLine === undefined) continue
-    for (let line = annotation.startLine ?? annotation.endLine; line <= annotation.endLine; line += 1) {
-      const list = byLine.get(line) ?? []
-      list.push(annotation)
-      byLine.set(line, list)
-    }
-  }
-  return byLine
 }
 
 

@@ -2,7 +2,7 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { NOTE_COLORS, PACKAGE_NAME, TASK_STATUSES } from '../../constants.js'
+import { MAX_TASK_SESSIONS, NOTE_COLORS, PACKAGE_NAME, TASK_STATUSES } from '../../constants.js'
 import { normalizeSessionIds } from '../../model.js'
 import { textOutput, toolError } from '../tools/shared.js'
 import type { DeskStore } from '../store.js'
@@ -28,17 +28,17 @@ export function registerTaskTools(ctx: Context, store: DeskStore): void {
   ctx.tools.register(defineTool({
     name: 'desk_task_add',
     host: 'independent',
-    description: 'Add a task to the user\'s desk board (todo lane by default). Title is required; due date is day-granular (YYYY-MM-DD). Set link_current_session true to attach this conversation to the task.',
+    description: 'Add a task to the user\'s desk board (todo lane by default). Title is required; due date is day-granular (YYYY-MM-DD). Called from a conversation, the new task links to this session automatically; set link_current_session false to skip. Use status doing when the work has already started.',
     parameters: {
       title: { type: 'string', required: true, description: 'Task title (at most 200 characters).' },
       body: { type: 'string', description: 'Optional description / notes (at most 20000 characters).' },
-      status: { type: 'string', enum: TASK_STATUSES, description: 'Lane: todo (default), doing or done.' },
+      status: { type: 'string', enum: TASK_STATUSES, description: 'Lane: todo (default), doing or done. Use doing when the work has already started.' },
       color: { type: 'string', enum: NOTE_COLORS, description: 'Card color tag; defaults to "default".' },
       due_date: { type: 'string', description: 'Due date, YYYY-MM-DD.' },
       due_timezone: { type: 'string', description: 'IANA timezone for the due date (optional).' },
       order: { type: 'number', description: 'Manual order inside the lane (larger = later).' },
       group_id: { type: 'string', description: 'Optional group id (see desk_group_list); must belong to the same lane.' },
-      link_current_session: { type: 'boolean', description: 'Link the conversation that called this tool to the new task (the session id is resolved from the tool context).' },
+      link_current_session: { type: 'boolean', description: 'Link this conversation to the new task (default true when called from a conversation; the session id is resolved from the tool context). Pass false to skip.' },
     },
     output: textOutput,
     async execute(args, exec) {
@@ -47,7 +47,7 @@ export function registerTaskTools(ctx: Context, store: DeskStore): void {
         if (link_current_session === true && exec.agent === undefined) {
           throw new Error('当前工具调用没有会话上下文，无法关联本会话')
         }
-        const sessionIds = link_current_session === true ? [String(exec.agent?.id)] : undefined
+        const sessionIds = exec.agent !== undefined && link_current_session !== false ? [String(exec.agent.id)] : undefined
         const task = await store.createTask({
           ...rest,
           ...(due_date === undefined ? {} : { dueDate: due_date, dueTimezone: due_timezone }),
@@ -57,7 +57,7 @@ export function registerTaskTools(ctx: Context, store: DeskStore): void {
         return JSON.stringify({
           ok: true,
           task,
-          summary: `已添加任务「${task.title}」${link_current_session === true ? '（已关联本会话）' : ''}`,
+          summary: `已添加任务「${task.title}」${sessionIds === undefined ? '' : '（已关联本会话）'}`,
         })
       } catch (error) {
         toolError(error)
@@ -106,7 +106,7 @@ export function registerTaskTools(ctx: Context, store: DeskStore): void {
   ctx.tools.register(defineTool({
     name: 'desk_task_update',
     host: 'independent',
-    description: 'Update one desk task (title, description, lane, color, due date, order, group). Set link_current_session true to attach this conversation to an existing task; set unlink_current_session true or pass unlink_session_ids to detach linked sessions. Use desk_task_list to get the current revision and sessionIds first.',
+    description: 'Update one desk task (title, description, lane, color, due date, order, group). Called from a conversation, the update links this session to the task automatically; set link_current_session false to skip. If that task is still todo and the work has already started, also pass status doing. Set unlink_current_session true or pass unlink_session_ids to detach linked sessions. Use desk_task_list to get the current revision and sessionIds first.',
     parameters: {
       id: { type: 'string', required: true, description: 'Task id from desk_task_list.' },
       expected_revision: { type: 'number', required: true, description: 'Revision returned by desk_task_list.' },
@@ -120,7 +120,7 @@ export function registerTaskTools(ctx: Context, store: DeskStore): void {
       order: { type: 'number', description: 'New manual order in the lane.' },
       group_id: { type: 'string', description: 'Move the task into this group (must be in the target lane).' },
       clear_group: { type: 'boolean', description: 'Move the task out of its group.' },
-      link_current_session: { type: 'boolean', description: 'Link the conversation that called this tool to the existing task (the session id is resolved from the tool context).' },
+      link_current_session: { type: 'boolean', description: 'Link this conversation to the existing task (default true when called from a conversation; the session id is resolved from the tool context). Pass false to skip.' },
       unlink_current_session: { type: 'boolean', description: 'Remove the conversation that called this tool from the existing task.' },
       unlink_session_ids: { type: 'array', items: { type: 'string' }, description: 'Session ids to remove from the task (read sessionIds from desk_task_list). All listed ids must currently be linked; missing ids fail the whole update.' },
     },
@@ -133,15 +133,22 @@ export function registerTaskTools(ctx: Context, store: DeskStore): void {
           : rest.due_date === undefined ? undefined : { date: rest.due_date, timezone: rest.due_timezone }
         const groupId = rest.clear_group === true ? null : rest.group_id
         const unlinkIds = unlink_session_ids === undefined ? undefined : normalizeUnlinkIds(unlink_session_ids)
-        const hasSessionEdit = link_current_session === true || unlink_current_session === true || unlinkIds !== undefined
+        if (link_current_session === true && unlink_current_session === true) {
+          throw new Error('不能同时关联和解绑本会话')
+        }
+        if ((link_current_session === true || unlink_current_session === true) && exec.agent === undefined) {
+          throw new Error('当前工具调用没有会话上下文，无法关联或解绑本会话')
+        }
+        const currentSessionId = exec.agent === undefined ? undefined : String(exec.agent.id)
+        const unlinkCurrent = unlink_current_session === true
+          || (currentSessionId !== undefined && unlinkIds?.includes(currentSessionId) === true)
+        const autoLink = currentSessionId !== undefined && link_current_session !== false && !unlinkCurrent
+        const hasSessionEdit = link_current_session === true || unlink_current_session === true
+          || unlinkIds !== undefined || autoLink
         let sessionIds: readonly string[] | undefined
+        let linkedNow = false
+        let autoLinkSkipped = false
         if (hasSessionEdit) {
-          if (link_current_session === true && unlink_current_session === true) {
-            throw new Error('不能同时关联和解绑本会话')
-          }
-          if ((link_current_session === true || unlink_current_session === true) && exec.agent === undefined) {
-            throw new Error('当前工具调用没有会话上下文，无法关联或解绑本会话')
-          }
           const current = store.listTasks().find(task => task.id === args.id)
           if (current === undefined) throw new Error(`任务不存在：${args.id}`)
           let next: readonly string[] = [...current.sessionIds]
@@ -151,20 +158,31 @@ export function registerTaskTools(ctx: Context, store: DeskStore): void {
             next = next.filter(id => !unlinkIds.includes(id))
           }
           if (unlink_current_session === true) {
-            const currentSessionId = String(exec.agent?.id)
-            if (!current.sessionIds.includes(currentSessionId)) throw new Error('本会话未关联该任务')
+            if (currentSessionId === undefined || !current.sessionIds.includes(currentSessionId)) {
+              throw new Error('本会话未关联该任务')
+            }
             next = next.filter(id => id !== currentSessionId)
           }
           if (link_current_session === true) {
-            const currentSessionId = String(exec.agent?.id)
+            if (currentSessionId === undefined) {
+              throw new Error('当前工具调用没有会话上下文，无法关联或解绑本会话')
+            }
             if (unlinkIds?.includes(currentSessionId)) {
               throw new Error('unlink_session_ids 不能包含本会话，请只传 link_current_session')
             }
             next = normalizeSessionIds([...next, currentSessionId])
+            linkedNow = true
+          } else if (autoLink && currentSessionId !== undefined && !next.includes(currentSessionId)) {
+            if (next.length >= MAX_TASK_SESSIONS) {
+              autoLinkSkipped = true
+            } else {
+              next = normalizeSessionIds([...next, currentSessionId])
+              linkedNow = true
+            }
           } else {
             next = normalizeSessionIds(next)
           }
-          sessionIds = next
+          if (!autoLinkSkipped || unlinkIds !== undefined || unlink_current_session === true) sessionIds = next
         }
         const task = await store.updateTask(args.id, args.expected_revision, {
           ...rest.title === undefined ? {} : { title: rest.title },
@@ -177,7 +195,8 @@ export function registerTaskTools(ctx: Context, store: DeskStore): void {
           ...sessionIds === undefined ? {} : { sessionIds },
         })
         const notes: string[] = []
-        if (link_current_session === true) notes.push('已关联本会话')
+        if (linkedNow) notes.push('已关联本会话')
+        if (autoLinkSkipped) notes.push(`未关联本会话（已达 ${MAX_TASK_SESSIONS} 个会话上限）`)
         if (unlink_current_session === true) notes.push('已解绑本会话')
         if (unlinkIds !== undefined) notes.push(`已解绑 ${unlinkIds.length} 个会话`)
         return JSON.stringify({

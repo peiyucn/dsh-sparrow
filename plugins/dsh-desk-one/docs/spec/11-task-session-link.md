@@ -1,6 +1,6 @@
 # 11 · 已有任务补挂当前会话
 
-> 状态：**已实现（2026-11-18）**。来源：任务板卡「Desk One 任务支持 agent 补挂会话」。host 半改动需重启 DSH 后在新会话生效；UI 关联 / 取消关联入口不变。agent 侧解绑见 `15-task-session-unlink.md`（2026-11-20）。
+> 状态：**已实现（2026-11-18）**。来源：任务板卡「Desk One 任务支持 agent 补挂会话」。host 半改动需重启 DSH 后在新会话生效；UI 关联 / 取消关联入口不变。agent 侧解绑见 `15-task-session-unlink.md`（2026-11-20）。**2026-12-21 稳定化**：会话里调用 `desk_task_add` / `desk_task_update` 时宿主默认自动挂当前会话，`link_current_session` 保留为 `false` 跳过 / `true` 显式要求，详见 `17-stable-task-session-link.md`。
 
 ## 背景
 
@@ -20,7 +20,7 @@
 - 已有任务达到 `MAX_TASK_SESSIONS` 且当前会话不在其中：明确报错「一张任务卡最多关联 N 个会话」，不静默截断。
 - 没有工具会话上下文（`exec.agent` 缺失）：明确报错，不假装关联。
 - 任务不存在：明确报错，不创建新任务。
-- 不传 `link_current_session`：`desk_task_update` 的原有行为不变。
+- 不传 `link_current_session`：会话中调用默认自动补挂当前会话（见 17）；其它更新行为不变。
 
 ## 数据与边界
 

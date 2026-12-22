@@ -1,10 +1,10 @@
 
 
-import { SCHEDULE_REQUEST_TIMEOUT_MS } from '../../constants.js'
 import { ScheduleError } from './types.js'
 import type { PullWindow, RemoteCalendar } from './types.js'
 import { parseMultistatus } from './xml.js'
 import type { ParsedResponse } from './xml.js'
+import { describeNetworkError, discardBody, looksLikeHtmlPage, resolveTimeout } from './http.js'
 
 interface CalDavAuth {
   user: string
@@ -260,7 +260,7 @@ async function fetchCalendarObject(url: URL, auth: CalDavAuth, deps: CalDavDeps)
 
   if (response.status === 404 || response.status === 410) return null
   ensureSuccess(response, 'CalDAV 读取事件')
-  if (looksLikeHtml(response)) {
+  if (looksLikeHtmlPage(response.contentType, response.body)) {
     throw new ScheduleError('AUTH_EXPIRED', 'CalDAV 读取事件时返回登录页，同步密码可能已失效', 'SCHEDULE_AUTH_EXPIRED')
   }
   return response.body
@@ -329,14 +329,6 @@ async function requestText(
   throw new ScheduleError('TRANSIENT', 'CalDAV 重定向次数过多')
 }
 
-async function discardBody(response: Response): Promise<void> {
-  try {
-    await response.body?.cancel()
-  } catch {
-
-  }
-}
-
 function assertRedirectAllowed(from: URL, to: URL): void {
   if (from.protocol === 'https:' && to.protocol !== 'https:') {
     throw new ScheduleError('UNSUPPORTED', '拒绝 CalDAV 从 https 降级到 http 的重定向')
@@ -348,7 +340,7 @@ function assertRedirectAllowed(from: URL, to: URL): void {
 }
 
 function parseWebDavBody(response: HttpText, what: string): ParsedResponse[] {
-  if (looksLikeHtml(response)) {
+  if (looksLikeHtmlPage(response.contentType, response.body)) {
     throw new ScheduleError('AUTH_EXPIRED', `${what}返回登录页，同步密码可能已失效`, 'SCHEDULE_AUTH_EXPIRED')
   }
   if (!/<(?:[A-Za-z_][\w.-]*:)?multistatus(?=[\s/>])/i.test(response.body)) {
@@ -451,22 +443,4 @@ function formatCalDavTime(isoUtc: string, label: string): string {
     throw new ScheduleError('UNSUPPORTED', `拉取窗口${label}时间不合法`)
   }
   return new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z').replace(/[-:]/g, '')
-}
-
-function resolveTimeout(value: number | undefined): number {
-  return typeof value === 'number' && Number.isFinite(value) && value > 0
-    ? value
-    : SCHEDULE_REQUEST_TIMEOUT_MS
-}
-
-function looksLikeHtml(response: HttpText): boolean {
-  if (/text\/html/i.test(response.contentType)) return true
-  return /^\s*<(?:!doctype\s+html|html)\b/i.test(response.body)
-}
-
-function describeNetworkError(error: unknown): string {
-  if (error instanceof DOMException && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
-    return '请求超时或被中止'
-  }
-  return error instanceof Error ? error.message : String(error)
 }

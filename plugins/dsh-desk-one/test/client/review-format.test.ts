@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  annotationsByLine, annotationMessage, isSaveShortcut, lineRangeText, quoteBlock, selectedRangeOf,
+  annotationMessage, isSaveShortcut, lineRangeText, locateQuoteInSource, quoteBlock,
 } from '../../lib/client/notebook/review/format.js'
 
 
@@ -22,11 +22,20 @@ describe('审阅批注格式化（纯函数）', () => {
     assert.equal(quoteBlock(''), '> ')
   })
 
-  it('选区范围：composer 优先，否则用 live selection', () => {
-    assert.deepEqual(selectedRangeOf({ startLine: 4, endLine: 6 }, { startLine: 1, endLine: 2 }), { start: 4, end: 6 })
-    assert.deepEqual(selectedRangeOf({ startLine: 4 }, null), { start: 4, end: 4 })
-    assert.deepEqual(selectedRangeOf(null, { startLine: 1, endLine: 2 }), { start: 1, end: 2 })
-    assert.equal(selectedRangeOf(null, null), undefined)
+
+  it('选中的渲染文字可回查源码行号：精确匹配与空白折叠匹配，找不到返回 undefined', () => {
+    const source = '# 标题\n\n第一段 文字\n换行继续\n\n| 列A | 列B |\n|---|---|\n| 值一 | 值二 |\n'
+    assert.deepEqual(locateQuoteInSource(source, '第一段 文字'), { start: 3, end: 3 })
+    assert.deepEqual(locateQuoteInSource(source, '第一段 文字 换行继续'), { start: 3, end: 4 })
+    assert.deepEqual(locateQuoteInSource(source, '值一'), { start: 8, end: 8 })
+    assert.equal(locateQuoteInSource(source, '不存在的文字'), undefined)
+    assert.equal(locateQuoteInSource(source, '   '), undefined)
+  })
+
+  it('引用在源码中出现多次时不猜行号，避免指向错误的第一处', () => {
+    const source = '| 状态 |\n| 待定 |\n| 待定 |\n'
+    assert.equal(locateQuoteInSource(source, '待定'), undefined)
+    assert.equal(locateQuoteInSource('A  B\nA B\n', 'A B'), undefined)
   })
 
   it('单行选区显示“第 11 行”，多行才显示起止范围', () => {
@@ -38,15 +47,6 @@ describe('审阅批注格式化（纯函数）', () => {
     assert.equal(lineRangeText(t as never, 11, 14), '第 11–14 行')
   })
 
-  it('annotationsByLine 展开覆盖的每一行，没有 endLine 的批注不参与', () => {
-    const byLine = annotationsByLine([
-      annotation(),
-      annotation({ id: 'noend', startLine: 2, endLine: undefined }),
-    ])
-    assert.deepEqual([...byLine.keys()], [2, 3])
-    assert.deepEqual(byLine.get(2)?.map(item => item.id), ['a1'])
-    assert.deepEqual(byLine.get(3)?.map(item => item.id), ['a1'])
-  })
 
   it('提交批次格式与 spec 07 一致：编号 / 文件 / 精确行号 / 引用 / 意见', () => {
     const text = annotationMessage('Diary/x.md', [annotation(), annotation({ id: 'a2', startLine: 9, endLine: 9 })])

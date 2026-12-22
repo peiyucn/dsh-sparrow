@@ -24,6 +24,7 @@ export function ReviewComposer(props: {
     if (input === null) return
     input.value = initialComment
     autoGrow(input)
+    input.focus({ preventScroll: true })
   }, [initialComment])
 
   const save = (): void => {
@@ -40,7 +41,9 @@ export function ReviewComposer(props: {
     >
       <div className="dsh-desk-review-annohead">
         <span className="dsh-desk-review-annorange">
-          {lineRangeText(t, composer.startLine ?? 0, composer.endLine ?? composer.startLine)}
+            {composer.startLine === undefined
+              ? t('review.quoteLabel')
+              : lineRangeText(t, composer.startLine, composer.endLine)}
         </span>
         <span className="dsh-desk-review-annoquote">
           {editing ? t('review.editTitle') : t('review.placeholder')}
@@ -52,7 +55,6 @@ export function ReviewComposer(props: {
         className="dsh-desk-review-input"
         maxLength={REVIEW_COMMENT_MAX_CHARS}
         placeholder={t(editing ? 'review.editPlaceholder' : 'review.placeholder')}
-        autoFocus
         onInput={(event) => {
           const input = event.currentTarget
           autoGrow(input)

@@ -1,21 +1,28 @@
 
 
-import { useEffect, type ReactElement, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import type { DraftAnnotation } from '../../../notebook-contract.js'
 import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import { LOCALE_NAMESPACE } from '../../../constants.js'
-import type { DraftAnnotation } from '../../../notebook-contract.js'
 import { DeskTabGlyph } from '../../tabIcons.js'
-import { ReviewCodeView } from './components/ReviewCodeView.js'
+import { InlineAnnotations } from './components/InlineAnnotations.js'
 import { ReviewComposer } from './components/ReviewComposer.js'
 import { ReviewDocumentView } from './components/ReviewDocumentView.js'
 import { ReviewHeader } from './components/ReviewHeader.js'
 import { ReviewLayers } from './components/ReviewLayers.js'
 import { ReviewSubmitBar } from './components/ReviewSubmitBar.js'
+import { ReviewSidebar, reviewSidebarGroups } from './components/ReviewSidebar.js'
+import { ReviewOutline } from './components/ReviewOutline.js'
+import { ReviewLeaders } from './components/ReviewLeaders.js'
 import { useReviewDocument } from './hooks/useReviewDocument.js'
 import { useReviewInteraction } from './hooks/useReviewInteraction.js'
 import { useReviewSession } from './hooks/useReviewSession.js'
+import { useReviewFollowLayout } from './hooks/useReviewSidebarLayout.js'
+import { OUTLINE_SIDEBAR_MIN_PX, useWideLayout } from './hooks/useWideLayout.js'
 import { isSubmittedAnnotation } from './submitted.js'
+import { readReviewSidebarMode, writeReviewSidebarMode, type ReviewSidebarMode } from './sidebar-mode.js'
+import { dismissReviewStartHint, readReviewStartHintDismissed } from './start-hint.js'
 import type { NoteReviewParams } from '../review-bridge.js'
 import type { NoteReviewInjected } from './types.js'
 
@@ -48,12 +55,42 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
 
 
   const { target, recovering } = useReviewSession({ notebook, sessionId, navigationParams })
+  const [renderEl, setRenderEl] = useState<HTMLDivElement | null>(null)
+  const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null)
+  const wide = useWideLayout(stageEl)
+  const outlineWide = useWideLayout(stageEl, OUTLINE_SIDEBAR_MIN_PX)
+  const asideRef = useRef<HTMLElement | null>(null)
+  const [sidebarMode, setSidebarMode] = useState<ReviewSidebarMode>(() => readReviewSidebarMode())
+  const followEnabled = wide && sidebarMode === 'follow'
   const data = useReviewDocument({ notebook, sessionId, target, tabVisible: info.tab.visible, t })
-  const review = useReviewInteraction({ t, notebook, bridge, sessionId, target, data })
+  const review = useReviewInteraction({ t, notebook, bridge, sessionId, target, container: renderEl, data })
+  const [startHintDismissed, setStartHintDismissed] = useState(() => readReviewStartHintDismissed())
+  const startEdit = (annotation: DraftAnnotation): void => {
+    const textAnchor = review.anchorForAnnotation(annotation)
+    const lines = review.lineForAnnotation(annotation)
+    review.startCompose({
+      quote: annotation.quote,
+      ...lines === undefined ? {} : { startLine: lines.startLine, endLine: lines.endLine },
+      ...textAnchor === null
+        ? { ...annotation.quoteOccurrence === undefined ? {} : { quoteOccurrence: annotation.quoteOccurrence } }
+        : { textAnchor },
+      editingId: annotation.id,
+    }, annotation.text)
+  }
   useEffect(() => {
     if (data.notice !== null) props.onNotice?.(data.notice)
   }, [data.notice, props.onNotice])
 
+  const annotateSelection = (): void => {
+    const selection = review.selection
+    if (selection === null) return
+    review.startCompose({
+      quote: selection.quote,
+      ...selection.startLine === undefined ? {} : { startLine: selection.startLine },
+      ...selection.endLine === undefined ? {} : { endLine: selection.endLine },
+      ...selection.textAnchor === undefined ? {} : { textAnchor: selection.textAnchor },
+    })
+  }
   const composerCard = review.composer === null
     ? null
     : (
@@ -66,7 +103,41 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
           onSave={review.saveAnnotation}
           onCancel={review.cancelSelection}
         />
-      )
+  )
+  const sidebarGroups = useMemo(
+    () => reviewSidebarGroups(data.annotations, review.resolvedAnnotations),
+    [data.annotations, review.resolvedAnnotations],
+  )
+  const editingId = review.composer?.editingId
+  const existingComposer = editingId !== undefined
+  const followComposerKey = !wide || !existingComposer || editingId === undefined
+    ? null
+    : review.resolvedAnnotations.find(item => item.annotation.id === editingId)?.key ?? editingId
+  const follow = useReviewFollowLayout({
+    stage: stageEl,
+    container: renderEl,
+    asideRef,
+    resolved: review.resolvedAnnotations,
+    composer: wide && existingComposer && followComposerKey !== null
+      ? { replacesKey: followComposerKey, range: review.composerRange }
+      : null,
+    activeKey: review.openGroupKey,
+    enabled: followEnabled,
+  })
+  const followLeaders = wide && sidebarMode === 'follow' && review.overlay === null && follow !== null
+    ? <ReviewLeaders leaders={follow.leaders} />
+    : null
+  const changeSidebarMode = (mode: ReviewSidebarMode): void => {
+    setSidebarMode(mode)
+    writeReviewSidebarMode(mode)
+  }
+  const lineTextOf = (annotation: DraftAnnotation): string | undefined => {
+    const range = review.lineForAnnotation(annotation)
+    if (range === undefined) return undefined
+    return range.endLine === range.startLine
+      ? t('review.lineSingle', { line: range.startLine })
+      : t('review.lineHint', { start: range.startLine, end: range.endLine })
+  }
 
   if (target === undefined) {
     return (
@@ -95,13 +166,6 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
     ? t('review.changes')
     : `${t('review.changes')} +${data.totals.added} −${data.totals.removed}`
 
-  const editInline = (annotation: DraftAnnotation): void => review.startCompose({
-    quote: annotation.quote,
-    ...annotation.startLine === undefined ? {} : { startLine: annotation.startLine },
-    ...annotation.endLine === undefined ? {} : { endLine: annotation.endLine },
-    editingId: annotation.id,
-  }, annotation.text)
-
   const header = props.embeddedHeader === undefined
     ? (
         <ReviewHeader
@@ -109,10 +173,6 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
           path={target.path}
           title={data.page?.title}
           loading={data.loading}
-          view={review.view}
-          menuOpen={review.menuOpen}
-          onMenuOpenChange={review.setMenuOpen}
-          onSelectView={(next) => { review.setMenuOpen(false); review.setView(next) }}
           onCopyPath={copyPath}
           onRefresh={() => { void data.load() }}
         />
@@ -130,10 +190,25 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
       })
 
   return (
-    <div className="dsh-desk-review" ref={review.rootRef}>
+    <div className="dsh-desk-review">
       {header}
       {data.error === null ? null : <p className="dsh-desk-notebook-error">{t('state.loadFailed', { message: data.error })}</p>}
       {data.notice === null || props.onNotice !== undefined ? null : <p className="dsh-desk-review-notice">{data.notice}</p>}
+      {startHintDismissed || data.page === null
+        ? null
+        : (
+            <div className="dsh-desk-review-start-hint" role="note">
+              <span className="dsh-desk-review-start-hint-text">{t('review.startHint')}</span>
+              <button
+                type="button"
+                className="dsh-desk-review-start-hint-dismiss"
+                onClick={() => {
+                  dismissReviewStartHint()
+                  setStartHintDismissed(true)
+                }}
+              >{t('review.startHintDismiss')}</button>
+            </div>
+          )}
       {data.loading && data.page === null
         ? <p className="dsh-desk-notebook-hint">{t('state.loading')}</p>
         : data.page === null
@@ -146,47 +221,62 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
               </div>
             )
           : (
-              <div className="dsh-desk-review-scroll">
-                {review.view === 'render'
-                  ? <p className="dsh-desk-review-notice">{t('review.renderHint')}</p>
+              <div className="dsh-desk-review-stage" ref={setStageEl}>
+                {outlineWide
+                  ? <ReviewOutline t={t} container={renderEl} contentKey={data.currentText} />
                   : null}
-                {review.view === 'render'
-                  ? <ReviewDocumentView t={t} page={data.page} markdownLabels={data.markdownLabels} />
-                  : (
-                      <ReviewCodeView
+                <ReviewDocumentView
+                  t={t}
+                  page={data.page}
+                  markdownLabels={data.markdownLabels}
+                  containerRef={review.renderRef}
+                  onMouseUp={review.handleSelect}
+                  onRootChange={setRenderEl}
+                >
+                  <InlineAnnotations
+                    t={t}
+                    container={renderEl}
+                    openGroup={review.openGroup}
+                    openRange={review.openRange}
+                    composer={review.composer}
+                    composerRange={review.composerRange}
+                    composerCard={composerCard}
+                    selectionRange={review.selectionRange}
+                    showExisting={!wide}
+                    hidden={review.overlay !== null}
+                    onAnnotate={annotateSelection}
+                    annotateLabel={t('review.annotate')}
+                    onEdit={startEdit}
+                    onDelete={review.deleteAnnotation}
+                    onCloseAnnotation={review.closeAnnotation}
+                  />
+                </ReviewDocumentView>
+                {followLeaders}
+                {wide
+                  ? (
+                      <ReviewSidebar
                         t={t}
-                        codeRef={review.codeRef}
-                        lines={data.lines}
-                        changedLines={data.changedLines}
-                        annotationsByLine={review.annotationsByLine}
-                        selectedRange={review.selectedRange}
-                        composer={review.composer}
-                        hiddenAnnotationId={review.composer?.editingId}
-                        composerCard={composerCard}
-                        onMouseUp={review.handleSelect}
-                        onEditAnnotation={editInline}
-                        onDeleteAnnotation={(id) => data.persist(data.annotations.filter(item => item.id !== id))}
+                        mode={sidebarMode}
+                        onModeChange={changeSidebarMode}
+                        groups={sidebarGroups}
+                        activeGroupKey={review.openGroupKey}
+                        composerOpen={review.composer !== null}
+                        composer={wide && existingComposer ? composerCard : null}
+                        follow={follow}
+                        followComposerKey={wide ? followComposerKey : null}
+                        asideRef={asideRef}
+                        lineOf={lineTextOf}
+                        onSelect={(annotation) => {
+                          if (review.composer !== null) return
+                          review.locateAnnotation(annotation)
+                        }}
+                        onEdit={startEdit}
+                        onDelete={review.deleteAnnotation}
                       />
-                    )}
+                    )
+                  : null}
               </div>
             )}
-      {review.selection === null || review.composer !== null || data.page === null
-        ? null
-        : (
-            <button
-              ref={review.floatRef}
-              type="button"
-              className="dsh-desk-action dsh-desk-action-primary dsh-desk-review-float"
-              style={review.floatPos}
-              onClick={() => review.startCompose({
-                quote: review.selection?.quote ?? '',
-                startLine: review.selection?.startLine,
-                endLine: review.selection?.endLine,
-              })}
-            >
-              {t('review.annotate')}
-            </button>
-          )}
       <ReviewLayers
         t={t}
         overlay={review.overlay}
@@ -201,6 +291,11 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
         onToggleDiff={() => review.setDiffOpen(!review.diffOpen)}
         onSubmitAll={review.submitAll}
         onClose={() => review.setOverlay(null)}
+        onEditAnnotation={startEdit}
+        onDeleteAnnotation={review.deleteAnnotation}
+        onLocateAnnotation={(annotation) => {
+          if (review.locateAnnotation(annotation)) review.setOverlay(null)
+        }}
       />
       <ReviewSubmitBar
         t={t}

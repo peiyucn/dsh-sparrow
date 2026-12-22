@@ -30,6 +30,9 @@ export interface ReviewLayersProps {
   readonly onToggleDiff: () => void
   readonly onSubmitAll: () => void
   readonly onClose: () => void
+  readonly onEditAnnotation?: (annotation: DraftAnnotation) => void
+  readonly onDeleteAnnotation?: (id: string) => void
+  readonly onLocateAnnotation?: (annotation: DraftAnnotation) => void
 }
 
 
@@ -56,13 +59,13 @@ function LayerHead(props: {
 export function ReviewLayers(props: ReviewLayersProps): ReactElement | null {
   const {
     t, overlay, annotations, records, baselineAt, diff, totals, pagePath, diffOpen, diffLabels,
-    onToggleDiff, onSubmitAll, onClose,
+    onToggleDiff, onSubmitAll, onClose, onEditAnnotation, onDeleteAnnotation, onLocateAnnotation,
   } = props
   if (overlay === null) return null
   const submitted = annotations.length > 0 && annotations.every(annotation => annotation.submittedAt !== undefined)
   const submitLabel = t('review.submitAll')
   return (
-    <div className="dsh-desk-review-layer">
+    <div className="dsh-desk-review-layer" data-kind={overlay}>
       {overlay === 'annotations' ? (
         <>
           <LayerHead t={t}
@@ -80,15 +83,46 @@ export function ReviewLayers(props: ReviewLayersProps): ReactElement | null {
               : null}
             {annotations.length === 0
               ? <p className="dsh-desk-notebook-hint">{t('review.pendingEmpty')}</p>
-              : annotations.map((annotation, index) => (
-                  <div className="dsh-desk-review-pending" key={annotation.id}>
-                    <span className="dsh-desk-review-pending-no">{index + 1}</span>
-                    <div className="dsh-desk-review-pending-main">
-                      <p className="dsh-desk-review-quote dsh-desk-review-quote-inline">{quoteBlock(annotation.quote)}</p>
-                      <p className="dsh-desk-review-pending-text">{annotation.text}</p>
+              : annotations.map((annotation, index) => {
+                  const main = (
+                    <>
+                      {annotation.startLine === undefined
+                        ? null
+                        : (
+                            <span className="dsh-desk-review-pending-range">
+                              {annotation.endLine !== undefined && annotation.endLine !== annotation.startLine
+                                ? t('review.lineHint', { start: annotation.startLine, end: annotation.endLine })
+                                : t('review.lineSingle', { line: annotation.startLine })}
+                            </span>
+                          )}
+                      <span className="dsh-desk-review-quote dsh-desk-review-quote-inline">{quoteBlock(annotation.quote)}</span>
+                      <span className="dsh-desk-review-pending-text">{annotation.text}</span>
+                    </>
+                  )
+                  return (
+                    <div className="dsh-desk-review-pending" key={annotation.id}>
+                      <span className="dsh-desk-review-pending-no">{index + 1}</span>
+                      {onLocateAnnotation === undefined
+                        ? <div className="dsh-desk-review-pending-main">{main}</div>
+                        : (
+                            <button
+                              type="button"
+                              className="dsh-desk-review-pending-main dsh-desk-review-pending-locate"
+                              title={t('review.locateAnnotation')}
+                              onClick={() => { onLocateAnnotation(annotation) }}
+                            >{main}</button>
+                          )}
+                      {onEditAnnotation === undefined ? null : (
+                        <div className="dsh-desk-review-pending-actions">
+                          <Button variant="ghost" size="sm" onClick={() => { onEditAnnotation(annotation) }}>{t('review.edit')}</Button>
+                          {onDeleteAnnotation === undefined
+                            ? null
+                            : <Button variant="ghost" size="sm" onClick={() => { onDeleteAnnotation(annotation.id) }}>{t('review.delete')}</Button>}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
           </div>
         </>
       ) : null}

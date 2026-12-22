@@ -303,7 +303,24 @@ export function createReviewBridge(): ReviewBridge {
       if (scope === undefined || conversation === undefined) return false
       const input = conversation.input.for(scope)
       const accepted = input.insertQuote(text)
-      if (accepted) input.focus()
+      if (accepted) {
+        const sidebar = sidebarRight
+        try {
+          if (sidebar?.isFullscreen?.() === true) sidebar.exitFullscreen?.()
+        } catch {
+
+        }
+        input.focus()
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(() => {
+            try {
+              input.focus()
+            } catch {
+
+            }
+          })
+        }
+      }
       return accepted
     },
     attachSidebar(service) {

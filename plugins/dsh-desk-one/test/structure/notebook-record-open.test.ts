@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { read } from './helpers.ts'
+import { REVIEW_CSS } from '../../lib/client/notebook/review-styles.js'
+import { NOTEBOOK_CSS } from '../../lib/client/notebook/styles.js'
 
 describe('笔记批注记录打开与提示', () => {
   it('笔记批注主面板未挂载 sidebar 时用 mainView 当前会话并先回到该会话', async () => {
@@ -15,7 +17,7 @@ describe('笔记批注记录打开与提示', () => {
 
   it('笔记批注提示改用官方 Toast，删除占一行的 inline notice 样式', async () => {
     const view = await read('src/client/notebook/NotebookView.tsx')
-    const styles = await read('src/client/notebook/styles.ts')
+    const styles = NOTEBOOK_CSS
     assert.match(view, /<Toast key=\{page\.notice\} text=\{page\.notice\} onDone=\{page\.clearNotice\} \/>/u)
     assert.doesNotMatch(view, /dsh-desk-notebook-notice/u)
     assert.doesNotMatch(styles, /dsh-desk-notebook-notice/u)
@@ -32,7 +34,7 @@ describe('笔记批注记录打开与提示', () => {
 
   it('不再注册输入框里的批注 placeholder 引导，也不隐藏官方 placeholder', async () => {
     const index = await read('src/client/index.ts')
-    const styles = await read('src/client/notebook/review-styles.ts')
+    const styles = REVIEW_CSS
     const review = await read('src/client/i18n/review.ts')
     assert.doesNotMatch(index, /ReviewComposerHint|conversation\.input\.overlay/u)
     assert.doesNotMatch(styles, /dsh-desk-review-composer-hint|data-composer-placeholder/u)

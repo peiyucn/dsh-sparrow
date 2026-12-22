@@ -6,14 +6,7 @@ import { join } from 'node:path'
 import { NOTEBOOK_MAX_BYTES } from '../../constants.js'
 import { DeskError } from '../http.js'
 import type { DeskStore } from '../store.js'
-import { normalizeRelativePath } from './library.js'
-
-
-function isWithin(rootReal: string, absoluteFile: string): boolean {
-  return absoluteFile === rootReal
-    || absoluteFile.startsWith(`${rootReal}/`)
-    || absoluteFile.startsWith(`${rootReal}\\`)
-}
+import { isWithin, normalizeRelativePath } from './library.js'
 
 
 async function resolveContainedFile(rootPath: string, relativePath: string): Promise<string> {

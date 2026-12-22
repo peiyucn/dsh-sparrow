@@ -95,12 +95,27 @@ describe('desk_task_add 会话关联', () => {
     assert.match(String(output), /已关联本会话/u)
   })
 
-  it('不传 link_current_session 时保持未关联', async () => {
+  it('不传 link_current_session 时默认把当前会话写进 sessionIds', async () => {
     const store = fakeStore()
     const tool = addTool(store)
     const output = await tool.execute({ title: '普通任务' }, { agent: { id: 'session-1' } })
+    assert.deepEqual(store.created[0].sessionIds, ['session-1'])
+    assert.match(String(output), /已关联本会话/u)
+  })
+
+  it('link_current_session=false 时不关联当前会话', async () => {
+    const store = fakeStore()
+    const tool = addTool(store)
+    const output = await tool.execute({ title: '普通任务', link_current_session: false }, { agent: { id: 'session-1' } })
     assert.equal(store.created[0].sessionIds, undefined)
     assert.doesNotMatch(String(output), /已关联本会话/u)
+  })
+
+  it('没有会话上下文时建卡不关联也不报错', async () => {
+    const store = fakeStore()
+    const tool = addTool(store)
+    await tool.execute({ title: '普通任务' }, {})
+    assert.equal(store.created[0].sessionIds, undefined)
   })
 
   it('缺少 agent 上下文时拒绝假装关联', async () => {
@@ -181,12 +196,34 @@ describe('desk_task_update 已有任务补挂会话', () => {
     assert.equal(store.updates.length, 0)
   })
 
-  it('不传 link_current_session 时原有更新行为不变', async () => {
+  it('会话中不传 link_current_session 时默认把当前会话补挂到已有任务', async () => {
     const store = fakeStore([{ id: 'task_1', title: '旧标题', revision: 4, sessionIds: ['session-a'] }])
     const tool = updateTool(store)
-    await tool.execute({ id: 'task_1', expected_revision: 4, title: '新标题' }, { agent: { id: 'session-b' } })
+    const output = await tool.execute({ id: 'task_1', expected_revision: 4, title: '新标题' }, { agent: { id: 'session-b' } })
+    assert.equal(store.updates[0].patch.title, '新标题')
+    assert.deepEqual(store.updates[0].patch.sessionIds, ['session-a', 'session-b'])
+    assert.match(String(output), /已关联本会话/u)
+  })
+
+  it('link_current_session=false 时更新不改变会话列表', async () => {
+    const store = fakeStore([{ id: 'task_1', title: '旧标题', revision: 4, sessionIds: ['session-a'] }])
+    const tool = updateTool(store)
+    await tool.execute(
+      { id: 'task_1', expected_revision: 4, title: '新标题', link_current_session: false },
+      { agent: { id: 'session-b' } },
+    )
     assert.equal(store.updates[0].patch.title, '新标题')
     assert.equal(store.updates[0].patch.sessionIds, undefined)
+  })
+
+  it('自动挂已达会话上限时跳过并提示，其他更新照常成功', async () => {
+    const sessionIds = Array.from({ length: MAX_TASK_SESSIONS }, (_, index) => `session-${index}`)
+    const store = fakeStore([{ id: 'task_1', title: '旧标题', revision: 1, sessionIds }])
+    const tool = updateTool(store)
+    const output = await tool.execute({ id: 'task_1', expected_revision: 1, title: '新标题' }, { agent: { id: 'session-new' } })
+    assert.equal(store.updates[0].patch.title, '新标题')
+    assert.equal(store.updates[0].patch.sessionIds, undefined)
+    assert.match(String(output), /未关联本会话/u)
   })
 })
 
@@ -212,6 +249,17 @@ describe('desk_task_update 会话解绑', () => {
     )
     assert.deepEqual(store.updates[0].patch.sessionIds, ['session-a'])
     assert.match(String(output), /已解绑本会话/u)
+  })
+
+  it('unlink_session_ids 包含当前会话时不会被自动挂回', async () => {
+    const store = fakeStore([{ id: 'task_1', title: '已有任务', revision: 2, sessionIds: ['session-a', 'session-b'] }])
+    const tool = updateTool(store)
+    const output = await tool.execute(
+      { id: 'task_1', expected_revision: 2, unlink_session_ids: ['session-b'] },
+      { agent: { id: 'session-b' } },
+    )
+    assert.deepEqual(store.updates[0].patch.sessionIds, ['session-a'])
+    assert.doesNotMatch(String(output), /已关联本会话/u)
   })
 
   it('unlink_session_ids 与 link_current_session 可在同一次更新里替换会话', async () => {

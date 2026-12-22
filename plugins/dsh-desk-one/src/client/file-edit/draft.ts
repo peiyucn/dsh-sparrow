@@ -2,16 +2,9 @@ import {
   FILE_EDIT_DRAFT_MAX_BYTES, FILE_EDIT_DRAFT_MAX_COUNT, FILE_EDIT_DRAFT_PREFIX, FILE_EDIT_MAX_BYTES,
 } from '../../constants.js'
 import type { FileEditDraft, FileEditNewline } from '../../file-edit-contract.js'
+import { browserStorage } from '../browserStorage.js'
 
 const NEWLINES: readonly FileEditNewline[] = ['lf', 'crlf', 'mixed', 'none']
-
-function storage(): Storage | undefined {
-  try {
-    return typeof localStorage === 'undefined' ? undefined : localStorage
-  } catch {
-    return undefined
-  }
-}
 
 function draftKey(absolutePath: string): string {
   return `${FILE_EDIT_DRAFT_PREFIX}${absolutePath}`
@@ -30,7 +23,7 @@ function isDraft(value: unknown): value is FileEditDraft {
 }
 
 export function readEditDraft(absolutePath: string): FileEditDraft | undefined {
-  const store = storage()
+  const store = browserStorage()
   if (store === undefined) return undefined
   try {
     const raw = store.getItem(draftKey(absolutePath))
@@ -44,7 +37,7 @@ export function readEditDraft(absolutePath: string): FileEditDraft | undefined {
 
 export function clearEditDraft(absolutePath: string): void {
   try {
-    storage()?.removeItem(draftKey(absolutePath))
+    browserStorage()?.removeItem(draftKey(absolutePath))
   } catch {
 
   }
@@ -75,7 +68,7 @@ function storedDrafts(store: Storage): StoredDraft[] {
 }
 
 export function writeEditDraft(draft: FileEditDraft): boolean {
-  const store = storage()
+  const store = browserStorage()
   if (store === undefined) return false
   const encoder = new TextEncoder()
   if (encoder.encode(draft.text).byteLength > FILE_EDIT_MAX_BYTES) return false

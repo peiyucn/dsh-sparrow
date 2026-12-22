@@ -9,7 +9,10 @@ export interface WorkspacePathView {
 
 
 export interface WorkspacesServiceLike {
-  readonly list: { getSnapshot(): { readonly items: readonly WorkspacePathView[] } }
+  readonly list: {
+    getSnapshot(): { readonly items: readonly WorkspacePathView[]; readonly phase?: 'pending' | 'ready' }
+    subscribe(listener: () => void): () => void
+  }
   create(input: { readonly path: string }): Promise<WorkspacePathView>
 }
 
@@ -58,6 +61,8 @@ function normalizeAbsolute(path: string): string {
 export interface WorkspaceAccess {
 
   list(): readonly WorkspacePathView[]
+  isSettled(): boolean
+  subscribe(listener: () => void): () => void
 
   createFromPicker(): Promise<WorkspacePathView | null>
   attach(service: WorkspacesServiceLike): () => void
@@ -68,8 +73,18 @@ export interface WorkspaceAccess {
 export function createWorkspaceAccess(): WorkspaceAccess {
   let workspaces: WorkspacesServiceLike | undefined
   let navigation: UiWorkspaceLike | undefined
+  const listeners = new Set<() => void>()
+  let stopList: (() => void) | undefined
+  const emit = (): void => {
+    for (const listener of [...listeners]) listener()
+  }
   return {
     list: () => workspaces?.list.getSnapshot().items ?? [],
+    isSettled: () => workspaces === undefined || workspaces.list.getSnapshot().phase === 'ready',
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
     async createFromPicker() {
       if (navigation === undefined || workspaces === undefined) return null
       const path = await navigation.pickDirectory()
@@ -77,8 +92,17 @@ export function createWorkspaceAccess(): WorkspaceAccess {
       return await workspaces.create({ path })
     },
     attach(service) {
+      stopList?.()
       workspaces = service
-      return () => { if (workspaces === service) workspaces = undefined }
+      stopList = service.list.subscribe(emit)
+      emit()
+      return () => {
+        if (workspaces !== service) return
+        stopList?.()
+        stopList = undefined
+        workspaces = undefined
+        emit()
+      }
     },
     attachNavigation(service) {
       navigation = service

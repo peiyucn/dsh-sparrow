@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
 import { autoGrow } from '../../lib/client/tasks/components/taskCardUtils.js'
+import { REVIEW_CSS } from '../../lib/client/notebook/review-styles.js'
 
 
 const readSource = (relative: string) => readFile(
@@ -10,11 +11,18 @@ const readSource = (relative: string) => readFile(
 )
 
 describe('批注编辑态：清楚区分修改原有批注与新建', () => {
-  it('编辑已有批注时隐藏原卡片，编辑框出现在原位置', async () => {
+  it('编辑已有批注从就地卡片或批注草稿列表发起，输入框预填原意见', async () => {
     const tab = await readSource('notebook/review/ReviewTab.tsx')
-    const view = await readSource('notebook/review/components/ReviewCodeView.tsx')
-    assert.match(tab, /hiddenAnnotationId=\{review\.composer\?\.editingId\}/u)
-    assert.match(view, /annotation\.id !== hiddenAnnotationId/u)
+    const layers = await readSource('notebook/review/components/ReviewLayers.tsx')
+    const inline = await readSource('notebook/review/components/InlineAnnotations.tsx')
+    assert.match(tab, /const startEdit = \(annotation: DraftAnnotation\): void => \{[\s\S]*?review\.startCompose\([\s\S]*?editingId: annotation\.id[\s\S]*?\}, annotation\.text\)/u)
+    assert.match(tab, /onEdit=\{startEdit\}/u)
+    assert.match(tab, /onEditAnnotation=\{startEdit\}/u)
+    assert.match(tab, /onDeleteAnnotation=\{review\.deleteAnnotation\}/u)
+    assert.match(inline, /composer === null && openGroup\.length > 0 && openRange !== null/u, '编辑期间以输入框为主，不再叠加原卡片')
+    assert.match(inline, /props\.onDelete\(annotation\.id\)/u)
+    assert.match(layers, /onEditAnnotation\(annotation\)/u)
+    assert.match(layers, /onDeleteAnnotation\(annotation\.id\)/u)
   })
 
   it('编辑时预填原批注正文，新建批注仍为空', async () => {
@@ -49,14 +57,14 @@ describe('批注编辑态：清楚区分修改原有批注与新建', () => {
     assert.match(hook, /createdAt: previous\?\.createdAt \?\? new Date\(\)\.toISOString\(\)/u)
   })
 
-  it('编辑态标题用品牌色标示，区别于新建态', async () => {
-    const styles = await readSource('notebook/review-styles.ts')
-    assert.match(styles, /\.dsh-desk-review-composer\[data-editing='true'\] \.dsh-desk-review-annoquote \{[^}]*state-business-primary/u)
+  it('编辑态标题用批注橙色标示，区别于新建态', async () => {
+    const styles = REVIEW_CSS
+    assert.match(styles, /\.dsh-desk-review-composer\[data-editing='true'\] \.dsh-desk-review-annoquote \{[^}]*--dsh-desk-annotation-ink/u)
   })
 
   it('批注输入框随内容自动向下增高，最高 40vh', async () => {
     const composer = await readSource('notebook/review/components/ReviewComposer.tsx')
-    const styles = await readSource('notebook/review-styles.ts')
+    const styles = REVIEW_CSS
     assert.match(composer, /import \{ autoGrow \} from '\.\.\/\.\.\/\.\.\/tasks\/components\/taskCardUtils\.js'/u)
     assert.match(composer, /const inputRef = useRef<HTMLTextAreaElement \| null>\(null\)/u)
     assert.match(composer, /useLayoutEffect\(\(\) => \{[\s\S]*?autoGrow\(input\)[\s\S]*?\}, \[initialComment\]\)/u)

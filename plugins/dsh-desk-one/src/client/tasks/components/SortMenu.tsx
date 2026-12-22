@@ -6,6 +6,7 @@ import type { ReactElement } from 'react'
 import type { DeskTranslator } from '../../app/types.js'
 import type { TaskSortMode } from '../types.js'
 import { useAnchoredPanel } from '../hooks/useAnchoredPanel.js'
+import { useMenuDismiss } from '../../app/useMenuDismiss.js'
 
 interface SortMenuProps {
   readonly t: DeskTranslator
@@ -28,29 +29,7 @@ export function SortMenu({ t, mode, onChange }: SortMenuProps): ReactElement {
   const current = OPTIONS.find(option => option.mode === mode) ?? OPTIONS[0]
   const currentLabel = t(current.labelKey)
 
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: PointerEvent): void => {
-      const target = event.target as Node | null
-      if (target === null) return
-      if (anchorRef.current?.contains(target) === true) return
-      if (panelRef.current?.contains(target) === true) return
-      setOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        setOpen(false)
-        anchorRef.current?.focus()
-      }
-    }
-    document.addEventListener('pointerdown', onPointerDown, true)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown, true)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open])
+  useMenuDismiss(open, anchorRef, panelRef, setOpen)
 
   useEffect(() => {
     if (!open) return

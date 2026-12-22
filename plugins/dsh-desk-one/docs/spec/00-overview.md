@@ -77,7 +77,7 @@ src/
       hooks/{useNotebookPage,useNotebookLibrary,useNotebookRows,useNotebookActions}.ts
       paging.ts page-types.ts api.ts workspaces.ts
       review/ReviewTab.tsx
-      review/components/{ReviewHeader,ReviewCodeView,ReviewDocumentView,ReviewLayers,ReviewSubmitBar,AnnotationCard}.tsx
+      review/components/{ReviewHeader,ReviewDocumentView,ReviewLayers,ReviewSubmitBar,ReviewComposer}.tsx
       review/hooks/{useReviewSession,useReviewDocument,useReviewInteraction}.ts
       review/{changes,format,page,sessions,tab-memory,types}.ts   # 行级 diff / 提交格式 / 视图 / 会话复用 / tab 备忘
       review-bridge.ts api.ts faces.ts paging.ts page-types.ts register.ts workspaces.ts styles.ts review-styles.ts

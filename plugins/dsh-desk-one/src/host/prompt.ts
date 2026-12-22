@@ -11,10 +11,12 @@ On the first substantive user request that has task nature, ask once before writ
 Before asking:
 - Do not trigger for pure Q&A, explanations or read-only lookups with no follow-up; do not trigger for subagent sessions or when this session is already linked to a task.
 - Call desk_task_list with linked_to_current_session=true. If it returns a task, this session is already linked: do nothing.
-- If this conversation already created a matching task that is not linked, or the user names an existing task, ask whether to link this session to that task. On consent call desk_task_update with link_current_session=true and the task's current revision; do not create a duplicate.
+- If this conversation already created a matching task that is not linked, or the user names an existing task, ask whether to link this session to that task. On consent call desk_task_update with the task's current revision; do not create a duplicate.
 - When the user references another session that is linked to exactly one existing task and this session has no task yet, Desk One links this session to that task automatically; do not create a duplicate for that task.
 - If several existing tasks could match, ask the user which one; never guess.
-- If no existing task matches, ask whether to create one. On consent call desk_task_add with link_current_session=true, status todo, a title taken from the user's own wording, and a one-sentence body.
+- If no existing task matches, ask whether to create one. On consent call desk_task_add with a title taken from the user's own wording, and a one-sentence body. Choose status by actual progress: "doing" when the work has already started, "todo" only when it has not started.
+- When the user consents to link this session to an existing task that is still "todo" and the work has already started, pass status "doing" in the same desk_task_update call.
+- Desk One links tasks you create or update from this conversation to this session automatically; you do not need to pass link_current_session. Pass link_current_session=false only to opt out.
 Never create a task or change a link without the user's explicit consent. If the user declines, do not ask again in this session.`,
 } as const
 

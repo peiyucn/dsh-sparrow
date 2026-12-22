@@ -2,6 +2,7 @@
 
 import { DESK_TABS } from './app/tabs.js'
 import type { Tab } from './app/types.js'
+import { browserStorage } from './browserStorage.js'
 
 
 export const PINNED_TABS_STORAGE_KEY = 'dsh-desk-one.pinned-tabs'
@@ -18,15 +19,6 @@ export interface DeskPinApi {
   readonly isPinned: (tab: Tab) => boolean
 
   readonly setPinned: (tab: Tab, pinned: boolean) => void
-}
-
-
-function browserStorage(): StorageLike | undefined {
-  try {
-    return window.localStorage
-  } catch {
-    return undefined
-  }
 }
 
 

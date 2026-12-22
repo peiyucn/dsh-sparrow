@@ -47,9 +47,13 @@ describe('任务捕获 system prompt', () => {
     assert.match(sections[0].text, /first substantive user request/u)
     assert.match(sections[0].text, /file, code, config, data or document changes/u)
     assert.match(sections[0].text, /linked_to_current_session=true/u)
-    assert.match(sections[0].text, /desk_task_update with link_current_session=true/u)
+    assert.match(sections[0].text, /desk_task_update with the task's current revision/u)
+    assert.match(sections[0].text, /links tasks you create or update from this conversation to this session automatically/u)
+    assert.match(sections[0].text, /Pass link_current_session=false only to opt out/u)
     assert.match(sections[0].text, /Desk One links this session to that task automatically/u)
     assert.match(sections[0].text, /Never create a task or change a link without the user's explicit consent/u)
+    assert.match(sections[0].text, /Choose status by actual progress: "doing" when the work has already started, "todo" only when it has not started/u)
+    assert.match(sections[0].text, /pass status "doing" in the same desk_task_update call/u)
   })
 
   it('宿主没有 systemPrompt 服务时静默跳过', () => {
