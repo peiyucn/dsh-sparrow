@@ -71,6 +71,21 @@ describe('修订工具栏与 tab 图标', () => {
     assert.doesNotMatch(review, /--dsw-alias-brand-primary-new-colorprimary-new-color/u)
   })
 
+  it('批注 / 编辑切换有统一颜色语义：批注用 warning 橙色，编辑用 business 蓝色', async () => {
+    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const styles = await read('src/client/file-edit/styles.ts')
+    assert.match(tab, /className=\{`dsh-desk-edit-modes dsh-desk-edit-modes-\$\{view\}`\}/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes-annotate \{[^}]*--dsh-desk-edit-mode-pill: var\(--dsw-alias-state-warn-tertiary/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes-annotate \{[^}]*--dsh-desk-edit-mode-accent: var\(--dsw-alias-state-warn-primary/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes-annotate \{[^}]*--dsh-desk-edit-mode-ink: var\(--dsw-alias-state-warn-label/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes-edit \{[^}]*--dsh-desk-edit-mode-pill: var\(--dsw-alias-state-business-tertiary/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes-edit \{[^}]*--dsh-desk-edit-mode-accent: var\(--dsw-alias-state-business-primary/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes-edit \{[^}]*--dsh-desk-edit-mode-ink: var\(--dsw-alias-state-business-primary/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes > span\[aria-hidden='true'\]:first-child \{[^}]*background: var\(--dsh-desk-edit-mode-pill\)/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes \[role='tab'\]\[aria-selected='true'\] \{[^}]*color: var\(--dsh-desk-edit-mode-ink\)/u)
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes \[role='tab'\]\[aria-selected='true'\] \.dsh-desk-edit-seg-icon \{[^}]*color: var\(--dsh-desk-edit-mode-accent\)/u)
+  })
+
   it('所有批注未清理前切编辑都经过弹窗守卫，且不再有「交给 AI 处理并编辑」', async () => {
     const tab = await read('src/client/file-edit/FileEditTab.tsx')
     const review = await read('src/client/notebook/review/ReviewTab.tsx')

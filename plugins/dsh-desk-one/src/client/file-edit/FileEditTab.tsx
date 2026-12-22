@@ -752,7 +752,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
       <span className="dsh-desk-edit-brandlabel">{t('edit.revisionMode')}</span>
       <SegmentedControl<RevisionViewMode>
         id={modeId}
-        className="dsh-desk-edit-modes"
+        className={`dsh-desk-edit-modes dsh-desk-edit-modes-${view}`}
         label={t('edit.modeLabel')}
         value={view}
         options={modeOptions}
