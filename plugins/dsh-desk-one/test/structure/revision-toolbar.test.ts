@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { read } from './helpers.ts'
 import { REVIEW_CSS } from '../../lib/client/notebook/review-styles.js'
+import { FILE_EDIT_CSS } from '../../lib/client/file-edit/styles.js'
 
 describe('修订工具栏与 tab 图标', () => {
   it('修订 tab 使用 Desk One 图标而不是通用编辑图标，长文件名下也不参与收缩', async () => {
     const title = await read('src/client/file-edit/FileEditTabTitle.tsx')
-    const styles = await read('src/client/file-edit/styles.ts')
+    const styles = FILE_EDIT_CSS
     const reviewStyles = REVIEW_CSS
     assert.match(title, /from '\.\.\/brand\.js'/u)
     assert.match(title, /<DeskGlyph size=\{16\} strokeWidth=\{2\} tone="brand" \/>/u)
@@ -17,7 +18,7 @@ describe('修订工具栏与 tab 图标', () => {
 
   it('顶部是中性表面的修订工具栏，含修订模式、关闭退出和官方 Toast', async () => {
     const tab = await read('src/client/file-edit/FileEditTab.tsx')
-    const styles = await read('src/client/file-edit/styles.ts')
+    const styles = FILE_EDIT_CSS
     assert.match(tab, /edit\.revisionMode/u)
     assert.match(tab, /edit\.closeRevision/u)
     assert.match(tab, /info\.tab\.actions\.close\(\)/u)
@@ -31,7 +32,7 @@ describe('修订工具栏与 tab 图标', () => {
 
   it('模式切换与操作按钮共用一套紧凑控件规格（28px / 8px / 12px 500），只有保存带主按钮强调', async () => {
     const tab = await read('src/client/file-edit/FileEditTab.tsx')
-    const styles = await read('src/client/file-edit/styles.ts')
+    const styles = FILE_EDIT_CSS
     assert.match(tab, /<SegmentedControl<RevisionViewMode>/u)
     assert.doesNotMatch(tab, /<SegmentedTabs/u)
     assert.match(tab, /className="dsh-desk-edit-act dsh-desk-edit-act-outline"[\s\S]*?icon=\{<RestoreIcon \/>\}[\s\S]*?disabled=\{!dirty \|\| state\.saving\}/u)
@@ -57,7 +58,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('批注强调色用官方 warning 橙色 token，深浅主题通用且不与业务蓝 / diff 混用', async () => {
-    const styles = await read('src/client/file-edit/styles.ts')
+    const styles = FILE_EDIT_CSS
     const review = REVIEW_CSS
     const anchors = await read('src/client/notebook/review/hooks/useReviewAnchors.ts')
     assert.match(review, /--dsh-desk-annotation-accent: var\(--dsw-alias-state-warn-primary, #f59e0b\)/u)
@@ -78,7 +79,7 @@ describe('修订工具栏与 tab 图标', () => {
 
   it('批注 / 编辑切换有统一颜色语义：批注用 warning 橙色，编辑用 business 蓝色', async () => {
     const tab = await read('src/client/file-edit/FileEditTab.tsx')
-    const styles = await read('src/client/file-edit/styles.ts')
+    const styles = FILE_EDIT_CSS
     assert.match(tab, /className=\{`dsh-desk-edit-modes dsh-desk-edit-modes-\$\{view\}`\}/u)
     assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes-annotate \{[^}]*--dsh-desk-edit-mode-pill: var\(--dsw-alias-state-warn-tertiary/u)
     assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes-annotate \{[^}]*--dsh-desk-edit-mode-accent: var\(--dsw-alias-state-warn-primary/u)
@@ -108,7 +109,7 @@ describe('修订工具栏与 tab 图标', () => {
 
   it('编辑守卫弹窗把「取消」呈现为主安全操作，「清空所有批注并编辑」降为红色 ghost 且需再点一次确认', async () => {
     const tab = await read('src/client/file-edit/FileEditTab.tsx')
-    const styles = await read('src/client/file-edit/styles.ts')
+    const styles = FILE_EDIT_CSS
     const editor = await read('src/client/i18n/editor.ts')
     const start = tab.indexOf('open={pendingEdit !== null}')
     assert.ok(start > 0, '应能找到未清理批注的守卫弹窗')
@@ -190,7 +191,7 @@ describe('修订工具栏与 tab 图标', () => {
 
   it('编辑模式带与软换行对齐的行号栏，长行照常自动换行', async () => {
     const tab = await read('src/client/file-edit/FileEditTab.tsx')
-    const styles = await read('src/client/file-edit/styles.ts')
+    const styles = FILE_EDIT_CSS
     assert.match(tab, /className="dsh-desk-edit-shell"/u)
     assert.match(tab, /className="dsh-desk-edit-linenos"/u)
     assert.match(tab, /onScroll=\{gutterScrollHandler\}/u)
