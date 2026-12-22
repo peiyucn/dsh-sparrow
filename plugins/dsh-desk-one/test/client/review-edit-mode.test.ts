@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
 import { autoGrow } from '../../lib/client/tasks/components/taskCardUtils.js'
+import { REVIEW_CSS } from '../../lib/client/notebook/review-styles.js'
 
 
 const readSource = (relative: string) => readFile(
@@ -57,13 +58,13 @@ describe('批注编辑态：清楚区分修改原有批注与新建', () => {
   })
 
   it('编辑态标题用批注橙色标示，区别于新建态', async () => {
-    const styles = await readSource('notebook/review-styles.ts')
+    const styles = REVIEW_CSS
     assert.match(styles, /\.dsh-desk-review-composer\[data-editing='true'\] \.dsh-desk-review-annoquote \{[^}]*--dsh-desk-annotation-ink/u)
   })
 
   it('批注输入框随内容自动向下增高，最高 40vh', async () => {
     const composer = await readSource('notebook/review/components/ReviewComposer.tsx')
-    const styles = await readSource('notebook/review-styles.ts')
+    const styles = REVIEW_CSS
     assert.match(composer, /import \{ autoGrow \} from '\.\.\/\.\.\/\.\.\/tasks\/components\/taskCardUtils\.js'/u)
     assert.match(composer, /const inputRef = useRef<HTMLTextAreaElement \| null>\(null\)/u)
     assert.match(composer, /useLayoutEffect\(\(\) => \{[\s\S]*?autoGrow\(input\)[\s\S]*?\}, \[initialComment\]\)/u)

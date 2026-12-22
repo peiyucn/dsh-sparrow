@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { read } from './helpers.ts'
+import { REVIEW_CSS } from '../../lib/client/notebook/review-styles.js'
 
 describe('修订工具栏与 tab 图标', () => {
   it('修订 tab 使用 Desk One 图标而不是通用编辑图标，长文件名下也不参与收缩', async () => {
     const title = await read('src/client/file-edit/FileEditTabTitle.tsx')
     const styles = await read('src/client/file-edit/styles.ts')
-    const reviewStyles = await read('src/client/notebook/review-styles.ts')
+    const reviewStyles = REVIEW_CSS
     assert.match(title, /from '\.\.\/brand\.js'/u)
     assert.match(title, /<DeskGlyph size=\{16\} strokeWidth=\{2\} tone="brand" \/>/u)
     assert.doesNotMatch(title, /IconEditOutlineRegular/u)
@@ -57,7 +58,7 @@ describe('修订工具栏与 tab 图标', () => {
 
   it('批注强调色用官方 warning 橙色 token，深浅主题通用且不与业务蓝 / diff 混用', async () => {
     const styles = await read('src/client/file-edit/styles.ts')
-    const review = await read('src/client/notebook/review-styles.ts')
+    const review = REVIEW_CSS
     const anchors = await read('src/client/notebook/review/hooks/useReviewAnchors.ts')
     assert.match(review, /--dsh-desk-annotation-accent: var\(--dsw-alias-state-warn-primary, #f59e0b\)/u)
     assert.match(review, /--dsh-desk-annotation-ink: var\(--dsw-alias-state-warn-label, #dd8629\)/u)
@@ -272,7 +273,7 @@ describe('修订工具栏与 tab 图标', () => {
   it('批注模式有空态启动提示，点「知道了」后写入本地记忆不再出现', async () => {
     const tab = await read('src/client/notebook/review/ReviewTab.tsx')
     const hint = await read('src/client/notebook/review/start-hint.ts')
-    const styles = await read('src/client/notebook/review-styles.ts')
+    const styles = REVIEW_CSS
     const i18n = await read('src/client/i18n/review.ts')
     assert.match(tab, /readReviewStartHintDismissed\(\)/u)
     assert.match(tab, /dismissReviewStartHint\(\)/u)
@@ -324,7 +325,7 @@ describe('修订工具栏与 tab 图标', () => {
     const header = await read('src/client/notebook/review/components/ReviewHeader.tsx')
     const i18n = await read('src/client/i18n/review.ts')
     const editor = await read('src/client/i18n/editor.ts')
-    const styles = await read('src/client/notebook/review-styles.ts')
+    const styles = REVIEW_CSS
     assert.match(tab, /\{ value: 'annotate' as const, label: <ModeSegment value="annotate" label=\{t\('edit\.viewAnnotate'\)\} \/> as unknown as string \}/u)
     assert.match(tab, /\{ value: 'edit' as const, label: <ModeSegment value="edit" label=\{t\('edit\.viewEdit'\)\} \/> as unknown as string \}/u)
     assert.doesNotMatch(tab, /value: 'preview' as const|value: 'source' as const/u, '不新增第三种修订模式')
@@ -345,7 +346,7 @@ describe('修订工具栏与 tab 图标', () => {
     const hook = await read('src/client/notebook/review/hooks/useReviewInteraction.ts')
     const anchors = await read('src/client/notebook/review/hooks/useReviewAnchors.ts')
     const anchorLib = await read('src/client/notebook/review/inline-anchor.ts')
-    const styles = await read('src/client/notebook/review-styles.ts')
+    const styles = REVIEW_CSS
     assert.match(tab, /<InlineAnnotations/u)
     assert.match(tab, /onEdit=\{startEdit\}/u)
     assert.match(tab, /composerRange=\{review\.composerRange\}/u)
@@ -398,7 +399,7 @@ describe('修订工具栏与 tab 图标', () => {
     const hook = await read('src/client/notebook/review/hooks/useReviewInteraction.ts')
     const anchors = await read('src/client/notebook/review/hooks/useReviewAnchors.ts')
     const layers = await read('src/client/notebook/review/components/ReviewLayers.tsx')
-    const styles = await read('src/client/notebook/review-styles.ts')
+    const styles = REVIEW_CSS
     const i18n = await read('src/client/i18n/review.ts')
     assert.match(inline, /openGroup: readonly DraftAnnotation\[\]/u)
     assert.match(inline, /openRange: Range \| null/u)
@@ -440,7 +441,7 @@ describe('修订工具栏与 tab 图标', () => {
     const anchors = await read('src/client/notebook/review/hooks/useReviewAnchors.ts')
     const tab = await read('src/client/notebook/review/ReviewTab.tsx')
     const i18n = await read('src/client/i18n/review.ts')
-    const styles = await read('src/client/notebook/review-styles.ts')
+    const styles = REVIEW_CSS
     assert.match(anchors, /key: `\$\{anchor\.start\}:\$\{anchor\.end\}`/u)
     assert.match(anchors, /resolved\.filter\(entry => entry\.key === item\.key\)/u)
     assert.match(anchors, /if \(seen\.has\(item\.key\)\) continue/u)
@@ -462,7 +463,7 @@ describe('修订工具栏与 tab 图标', () => {
     const layout = await read('src/client/notebook/review/hooks/useWideLayout.ts')
     const sidebar = await read('src/client/notebook/review/components/ReviewSidebar.tsx')
     const i18n = await read('src/client/i18n/review.ts')
-    const styles = await read('src/client/notebook/review-styles.ts')
+    const styles = REVIEW_CSS
     assert.match(layout, /export const ANNOTATION_SIDEBAR_MIN_PX = 920/u)
     assert.match(layout, /export const ANNOTATION_SIDEBAR_WIDTH_PX = 272/u)
     assert.match(layout, /new ResizeObserver\(read\)/u)
@@ -513,7 +514,7 @@ describe('修订工具栏与 tab 图标', () => {
     const outline = await read('src/client/notebook/review/components/ReviewOutline.tsx')
     const outlineHook = await read('src/client/notebook/review/hooks/useReviewOutline.ts')
     const wideLayout = await read('src/client/notebook/review/hooks/useWideLayout.ts')
-    const styles = await read('src/client/notebook/review-styles.ts')
+    const styles = REVIEW_CSS
     const i18n = await read('src/client/i18n/review.ts')
     assert.match(wideLayout, /export const OUTLINE_SIDEBAR_MIN_PX = 1180/u)
     assert.match(wideLayout, /export const OUTLINE_SIDEBAR_WIDTH_PX = 200/u)
