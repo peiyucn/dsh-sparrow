@@ -3,11 +3,15 @@ import { describe, it } from 'node:test'
 import { read } from './helpers.ts'
 
 describe('修订工具栏与 tab 图标', () => {
-  it('修订 tab 使用 Desk One 图标而不是通用编辑图标', async () => {
+  it('修订 tab 使用 Desk One 图标而不是通用编辑图标，长文件名下也不参与收缩', async () => {
     const title = await read('src/client/file-edit/FileEditTabTitle.tsx')
+    const styles = await read('src/client/file-edit/styles.ts')
+    const reviewStyles = await read('src/client/notebook/review-styles.ts')
     assert.match(title, /from '\.\.\/brand\.js'/u)
     assert.match(title, /<DeskGlyph size=\{16\} strokeWidth=\{2\} tone="brand" \/>/u)
     assert.doesNotMatch(title, /IconEditOutlineRegular/u)
+    assert.match(styles, /\.dsh-desk-edit-tabtitle svg \{\s*flex: none;/u)
+    assert.match(reviewStyles, /\.dsh-desk-review-tabicon svg \{\s*flex: none;/u)
   })
 
   it('顶部是中性表面的修订工具栏，含修订模式、关闭退出和官方 Toast', async () => {

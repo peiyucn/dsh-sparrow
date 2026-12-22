@@ -366,6 +366,9 @@ export const FILE_EDIT_CSS = `
   gap: 4px;
   min-width: 0;
 }
+.dsh-desk-edit-tabtitle svg {
+  flex: none;
+}
 .dsh-desk-edit-tabdot {
   flex: none;
   width: 5px;

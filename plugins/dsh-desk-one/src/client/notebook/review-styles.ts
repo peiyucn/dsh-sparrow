@@ -148,6 +148,9 @@ export const REVIEW_CSS = `
   margin-right: 4px;
   vertical-align: middle;
 }
+.dsh-desk-review-tabicon svg {
+  flex: none;
+}
 
 /* Mirrors the official document-preview header: 38px row, official viewer-tool button, hairline. */
 .dsh-desk-review-head {
