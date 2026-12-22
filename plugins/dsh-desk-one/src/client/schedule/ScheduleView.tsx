@@ -3,42 +3,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import {
-  SCHEDULE_COLORS, SCHEDULE_HIDDEN_STORAGE_KEY, SCHEDULE_LIST_DAYS, SCHEDULE_SYNC_INTERVAL_MS,
-  SCHEDULE_UPCOMING_DEFAULT_DAYS, SCHEDULE_UPCOMING_MAX_DAYS, SCHEDULE_VIEW_STORAGE_KEY,
+  SCHEDULE_COLORS, SCHEDULE_LIST_DAYS, SCHEDULE_SYNC_INTERVAL_MS,
+  SCHEDULE_UPCOMING_DEFAULT_DAYS, SCHEDULE_UPCOMING_MAX_DAYS,
 } from '../../constants.js'
-import type { DeskCalendar, DeskEvent, ScheduleEventListResponse, ScheduleStateResponse } from '../../contract.js'
+import type { DeskCalendar, DeskEvent } from '../../contract.js'
 import type { DeskTranslator } from '../app/types.js'
 import type { ScheduleApi } from './api.js'
 import { addDays, coversDayKey, dayKey, listRange, monthRange, startOfLocalDay, weekRange, type ScheduleViewName } from './utils.js'
-import { createKeyGuard, createLoadTickets } from '../app/utils.js'
+import { createKeyGuard } from '../app/utils.js'
 import { ListBoard, MonthBoard, WeekBoard } from './boards.js'
 import { EventCard } from './event-card.js'
 import { StartPanel, TodayPanel, UpcomingPanel, type TodayContext, type UpcomingRange } from './panels.js'
 import type { ClickPoint } from './shared.js'
 import { SourcesPage } from './sources/index.js'
 import { ScheduleToolbar } from './toolbar.js'
+import { persistHiddenCalendarIds, persistScheduleView, readHiddenCalendarIds, readScheduleView } from './storage.js'
+import { useScheduleFeed } from './useScheduleFeed.js'
 
 type SchedulePage = 'calendar' | 'sources'
-
-function readView(): ScheduleViewName {
-  try {
-    const stored = window.localStorage.getItem(SCHEDULE_VIEW_STORAGE_KEY)
-    if (stored === 'month' || stored === 'week' || stored === 'list') return stored
-  } catch {
-
-  }
-  return 'month'
-}
-
-function readHidden(): Set<string> {
-  try {
-    const stored = window.localStorage.getItem(SCHEDULE_HIDDEN_STORAGE_KEY)
-    if (stored !== null) return new Set(JSON.parse(stored) as string[])
-  } catch {
-
-  }
-  return new Set()
-}
 
 export interface ScheduleHeaderActions {
   openSources: () => void
@@ -59,23 +41,14 @@ export function ScheduleView({ t, api, headerActionsRef, todayContext, onPageCha
 }): ReactElement {
   const today = useMemo(() => startOfLocalDay(new Date()), [])
   const [page, setPage] = useState<SchedulePage>('calendar')
-  const [view, setView] = useState<ScheduleViewName>(readView)
+  const [view, setView] = useState<ScheduleViewName>(readScheduleView)
   const [cursor, setCursor] = useState<Date>(today)
-  const [state, setState] = useState<ScheduleStateResponse | null>(null)
-  const [events, setEvents] = useState<readonly DeskEvent[]>([])
-  const [upcomingEvents, setUpcomingEvents] = useState<readonly DeskEvent[]>([])
-  const [hidden, setHidden] = useState<Set<string>>(readHidden)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [hidden, setHidden] = useState<Set<string>>(readHiddenCalendarIds)
   const [selected, setSelected] = useState<{ event: DeskEvent; point?: ClickPoint } | null>(null)
   const [listStart, setListStart] = useState<Date>(today)
   const [listDays, setListDays] = useState(SCHEDULE_LIST_DAYS)
   const [upcomingDays, setUpcomingDays] = useState(SCHEDULE_UPCOMING_DEFAULT_DAYS)
-  const [syncing, setSyncing] = useState(false)
-  const syncingRef = useRef(false)
   const autoSyncTried = useRef(false)
-  const loadedOnce = useRef(false)
-  const loadTickets = useRef(createLoadTickets())
 
   const calendarWrites = useRef(createKeyGuard())
 
@@ -90,59 +63,11 @@ export function ScheduleView({ t, api, headerActionsRef, todayContext, onPageCha
     [today],
   )
 
-
-  const load = useCallback(async (): Promise<boolean> => {
-    const ticket = loadTickets.current.take()
-    let nextState: ScheduleStateResponse
-    let payload: ScheduleEventListResponse
-    let upcomingPayload: ScheduleEventListResponse
-    try {
-      [nextState, payload, upcomingPayload] = await Promise.all([
-        api.loadState(),
-        api.loadEvents(range.from.toISOString(), range.to.toISOString()),
-        api.loadEvents(upcoming.from.toISOString(), upcoming.to.toISOString()),
-      ])
-    } catch (reason) {
-      if (!loadTickets.current.isLatest(ticket)) return false
-      throw reason
-    }
-    if (!loadTickets.current.isLatest(ticket)) return false
-    setState(nextState)
-    setEvents(payload.events)
-    setUpcomingEvents(upcomingPayload.events)
-    return true
-  }, [api, range.from, range.to, upcoming.from, upcoming.to])
-
-  useEffect(() => {
-    let cancelled = false
-
-    if (!loadedOnce.current) setLoading(true)
-    load()
-      .then((applied) => { if (!cancelled && applied) setError(null) })
-      .catch((reason: unknown) => { if (!cancelled) setError(reason instanceof Error ? reason.message : String(reason)) })
-      .finally(() => {
-        if (cancelled) return
-        loadedOnce.current = true
-        setLoading(false)
-      })
-    return () => { cancelled = true }
-  }, [load])
-
-  const runSync = useCallback(async (): Promise<void> => {
-    if (syncingRef.current) return
-    syncingRef.current = true
-    setSyncing(true)
-    setError(null)
-    try {
-      await api.sync()
-      await load()
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason))
-    } finally {
-      syncingRef.current = false
-      setSyncing(false)
-    }
-  }, [api, load])
+  const { state, setState, events, upcomingEvents, loading, error, setError, syncing, load, runSync } = useScheduleFeed({
+    api,
+    range,
+    upcoming,
+  })
 
   useEffect(() => { onPageChange?.(page === 'sources') }, [page, onPageChange])
 
@@ -174,19 +99,11 @@ export function ScheduleView({ t, api, headerActionsRef, todayContext, onPageCha
 
   const chooseView = useCallback((next: ScheduleViewName): void => {
     setView(next)
-    try {
-      window.localStorage.setItem(SCHEDULE_VIEW_STORAGE_KEY, next)
-    } catch {
-
-    }
+    persistScheduleView(next)
   }, [])
 
   const persistHidden = useCallback((next: Set<string>): void => {
-    try {
-      window.localStorage.setItem(SCHEDULE_HIDDEN_STORAGE_KEY, JSON.stringify([...next]))
-    } catch {
-
-    }
+    persistHiddenCalendarIds(next)
   }, [])
 
   const toggleHidden = useCallback((calendar: DeskCalendar): void => {
