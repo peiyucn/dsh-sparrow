@@ -4,6 +4,8 @@ import { read } from './helpers.ts'
 import { REVIEW_CSS } from '../../lib/client/notebook/review-styles.js'
 import { FILE_EDIT_CSS } from '../../lib/client/file-edit/styles.js'
 
+const readEditor = async (): Promise<string> => `${await read('src/client/file-edit/FileEditTab.tsx')}\n${await read('src/client/file-edit/useEditorGutter.ts')}`
+
 describe('修订工具栏与 tab 图标', () => {
   it('修订 tab 使用 Desk One 图标而不是通用编辑图标，长文件名下也不参与收缩', async () => {
     const title = await read('src/client/file-edit/FileEditTabTitle.tsx')
@@ -17,7 +19,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('顶部是中性表面的修订工具栏，含修订模式、关闭退出和官方 Toast', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const styles = FILE_EDIT_CSS
     assert.match(tab, /edit\.revisionMode/u)
     assert.match(tab, /edit\.closeRevision/u)
@@ -31,7 +33,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('模式切换与操作按钮共用一套紧凑控件规格（28px / 8px / 12px 500），只有保存带主按钮强调', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const styles = FILE_EDIT_CSS
     assert.match(tab, /<SegmentedControl<RevisionViewMode>/u)
     assert.doesNotMatch(tab, /<SegmentedTabs/u)
@@ -78,7 +80,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('批注 / 编辑切换有统一颜色语义：批注用 warning 橙色，编辑用 business 蓝色', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const styles = FILE_EDIT_CSS
     assert.match(tab, /className=\{`dsh-desk-edit-modes dsh-desk-edit-modes-\$\{view\}`\}/u)
     assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes-annotate \{[^}]*--dsh-desk-edit-mode-pill: var\(--dsw-alias-state-warn-tertiary/u)
@@ -93,7 +95,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('所有批注未清理前切编辑都经过弹窗守卫，且不再有「交给 AI 处理并编辑」', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const review = await read('src/client/notebook/review/ReviewTab.tsx')
     const doc = await read('src/client/notebook/review/hooks/useReviewDocument.ts')
     assert.match(tab, /edit\.pendingEditTitle/u)
@@ -108,7 +110,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('编辑守卫弹窗把「取消」呈现为主安全操作，「清空所有批注并编辑」降为红色 ghost 且需再点一次确认', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const styles = FILE_EDIT_CSS
     const editor = await read('src/client/i18n/editor.ts')
     const start = tab.indexOf('open={pendingEdit !== null}')
@@ -173,7 +175,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('外部文件变化不再弹 Toast，也不订阅只为提示服务的资源版本', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const editor = await read('src/client/i18n/editor.ts')
     assert.doesNotMatch(tab, /edit\.externalChanged/u)
     assert.doesNotMatch(tab, /useResource<'file'>/u)
@@ -181,7 +183,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('编辑守卫依赖 file-edit 自己的文件身份，导航参数被覆盖后仍能再次弹出', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const review = await read('src/client/notebook/review/ReviewTab.tsx')
     assert.match(tab, /navigationParams=\{reviewTarget \?\? undefined\}/u)
     assert.match(tab, /revisionNavigationParams\(navParams, reviewTarget, next\)/u)
@@ -190,7 +192,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('编辑模式带与软换行对齐的行号栏，长行照常自动换行', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const styles = FILE_EDIT_CSS
     assert.match(tab, /className="dsh-desk-edit-shell"/u)
     assert.match(tab, /className="dsh-desk-edit-linenos"/u)
@@ -214,7 +216,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('编辑区是非受控 textarea：打字不触发 React 重渲染与 defaultValue 写回', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const textarea = tab.slice(tab.indexOf('<textarea'), tab.indexOf('</textarea>') === -1 ? tab.length : tab.indexOf('onKeyDown={onEditorKeyDown}'))
     assert.doesNotMatch(textarea, /\bdefaultValue=/u, '不向 React 传会触发 defaultValue 写回的受控/半受控属性')
     assert.match(tab, /useLayoutEffect\(\(\) => \{[\s\S]*?if \(input\.value !== state\.text\) input\.value = state\.text/u, '初始文本由布局副作用直接写入 DOM')
@@ -227,7 +229,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('镜像行增量更新走文本节点，回写行高只量变化的行', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     assert.match(tab, /const syncGutter = useCallback\(\(incremental = false\): void => \{/u)
     assert.match(tab, /if \(changed\.length > 0\) measureRows\(changed\)/u)
     assert.match(tab, /const current = cell\.firstChild/u)
@@ -237,7 +239,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('行数变化重建行号格后重新对齐滚动位置，回车不让行号回跳', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const start = tab.indexOf('const syncGutter = useCallback')
     const end = tab.indexOf('const scheduleGutterSync = useCallback')
     assert.ok(start >= 0 && end > start)
@@ -252,7 +254,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('修订 tab 首次默认批注，工作区就绪后仍找不到时回退编辑', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const types = await read('src/client/file-edit/revision-types.ts')
     assert.match(types, /DEFAULT_REVISION_VIEW_MODE: RevisionViewMode = 'annotate'/u)
     assert.match(tab, /resolveRevisionViewMode\(navParams\?\.mode, address\)/u)
@@ -261,7 +263,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('批注只保留选区行内模式，整篇批注入口已移除', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const i18n = await read('src/client/i18n/review.ts')
     const header = await read('src/client/notebook/review/components/ReviewHeader.tsx')
     const reviewTab = await read('src/client/notebook/review/ReviewTab.tsx')
@@ -321,7 +323,7 @@ describe('修订工具栏与 tab 图标', () => {
   })
 
   it('修订模式保持批注 / 编辑两档：批注只有预览批注，没有源码批注或只读源码查看', async () => {
-    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const tab = await readEditor()
     const reviewTab = await read('src/client/notebook/review/ReviewTab.tsx')
     const header = await read('src/client/notebook/review/components/ReviewHeader.tsx')
     const i18n = await read('src/client/i18n/review.ts')
