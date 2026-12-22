@@ -20,6 +20,7 @@ import type { ScheduleApi } from './schedule/api.js'
 import type { NotebookApi } from './notebook/api.js'
 import type { ReviewOpenResult } from './notebook/review-bridge.js'
 import type { WorkspaceAccess } from './notebook/workspaces.js'
+import type { NoteQuoteResult } from './note-quote.js'
 import { keepPanelDuring, mountMainPanel, type LayoutFace, type PanelSelection } from './panel.js'
 import { readPinnedTabs, writePinnedTabs, type DeskPinApi } from './pin.js'
 import { PANEL_TAB_ATTRIBUTE, requestPanelReset } from './app/panelReset.js'
@@ -41,6 +42,7 @@ export interface DeskPanelInjected {
   readonly openBrowser: (workspaceId: string) => Promise<import('./notebook/review-bridge.js').ReviewOpenResult>
 
   readonly startWithPrompt: (prompt: string) => void
+  readonly quoteNoteToConversation: (text: string) => NoteQuoteResult
   readonly listNotes: (query?: string) => Promise<readonly DeskNote[]>
   readonly createNote: (input: {
     readonly title?: string

@@ -3,6 +3,10 @@
 export const zh = {
   'note.created': '创建于',
   'note.placeholder': '写点什么…',
+  'note.quote': '引用到对话',
+  'note.quoteEmpty': '便签是空的，先写点内容再引用',
+  'note.quoteNoConversation': '当前没有打开的对话，无法引用',
+  'note.quoteUnavailable': '当前对话暂时不能接收引用',
   'trash.empty': '垃圾桶是空的',
   'trash.full': '垃圾桶满了，请先清空一下吧。',
   'trash.title': '垃圾桶',
@@ -17,6 +21,10 @@ export const zh = {
 export const en = {
   'note.created': 'Created',
   'note.placeholder': 'Write something…',
+  'note.quote': 'Quote to chat',
+  'note.quoteEmpty': 'This note is empty — write something first',
+  'note.quoteNoConversation': 'No conversation is open to quote into',
+  'note.quoteUnavailable': 'The conversation cannot accept a quote right now',
   'trash.empty': 'The trash is empty',
   'trash.full': 'The trash is full — empty it first.',
   'trash.title': 'Trash',

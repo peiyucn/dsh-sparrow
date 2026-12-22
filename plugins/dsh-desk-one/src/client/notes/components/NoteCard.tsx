@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import type { PointerEvent as ReactPointerEvent, ReactElement } from 'react'
+import { IconQuoteOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import { NOTE_COLORS } from '../../../constants.js'
 import type { DeskNote, NoteColor } from '../../../contract.js'
 import { ActionTooltip } from '../../app/ActionTooltip.js'
@@ -19,10 +20,11 @@ interface NoteCardProps {
   readonly onColor: (note: DeskNote, color: NoteColor) => void
   readonly onTrash: (note: DeskNote) => void
   readonly onBodyCommit: (note: DeskNote, element: HTMLTextAreaElement) => void
+  readonly onQuote: (note: DeskNote, text: string) => void
 }
 
 export function NoteCard({
-  item, animating, animationDelayMs, t, onRaise, onDragStart, onResizeStart, onColor, onTrash, onBodyCommit,
+  item, animating, animationDelayMs, t, onRaise, onDragStart, onResizeStart, onColor, onTrash, onBodyCommit, onQuote,
 }: NoteCardProps): ReactElement {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
   const { note } = item
@@ -72,6 +74,16 @@ export function NoteCard({
             </ActionTooltip>
           ))}
         </div>
+        <ActionTooltip label={t('note.quote')}>
+          <button
+            type="button"
+            className="dsh-desk-iconbtn dsh-desk-iconbtn-sm dsh-desk-note-action"
+            aria-label={t('note.quote')}
+            onClick={() => { onQuote(note, textareaRef.current?.value ?? display) }}
+          >
+            <IconQuoteOutlineRegular size={13} />
+          </button>
+        </ActionTooltip>
         <ActionTooltip label={t('action.trash')}>
           <button
             type="button"

@@ -25,12 +25,13 @@ export function NotesWall(props: {
   readonly onColor: (note: DeskNote, color: NoteColor) => void
   readonly onTrash: (note: DeskNote) => void
   readonly onBodyCommit: (note: DeskNote, element: HTMLTextAreaElement) => void
+  readonly onQuote: (note: DeskNote, text: string) => void
 
   readonly onAskDesk: () => void
 }): ReactElement {
   const {
     t, setWallRef, canvasRef, placed, loading, empty, animating, trashingIds,
-    onAddAt, onRaise, onDragStart, onResizeStart, onColor, onTrash, onBodyCommit, onAskDesk,
+    onAddAt, onRaise, onDragStart, onResizeStart, onColor, onTrash, onBodyCommit, onQuote, onAskDesk,
   } = props
   return (
     <div
@@ -77,6 +78,7 @@ export function NotesWall(props: {
             onColor={onColor}
             onTrash={onTrash}
             onBodyCommit={onBodyCommit}
+            onQuote={onQuote}
           />
         ))}
       </div>

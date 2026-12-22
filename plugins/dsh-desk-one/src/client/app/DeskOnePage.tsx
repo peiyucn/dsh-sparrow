@@ -22,6 +22,7 @@ import { useGroupsData } from '../tasks/hooks/useGroupsData.js'
 import { useTaskBoard } from '../tasks/hooks/useTaskBoard.js'
 import { useTasksData } from '../tasks/hooks/useTasksData.js'
 import type { DeskPanelInjected } from '../install.js'
+import type { DeskNote } from '../../contract.js'
 import type { DeskTranslator, Tab } from './types.js'
 import { DeskHeader } from './DeskHeader.js'
 import { readInitialTab } from './utils.js'
@@ -37,7 +38,7 @@ export function DeskOnePage(props: DeskPanelProps) {
     listNotes, updateNote, deleteNote, createNote, t,
     listTasks, createTask, updateTask, deleteTask,
     listGroups, createGroup, updateGroup, moveGroup, archiveGroup, deleteGroup, sessionLink, jobsLink, sessionsArchive, schedule,
-    notebook, workspaceAccess, openReview, openBrowser, startWithPrompt, initialTab, pin, useSessionStatus,
+    notebook, workspaceAccess, openReview, openBrowser, startWithPrompt, quoteNoteToConversation, initialTab, pin, useSessionStatus,
   } = props
 
   const sessionStatuses = useSessionStatus === undefined
@@ -89,6 +90,16 @@ export function DeskOnePage(props: DeskPanelProps) {
 
 
   const data = useNotesData(t, { listNotes, updateNote, deleteNote })
+  const quoteNote = useCallback((_note: DeskNote, text: string): void => {
+    const result = quoteNoteToConversation(text)
+    if (result.ok) {
+      data.setActionError(null)
+      return
+    }
+    data.setActionError(result.reason === 'empty'
+      ? t('note.quoteEmpty')
+      : result.reason === 'no-conversation' ? t('note.quoteNoConversation') : t('note.quoteUnavailable'))
+  }, [data.setActionError, quoteNoteToConversation, t])
   const trash = useTrash({
     notes: data.notes,
     setNotes: data.setNotes,
@@ -226,6 +237,7 @@ export function DeskOnePage(props: DeskPanelProps) {
                       onColor={(note, color) => data.savePatch(note, { color })}
                       onTrash={trash.trashNote}
                       onBodyCommit={wall.commitBody}
+                      onQuote={quoteNote}
                       onAskDesk={() => askDesk(t('coauthor.prompt.noteAdd'))}
                     />
                   )}
