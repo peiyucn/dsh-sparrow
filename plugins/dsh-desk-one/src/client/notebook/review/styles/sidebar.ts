@@ -38,7 +38,7 @@ export const REVIEW_SIDEBAR_CSS = `.dsh-desk-review-outline {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 4px 4px 8px;
+  padding: 4px 4px calc(var(--dsh-desk-review-bar-clear) + 8px);
   scrollbar-width: thin;
 }
 .dsh-desk-review-outline-item {
@@ -166,13 +166,13 @@ export const REVIEW_SIDEBAR_CSS = `.dsh-desk-review-outline {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 8px;
+  padding: 8px 8px calc(var(--dsh-desk-review-bar-clear) + 8px);
 }
 .dsh-desk-review-aside[data-mode='follow'] .dsh-desk-review-aside-body {
   position: relative;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 0;
+  padding: 0 0 calc(var(--dsh-desk-review-bar-clear) + 8px);
   scrollbar-width: none;
 }
 .dsh-desk-review-aside[data-mode='follow'] .dsh-desk-review-aside-body::-webkit-scrollbar {

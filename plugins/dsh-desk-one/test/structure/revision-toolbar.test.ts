@@ -539,6 +539,14 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(i18n, /'review\.outlineTitle': 'Contents'/u)
   })
 
+  it('批注模式底部渐隐的滚动留白同时覆盖正文、目录栏与批注栏', async () => {
+    const styles = REVIEW_CSS
+    assert.match(styles, /\.dsh-desk-review-rendered \{[^}]*padding: 10px 12px var\(--dsh-desk-review-bar-clear\);/u)
+    assert.match(styles, /\.dsh-desk-review-outline-list \{[^}]*padding: 4px 4px calc\(var\(--dsh-desk-review-bar-clear\) \+ 8px\);/u)
+    assert.match(styles, /\.dsh-desk-review-aside-body \{[^}]*padding: 8px 8px calc\(var\(--dsh-desk-review-bar-clear\) \+ 8px\);/u)
+    assert.match(styles, /\.dsh-desk-review-aside\[data-mode='follow'\] \.dsh-desk-review-aside-body \{[^}]*padding: 0 0 calc\(var\(--dsh-desk-review-bar-clear\) \+ 8px\);/u)
+  })
+
   it('右键文件的修订项使用 Desk One 图标，文案与预览头 tooltip 统一为进入修订模式', async () => {
     const index = await read('src/client/index.ts')
     const action = await read('src/client/notebook/DocReviewAction.tsx')
