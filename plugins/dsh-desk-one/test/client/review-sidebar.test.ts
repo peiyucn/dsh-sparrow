@@ -4,7 +4,7 @@ import { isWideAnnotationLayout, ANNOTATION_SIDEBAR_MIN_PX } from '../../lib/cli
 import { isSidebarGroupActive, reviewSidebarGroups } from '../../lib/client/notebook/review/sidebar-groups.js'
 import { nextOpenAnnotationId } from '../../lib/client/notebook/review/hooks/useReviewInteraction.js'
 import { normalizeSidebarMode } from '../../lib/client/notebook/review/sidebar-mode.js'
-import { followLeaderPath, stackFollowItems } from '../../lib/client/notebook/review/hooks/useReviewSidebarLayout.js'
+import { followLeaderPath, stackFollowItems } from '../../lib/client/notebook/review/follow-layout.js'
 
 
 const annotation = (id: string, start: number, end: number, quote = '重复') => ({

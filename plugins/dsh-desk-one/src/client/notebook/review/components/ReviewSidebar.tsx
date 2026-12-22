@@ -5,12 +5,12 @@ import {
 import type { DraftAnnotation } from '../../../../notebook-contract.js'
 import type { DeskTranslator } from '../../../app/types.js'
 import { quoteBlock } from '../format.js'
-import type { FollowLayout } from '../hooks/useReviewSidebarLayout.js'
+import type { FollowLayout } from '../follow-layout.js'
 import type { ReviewSidebarMode } from '../sidebar-mode.js'
 import { isSidebarGroupActive, type ReviewSidebarGroup } from '../sidebar-groups.js'
 
 
-export type { FollowLayout } from '../hooks/useReviewSidebarLayout.js'
+export type { FollowLayout } from '../follow-layout.js'
 export { isSidebarGroupActive, reviewSidebarGroups, type ReviewSidebarGroup } from '../sidebar-groups.js'
 export type { ReviewSidebarMode } from '../sidebar-mode.js'
 

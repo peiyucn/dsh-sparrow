@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react'
-import type { FollowLeader } from '../hooks/useReviewSidebarLayout.js'
+import type { FollowLeader } from '../follow-layout.js'
 
 
 export function ReviewLeaders(props: { readonly leaders: readonly FollowLeader[] }): ReactElement | null {
