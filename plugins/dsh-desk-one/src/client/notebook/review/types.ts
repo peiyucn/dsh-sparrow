@@ -33,8 +33,6 @@ export interface SelectionTarget {
   readonly endLine?: number
   readonly quoteOccurrence?: number
   readonly textAnchor?: DraftTextAnchor
-
-  readonly rect: { readonly top: number; readonly left: number }
 }
 
 

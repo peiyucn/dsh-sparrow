@@ -40,15 +40,13 @@ export interface ReviewInteractionController {
   readonly overlay: OverlayKind | null
   readonly diffOpen: boolean
   readonly renderRef: MutableRefObject<HTMLDivElement | null>
-  readonly rootRef: MutableRefObject<HTMLDivElement | null>
   readonly composerRef: MutableRefObject<HTMLDivElement | null>
-  readonly floatRef: MutableRefObject<HTMLButtonElement | null>
-  readonly floatPos: { readonly top: number; readonly left: number } | undefined
   readonly openAnnotationId: string | null
   readonly openGroup: readonly DraftAnnotation[]
   readonly openGroupKey: string | null
   readonly openRange: Range | null
   readonly composerRange: Range | null
+  readonly selectionRange: Range | null
   readonly resolvedAnnotations: readonly ResolvedAnnotation[]
   readonly lineForAnnotation: (annotation: DraftAnnotation) => { readonly startLine: number; readonly endLine: number } | undefined
   readonly setOverlay: (overlay: OverlayKind | null) => void
@@ -87,9 +85,7 @@ export function useReviewInteraction(input: {
   const [overlay, setOverlay] = useState<OverlayKind | null>(null)
   const [diffOpen, setDiffOpen] = useState(false)
   const renderRef = useRef<HTMLDivElement | null>(null)
-  const rootRef = useRef<HTMLDivElement | null>(null)
   const composerRef = useRef<HTMLDivElement | null>(null)
-  const floatRef = useRef<HTMLButtonElement | null>(null)
   const documentHash = useMemo(() => textFingerprint(data.currentText), [data.currentText])
   const handleAnchorRemap = useCallback((updates: readonly { readonly id: string; readonly anchor: DraftTextAnchor }[]): void => {
     if (updates.length === 0) return
@@ -153,9 +149,8 @@ export function useReviewInteraction(input: {
   useEffect(() => {
     if (selection === null || composer !== null) return
     const onPointerDown = (event: PointerEvent): void => {
-      const eventTarget = event.target as Node | null
-      if (eventTarget === null) return
-      if (floatRef.current?.contains(eventTarget) === true) return
+      const eventTarget = event.target
+      if (eventTarget instanceof Element && eventTarget.closest('[data-review-selection-action]') !== null) return
       setSelection(null)
       window.getSelection()?.removeAllRanges()
     }
@@ -184,14 +179,12 @@ export function useReviewInteraction(input: {
     const liveRange = sel.getRangeAt(0)
     const textAnchor = anchors.anchorForRange(liveRange, quote)
     if (textAnchor === null) return
-    const rect = liveRange.getBoundingClientRect()
     const range = anchors.lineForRange(liveRange, quote)
     setOpenAnnotationId(null)
     setSelection({
       quote,
       ...range === undefined ? {} : { startLine: range.startLine, endLine: range.endLine },
       textAnchor,
-      rect: { top: rect.top, left: rect.left },
     })
   }, [anchors, composer, data.currentText])
 
@@ -311,11 +304,6 @@ export function useReviewInteraction(input: {
     return true
   }, [annotations, bridge, data.currentText, loadRecords, notebook, persist, sessionId, setNotice, t, target])
 
-  const rootRect = rootRef.current?.getBoundingClientRect()
-  const floatPos = selection === null || rootRect === undefined
-    ? undefined
-    : { top: Math.max(selection.rect.top - rootRect.top - 34, 8), left: Math.max(selection.rect.left - rootRect.left, 8) }
-
   useEffect(() => {
     if (openAnnotationId === null) return
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -329,6 +317,7 @@ export function useReviewInteraction(input: {
   const openGroupKey = anchors.groupKeyForId(openAnnotationId)
   const openRange = anchors.rangeForId(openAnnotationId)
   const composerRange = composer === null ? null : anchors.rangeForTarget(composer, composer.editingId)
+  const selectionRange = selection === null ? null : anchors.rangeForTarget(selection)
 
   return {
     selection,
@@ -338,15 +327,13 @@ export function useReviewInteraction(input: {
     overlay,
     diffOpen,
     renderRef,
-    rootRef,
     composerRef,
-    floatRef,
-    floatPos,
     openAnnotationId,
     openGroup,
     openGroupKey,
     openRange,
     composerRange,
+    selectionRange,
     resolvedAnnotations: anchors.resolved,
     lineForAnnotation: anchors.lineForAnnotation,
     setOverlay,

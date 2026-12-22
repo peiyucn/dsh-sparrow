@@ -13,17 +13,25 @@ export function InlineAnnotations(props: {
   readonly composer: ComposeTarget | null
   readonly composerRange: Range | null
   readonly composerCard: ReactElement | null
+  readonly selectionRange: Range | null
   readonly hidden: boolean
+  readonly annotateLabel: string
+  readonly onAnnotate: () => void
   readonly onEdit: (annotation: DraftAnnotation) => void
   readonly onDelete: (id: string) => void
   readonly onCloseAnnotation: () => void
 }): ReactElement | null {
-  const { t, container, openGroup, openRange, composer, composerRange, composerCard, hidden } = props
+  const {
+    t, container, openGroup, openRange, composer, composerRange, composerCard, selectionRange, hidden,
+  } = props
   const [layoutVersion, setLayoutVersion] = useState(0)
   const cardRef = useRef<HTMLDivElement | null>(null)
   const composerRef = useRef<HTMLDivElement | null>(null)
   const fallback = composerCard !== null && composerRange === null
-  const hasPopover = composerCard !== null || (!hidden && composer === null && openGroup.length > 0 && openRange !== null)
+  const hasSelectionAction = !hidden && composer === null && selectionRange !== null
+  const hasPopover = composerCard !== null
+    || (!hidden && composer === null && openGroup.length > 0 && openRange !== null)
+    || hasSelectionAction
   const openIds = openGroup.map(item => item.id).join(',')
   const composerIdentity = composer === null ? '' : composer.editingId ?? 'new'
 
@@ -51,7 +59,7 @@ export function InlineAnnotations(props: {
       window.removeEventListener('resize', bump)
       if (fallback) container.removeEventListener('scroll', bump)
     }
-  }, [composerIdentity, container, fallback, hasPopover, hidden, openIds])
+  }, [composerIdentity, container, fallback, hasPopover, hasSelectionAction, hidden, openIds])
 
   useLayoutEffect(() => {
     if (container === null) return
@@ -65,6 +73,9 @@ export function InlineAnnotations(props: {
   const layers: ReactElement[] = []
   const cardAnchor = !hidden && composer === null && openRange !== null
     ? measureRangeAnchor(openRange, container)
+    : null
+  const selectionAnchor = hasSelectionAction && selectionRange !== null
+    ? measureRangeAnchor(selectionRange, container)
     : null
   if (cardAnchor !== null && openGroup.length > 0) {
     const quote = openGroup[0]?.quote ?? ''
@@ -122,6 +133,24 @@ export function InlineAnnotations(props: {
       >
         {composerCard}
       </div>,
+    )
+  }
+  if (selectionAnchor !== null) {
+    layers.push(
+      <button
+        key="selection-action"
+        type="button"
+        data-review-overlay=""
+        data-review-selection-action=""
+        className="dsh-desk-action dsh-desk-action-primary dsh-desk-review-float"
+        style={{
+          top: `${Math.max(selectionAnchor.top - 32, 4)}px`,
+          left: `${clampedLeft(selectionAnchor.left, container, 80)}px`,
+        }}
+        onClick={props.onAnnotate}
+      >
+        {props.annotateLabel}
+      </button>,
     )
   }
   if (layers.length === 0) return null

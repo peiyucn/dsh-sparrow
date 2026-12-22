@@ -1,11 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { ResolvedAnnotation } from '../inline-anchor.js'
 
 
 export const FOLLOW_GAP_PX = 8
 export const FOLLOW_PADDING_PX = 6
 export const FOLLOW_MIN_HEIGHT_PX = 56
-export const FOLLOW_COMPOSER_KEY = 'composer:new'
 export const FOLLOW_LEADER_DROP_PX = 3
 
 
@@ -45,18 +44,11 @@ export interface FollowLayout {
 }
 
 
-export interface FollowComposerInput {
-  readonly replacesKey: string | null
-  readonly range: Range | null
-}
-
-
 export interface FollowComputeInput {
   readonly stage: HTMLElement
   readonly container: HTMLElement
   readonly aside: HTMLElement
   readonly resolved: readonly ResolvedAnnotation[]
-  readonly composer: FollowComposerInput | null
   readonly activeKey: string | null
 }
 
@@ -115,16 +107,6 @@ function firstLineRect(range: Range): DOMRect | null {
 }
 
 
-function visibleLineRect(range: Range, top: number, bottom: number): DOMRect | null {
-  for (const rect of Array.from(range.getClientRects())) {
-    if (rect.width <= 0 || rect.height <= 0) continue
-    if (rect.bottom <= top + 1 || rect.top >= bottom - 1) continue
-    return rect
-  }
-  return null
-}
-
-
 function lastVisibleLineRect(range: Range, top: number, bottom: number): DOMRect | null {
   let chosen: DOMRect | null = null
   for (const rect of Array.from(range.getClientRects())) {
@@ -139,19 +121,6 @@ function lastVisibleLineRect(range: Range, top: number, bottom: number): DOMRect
 }
 
 
-function ensureRangeVisible(container: HTMLElement, range: Range): void {
-  const docRect = container.getBoundingClientRect()
-  const docTop = docRect.top + container.clientTop
-  const docBottom = docTop + container.clientHeight
-  if (visibleLineRect(range, docTop, docBottom) !== null) return
-  const rect = firstLineRect(range)
-  if (rect === null) return
-  const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight)
-  const comfort = Math.max(48, container.clientHeight * 0.25)
-  container.scrollTop = Math.min(maxScroll, Math.max(0, container.scrollTop + rect.top - docTop - comfort))
-}
-
-
 function heightOfCard(cards: ReadonlyMap<string, HTMLElement>, key: string): number {
   const height = cards.get(key)?.getBoundingClientRect().height ?? FOLLOW_MIN_HEIGHT_PX
   return Math.max(FOLLOW_MIN_HEIGHT_PX, Math.ceil(height))
@@ -159,7 +128,7 @@ function heightOfCard(cards: ReadonlyMap<string, HTMLElement>, key: string): num
 
 
 export function computeFollowLayout(input: FollowComputeInput): FollowLayout {
-  const { stage, container, aside, resolved, composer, activeKey } = input
+  const { stage, container, aside, resolved, activeKey } = input
   const stageRect = stage.getBoundingClientRect()
   const docRect = container.getBoundingClientRect()
   const body = aside.querySelector<HTMLElement>('.dsh-desk-review-aside-body') ?? aside
@@ -167,7 +136,6 @@ export function computeFollowLayout(input: FollowComputeInput): FollowLayout {
   const asideRect = aside.getBoundingClientRect()
   const docContentTop = docRect.top + container.clientTop - container.scrollTop
   const offset = docRect.top + container.clientTop - (bodyRect.top + body.clientTop)
-  const composerKey = composer === null ? null : composer.replacesKey ?? FOLLOW_COMPOSER_KEY
   const cards = new Map<string, HTMLElement>()
   for (const node of Array.from(aside.querySelectorAll<HTMLElement>('[data-follow-key]'))) {
     const key = node.dataset.followKey
@@ -175,14 +143,8 @@ export function computeFollowLayout(input: FollowComputeInput): FollowLayout {
   }
   const entries = new Map<string, { readonly range: Range | null; readonly active: boolean }>()
   for (const item of resolved) {
-    if (entries.has(item.key) || item.key === composerKey) continue
+    if (entries.has(item.key)) continue
     entries.set(item.key, { range: item.range, active: item.key === activeKey })
-  }
-  if (composer !== null && composerKey !== null) {
-    const range = composer.range ?? (composer.replacesKey === null
-      ? null
-      : resolved.find(item => item.key === composerKey)?.range ?? null)
-    entries.set(composerKey, { range, active: true })
   }
 
   const placed: FollowStackItem[] = []
@@ -278,21 +240,18 @@ export function useReviewFollowLayout(input: {
   readonly container: HTMLElement | null
   readonly asideRef: RefObject<HTMLElement | null>
   readonly resolved: readonly ResolvedAnnotation[]
-  readonly composer: FollowComposerInput | null
   readonly activeKey: string | null
   readonly enabled: boolean
 }): FollowLayout | null {
-  const { stage, container, asideRef, resolved, composer, activeKey, enabled } = input
+  const { stage, container, asideRef, resolved, activeKey, enabled } = input
   const active = enabled && stage !== null && container !== null
   const [layout, setLayout] = useState<FollowLayout | null>(null)
-  const inputsRef = useRef({ resolved, composer, activeKey })
-  inputsRef.current = { resolved, composer, activeKey }
+  const inputsRef = useRef({ resolved, activeKey })
+  inputsRef.current = { resolved, activeKey }
   const liveRef = useRef<FollowLayout | null>(null)
   const scheduleRef = useRef<() => void>(() => {})
-  const composerKey = composer === null ? null : composer.replacesKey ?? FOLLOW_COMPOSER_KEY
-  const composerRangeNull = composer === null || composer.range === null
   const resolvedSignature = resolved.map(item => `${item.key}:${item.annotation.id}`).join('|')
-  const entrySignature = `${resolvedSignature}#${composerKey ?? ''}#${composerRangeNull ? '0' : '1'}#${activeKey ?? ''}`
+  const entrySignature = `${resolvedSignature}#${activeKey ?? ''}`
 
   useLayoutEffect(() => {
     const aside = asideRef.current
@@ -312,7 +271,6 @@ export function useReviewFollowLayout(input: {
       const next = computeFollowLayout({
         stage, container, aside,
         resolved: inputsRef.current.resolved,
-        composer: inputsRef.current.composer,
         activeKey: inputsRef.current.activeKey,
       })
       if (!sameLayout(liveRef.current, next)) {
@@ -328,8 +286,6 @@ export function useReviewFollowLayout(input: {
       })
     }
     scheduleRef.current = schedule
-    const composerInput = inputsRef.current.composer
-    if (composerInput !== null && composerInput.range !== null) ensureRangeVisible(container, composerInput.range)
     schedule()
     const onScroll = (): void => {
       syncScroll()
@@ -366,7 +322,7 @@ export function useReviewFollowLayout(input: {
       body.removeEventListener('wheel', onWheel)
       window.removeEventListener('resize', schedule)
     }
-  }, [active, asideRef, composerKey, composerRangeNull, container, entrySignature, resolvedSignature, stage])
+  }, [active, asideRef, container, entrySignature, resolvedSignature, stage])
 
   const nodeSignature = layout === null ? '' : Array.from(layout.positions.keys()).join('|')
 
@@ -382,40 +338,6 @@ export function useReviewFollowLayout(input: {
     scheduleRef.current()
     return () => { resize.disconnect() }
   }, [active, asideRef, container, nodeSignature, resolvedSignature])
-
-  useEffect(() => {
-    if (!active || composer === null || composer.range === null || container === null) return
-    const aside = asideRef.current
-    if (aside === null) return
-    const body = aside.querySelector<HTMLElement>('.dsh-desk-review-aside-body') ?? aside
-    const node = aside.querySelector<HTMLElement>('[data-follow-key="' + composerKey + '"]')
-    if (node === null) return
-    const adjust = (): void => {
-      const target = node.querySelector<HTMLElement>('[data-follow-card]') ?? node
-      const box = target.getBoundingClientRect()
-      const bounds = body.getBoundingClientRect()
-      const topPad = 8
-      let delta = 0
-      if (box.bottom > bounds.bottom - topPad) delta = box.bottom - (bounds.bottom - topPad)
-      else if (box.top < bounds.top + topPad) delta = box.top - (bounds.top + topPad)
-      if (Math.abs(delta) < 1) return
-      const max = Math.max(0, container.scrollHeight - container.clientHeight)
-      const next = Math.min(max, Math.max(0, container.scrollTop + delta))
-      if (Math.abs(next - container.scrollTop) < 1) return
-      container.scrollTop = next
-      if (Math.abs(body.scrollTop - next) > 0.5) body.scrollTop = next
-      scheduleRef.current()
-    }
-    const frame = window.requestAnimationFrame(adjust)
-    const resize = new ResizeObserver(adjust)
-    resize.observe(node)
-    const target = node.querySelector<HTMLElement>('[data-follow-card]')
-    if (target !== null) resize.observe(target)
-    return () => {
-      window.cancelAnimationFrame(frame)
-      resize.disconnect()
-    }
-  }, [active, asideRef, composer, composerKey, container, layout?.canvasHeight])
 
   return active ? layout : null
 }
