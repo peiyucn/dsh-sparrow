@@ -328,8 +328,15 @@ export function createReviewTextIndex(root: HTMLElement): ReviewTextIndex {
 }
 
 
-export function measureRangeAnchor(range: Range, container: HTMLElement): InlineAnchor | null {
-  const rect = range.getBoundingClientRect()
+interface MeasuredRect {
+  readonly top: number
+  readonly left: number
+  readonly width: number
+  readonly height: number
+}
+
+
+function anchorFromRect(rect: MeasuredRect, container: HTMLElement): InlineAnchor | null {
   if (rect.width <= 0 || rect.height <= 0) return null
   const base = container.getBoundingClientRect()
   const top = rect.top - base.top - container.clientTop + container.scrollTop
@@ -340,6 +347,17 @@ export function measureRangeAnchor(range: Range, container: HTMLElement): Inline
     left,
     right: left + rect.width,
   }
+}
+
+
+export function measureRangeAnchor(range: Range, container: HTMLElement): InlineAnchor | null {
+  return anchorFromRect(range.getBoundingClientRect(), container)
+}
+
+
+export function measureRangeStartAnchor(range: Range, container: HTMLElement): InlineAnchor | null {
+  const first = Array.from(range.getClientRects()).find(rect => rect.width > 0 && rect.height > 0)
+  return anchorFromRect(first ?? range.getBoundingClientRect(), container)
 }
 
 

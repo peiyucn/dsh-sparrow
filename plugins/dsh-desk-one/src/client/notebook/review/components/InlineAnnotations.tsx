@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactElement } from 'react'
 import type { DraftAnnotation } from '../../../../notebook-contract.js'
 import type { DeskTranslator } from '../../../app/types.js'
-import { measureRangeAnchor } from '../inline-anchor.js'
+import { measureRangeAnchor, measureRangeStartAnchor } from '../inline-anchor.js'
 import type { ComposeTarget } from '../types.js'
 
 
@@ -76,7 +76,7 @@ export function InlineAnnotations(props: {
     ? measureRangeAnchor(openRange, container)
     : null
   const selectionAnchor = hasSelectionAction && selectionRange !== null
-    ? measureRangeAnchor(selectionRange, container)
+    ? measureRangeStartAnchor(selectionRange, container)
     : null
   if (cardAnchor !== null && openGroup.length > 0) {
     const quote = openGroup[0]?.quote ?? ''

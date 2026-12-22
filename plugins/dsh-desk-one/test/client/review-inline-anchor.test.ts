@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { anchorMatchesQuote, findQuoteInStream, normalizeQuote } from '../../lib/client/notebook/review/inline-anchor.js'
+import {
+  anchorMatchesQuote, findQuoteInStream, measureRangeAnchor, measureRangeStartAnchor, normalizeQuote,
+} from '../../lib/client/notebook/review/inline-anchor.js'
 
 type RawTextChar = { readonly char: string; readonly nodeIndex: number; readonly offset: number }
 
@@ -46,5 +48,62 @@ describe('预览批注的引用文字 -> DOM 文本流定位', () => {
     assert.equal(anchorMatchesQuote('重复 重复 重复', { start: 99, end: 101, documentHash: hash }, '重复'), false)
     assert.equal(anchorMatchesQuote('重复 重复 重复', { start: 4, end: 4, documentHash: hash }, '重复'), false)
     assert.equal(anchorMatchesQuote('重复 重复 重复', { start: 3.5, end: 5, documentHash: hash }, '重复'), false)
+  })
+})
+
+
+
+type Box = { readonly left: number; readonly top: number; readonly width: number; readonly height: number }
+
+function box(left: number, top: number, width: number, height: number): Box {
+  return { left, top, width, height }
+}
+
+function rangeWith(rects: readonly Box[], bounds: Box): Range {
+  return {
+    getClientRects: () => rects,
+    getBoundingClientRect: () => bounds,
+  } as unknown as Range
+}
+
+const container = {
+  getBoundingClientRect: () => ({ left: 100, top: 50 }),
+  clientLeft: 2,
+  clientTop: 3,
+  scrollLeft: 10,
+  scrollTop: 20,
+} as unknown as HTMLElement
+
+
+describe('选区批注浮钮的位置', () => {
+  it('多行选区按首个可见文本片段定位，不取整段包围盒的最左边界', () => {
+    const range = rangeWith([
+      box(260, 180, 120, 20),
+      box(110, 204, 300, 20),
+    ], box(110, 180, 480, 44))
+    assert.deepEqual(measureRangeStartAnchor(range, container), {
+      top: 147, left: 168, bottom: 167, right: 288,
+    })
+    assert.deepEqual(measureRangeAnchor(range, container), {
+      top: 147, left: 18, bottom: 191, right: 498,
+    })
+  })
+
+  it('跳过零宽矩形，对齐第一个可见字符', () => {
+    const range = rangeWith([
+      box(255, 180, 0, 20),
+      box(260, 180, 120, 20),
+      box(110, 204, 300, 20),
+    ], box(110, 180, 480, 44))
+    assert.deepEqual(measureRangeStartAnchor(range, container), {
+      top: 147, left: 168, bottom: 167, right: 288,
+    })
+  })
+
+  it('没有可见片段时回退包围盒，完全不可见返回 null', () => {
+    assert.deepEqual(measureRangeStartAnchor(rangeWith([], box(120, 200, 80, 16)), container), {
+      top: 167, left: 28, bottom: 183, right: 108,
+    })
+    assert.equal(measureRangeStartAnchor(rangeWith([], box(120, 200, 0, 16)), container), null)
   })
 })
