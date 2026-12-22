@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import {
   IconFlatListOutlineRegular, IconQuoteOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives'
@@ -22,14 +22,16 @@ export function ReviewSidebar(props: {
   readonly groups: readonly ReviewSidebarGroup[]
   readonly activeGroupKey: string | null
   readonly composerOpen: boolean
+  readonly composer: ReactNode
   readonly follow: FollowLayout | null
+  readonly followComposerKey: string | null
   readonly asideRef: { readonly current: HTMLElement | null }
   readonly lineOf: (annotation: DraftAnnotation) => string | undefined
   readonly onSelect: (annotation: DraftAnnotation) => void
   readonly onEdit: (annotation: DraftAnnotation) => void
   readonly onDelete: (id: string) => void
 }): ReactElement {
-  const { t, mode, groups, activeGroupKey, composerOpen, follow } = props
+  const { t, mode, groups, activeGroupKey, composerOpen, composer, follow } = props
   const count = groups.reduce((sum, group) => sum + group.annotations.length, 0)
   const followMode = mode === 'follow'
   const resolvedGroups = groups.filter(group => group.resolved)
@@ -85,29 +87,48 @@ export function ReviewSidebar(props: {
                   {orderedGroups.map((group) => {
                     const position = follow.positions.get(group.key)
                     if (position === undefined) return null
+                    const editing = group.key === props.followComposerKey && composer !== null
                     return (
                       <div
                         key={group.key}
                         className="dsh-desk-review-follow-note"
                         data-follow-key={group.key}
+                        data-follow-editing={editing ? 'true' : undefined}
                         style={{ top: `${position.top}px` }}
                       >
-                        <div data-follow-card="">
-                          <ReviewSidebarGroupView
-                            t={t}
-                            group={group}
-                            active={isSidebarGroupActive(group.key, activeGroupKey)}
-                            composerOpen={composerOpen}
-                            lineOf={props.lineOf}
-                            onSelect={props.onSelect}
-                            onEdit={props.onEdit}
-                            onDelete={props.onDelete}
-                          />
-                        </div>
+                        {editing ? (
+                          <div className="dsh-desk-review-aside-composer" data-follow-card="" data-review-overlay="">{composer}</div>
+                        ) : (
+                          <div data-follow-card="">
+                            <ReviewSidebarGroupView
+                              t={t}
+                              group={group}
+                              active={isSidebarGroupActive(group.key, activeGroupKey)}
+                              composerOpen={composerOpen}
+                              lineOf={props.lineOf}
+                              onSelect={props.onSelect}
+                              onEdit={props.onEdit}
+                              onDelete={props.onDelete}
+                            />
+                          </div>
+                        )}
                       </div>
                     )
                   })}
-                  {resolvedGroups.length === 0
+                  {composer !== null && props.followComposerKey !== null && !groups.some(group => group.key === props.followComposerKey)
+                    ? (
+                        <div
+                          className="dsh-desk-review-follow-note dsh-desk-review-follow-composer"
+                          data-follow-key={props.followComposerKey}
+                          style={follow.positions.get(props.followComposerKey) === undefined
+                            ? { visibility: 'hidden' }
+                            : { top: `${follow.positions.get(props.followComposerKey)?.top ?? 0}px` }}
+                        >
+                          <div className="dsh-desk-review-aside-composer" data-follow-card="" data-review-overlay="">{composer}</div>
+                        </div>
+                      )
+                    : null}
+                  {resolvedGroups.length === 0 && composer === null
                     ? <p className="dsh-desk-review-aside-empty">{t('review.asideFollowEmpty')}</p>
                     : null}
                 </div>
@@ -129,6 +150,7 @@ export function ReviewSidebar(props: {
                         onDelete={props.onDelete}
                       />
                     ))}
+                {composer === null ? null : <div className="dsh-desk-review-aside-composer" data-review-overlay="">{composer}</div>}
               </>
             )}
       </div>

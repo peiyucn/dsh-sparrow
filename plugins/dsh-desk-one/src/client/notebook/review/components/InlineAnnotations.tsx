@@ -14,6 +14,7 @@ export function InlineAnnotations(props: {
   readonly composerRange: Range | null
   readonly composerCard: ReactElement | null
   readonly selectionRange: Range | null
+  readonly showExisting: boolean
   readonly hidden: boolean
   readonly annotateLabel: string
   readonly onAnnotate: () => void
@@ -22,16 +23,16 @@ export function InlineAnnotations(props: {
   readonly onCloseAnnotation: () => void
 }): ReactElement | null {
   const {
-    t, container, openGroup, openRange, composer, composerRange, composerCard, selectionRange, hidden,
+    t, container, openGroup, openRange, composer, composerRange, composerCard, selectionRange, showExisting, hidden,
   } = props
   const [layoutVersion, setLayoutVersion] = useState(0)
   const cardRef = useRef<HTMLDivElement | null>(null)
   const composerRef = useRef<HTMLDivElement | null>(null)
-  const fallback = composerCard !== null && composerRange === null
+  const composerInline = composerCard !== null && (composer?.editingId === undefined || showExisting)
+  const hasExistingCard = showExisting && !hidden && composer === null && openGroup.length > 0 && openRange !== null
+  const fallback = composerInline && composerRange === null
   const hasSelectionAction = !hidden && composer === null && selectionRange !== null
-  const hasPopover = composerCard !== null
-    || (!hidden && composer === null && openGroup.length > 0 && openRange !== null)
-    || hasSelectionAction
+  const hasPopover = composerInline || hasExistingCard || hasSelectionAction
   const openIds = openGroup.map(item => item.id).join(',')
   const composerIdentity = composer === null ? '' : composer.editingId ?? 'new'
 
@@ -59,7 +60,7 @@ export function InlineAnnotations(props: {
       window.removeEventListener('resize', bump)
       if (fallback) container.removeEventListener('scroll', bump)
     }
-  }, [composerIdentity, container, fallback, hasPopover, hasSelectionAction, hidden, openIds])
+  }, [composerIdentity, container, fallback, hasExistingCard, hasPopover, hasSelectionAction, hidden, openIds, showExisting])
 
   useLayoutEffect(() => {
     if (container === null) return
@@ -71,7 +72,7 @@ export function InlineAnnotations(props: {
 
   if (container === null) return null
   const layers: ReactElement[] = []
-  const cardAnchor = !hidden && composer === null && openRange !== null
+  const cardAnchor = hasExistingCard && openRange !== null
     ? measureRangeAnchor(openRange, container)
     : null
   const selectionAnchor = hasSelectionAction && selectionRange !== null
@@ -115,7 +116,7 @@ export function InlineAnnotations(props: {
       </div>,
     )
   }
-  if (composerCard !== null && composer !== null) {
+  if (composerInline && composerCard !== null && composer !== null) {
     const composerAnchor = composerRange === null ? null : measureRangeAnchor(composerRange, container)
     const style = composerAnchor === null
       ? fallbackStyle(container)

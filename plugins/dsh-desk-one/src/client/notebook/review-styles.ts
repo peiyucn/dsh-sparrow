@@ -285,6 +285,9 @@ export const REVIEW_CSS = `
   border-radius: var(--dsw-radius-sm, 8px);
   transition: box-shadow 0.12s ease;
 }
+.dsh-desk-review-follow-note[data-follow-editing='true'] {
+  z-index: 4;
+}
 .dsh-desk-review-follow-note .dsh-desk-review-aside-group {
   margin-bottom: 0;
   background: var(--dsh-desk-annotation-soft);
@@ -297,6 +300,21 @@ export const REVIEW_CSS = `
 }
 .dsh-desk-review-follow-note .dsh-desk-review-aside-group[data-active='true'] {
   box-shadow: 0 2px 10px color-mix(in srgb, var(--dsh-desk-annotation-accent) 24%, transparent);
+}
+.dsh-desk-review-follow-composer .dsh-desk-review-aside-composer {
+  margin-top: 0;
+}
+.dsh-desk-review-follow-note .dsh-desk-review-aside-composer .dsh-desk-review-input {
+  max-height: min(140px, 20vh);
+  overflow-y: auto;
+  resize: none;
+}
+.dsh-desk-review-follow-note .dsh-desk-review-aside-composer .dsh-desk-review-quote {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 11px;
 }
 .dsh-desk-review-follow-hint {
   flex: none;
@@ -428,6 +446,17 @@ export const REVIEW_CSS = `
   justify-content: flex-end;
   gap: 2px;
   margin-top: 2px;
+}
+.dsh-desk-review-aside-composer {
+  margin-top: 8px;
+}
+.dsh-desk-review-aside-composer .dsh-desk-review-composer {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  border-left: 2px solid var(--dsh-desk-annotation-accent);
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsh-desk-annotation-soft);
 }
 .dsh-desk-review-inline-layer {
   position: absolute;

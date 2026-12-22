@@ -106,11 +106,19 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
     () => reviewSidebarGroups(data.annotations, review.resolvedAnnotations),
     [data.annotations, review.resolvedAnnotations],
   )
+  const editingId = review.composer?.editingId
+  const existingComposer = editingId !== undefined
+  const followComposerKey = !wide || !existingComposer || editingId === undefined
+    ? null
+    : review.resolvedAnnotations.find(item => item.annotation.id === editingId)?.key ?? editingId
   const follow = useReviewFollowLayout({
     stage: stageEl,
     container: renderEl,
     asideRef,
     resolved: review.resolvedAnnotations,
+    composer: wide && existingComposer && followComposerKey !== null
+      ? { replacesKey: followComposerKey, range: review.composerRange }
+      : null,
     activeKey: review.openGroupKey,
     enabled: followEnabled,
   })
@@ -229,6 +237,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
                     composerRange={review.composerRange}
                     composerCard={composerCard}
                     selectionRange={review.selectionRange}
+                    showExisting={!wide}
                     hidden={review.overlay !== null}
                     onAnnotate={annotateSelection}
                     annotateLabel={t('review.annotate')}
@@ -247,7 +256,9 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
                         groups={sidebarGroups}
                         activeGroupKey={review.openGroupKey}
                         composerOpen={review.composer !== null}
+                        composer={wide && existingComposer ? composerCard : null}
                         follow={follow}
+                        followComposerKey={wide ? followComposerKey : null}
                         asideRef={asideRef}
                         lineOf={lineTextOf}
                         onSelect={(annotation) => {
