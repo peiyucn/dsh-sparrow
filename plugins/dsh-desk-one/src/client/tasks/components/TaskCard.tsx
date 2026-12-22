@@ -11,11 +11,15 @@ import type { SessionChipInfo } from '../../sessions/contract.js'
 import { deskSessionPresentation, type DeskSessionStatusMap } from '../../sessions/status.js'
 import type { JobsLinkApi } from '../../sessions/jobs.js'
 import { useAnchoredPanel } from '../hooks/useAnchoredPanel.js'
+import { useDismissOnOutside } from '../hooks/useDismissOnOutside.js'
 import { readTaskCardUi, writeTaskCardUi } from '../taskCardState.js'
 import type { TaskCardUiState } from '../taskCardState.js'
 import { SessionActivityPopover } from './SessionActivityPopover.js'
 import { TaskSessionChip, sessionStatusText } from './TaskSessionChip.js'
 import { autoGrow, daysUntil, hasRunningSession } from './taskCardUtils.js'
+import { TaskCardActions } from './TaskCardActions.js'
+import { TaskColorMenu } from './TaskColorMenu.js'
+import { TaskDueControl } from './TaskDueControl.js'
 
 interface TaskCardProps {
   readonly task: DeskTask
@@ -113,63 +117,9 @@ export function TaskCard({
   }, [editing])
 
 
-  useEffect(() => {
-    if (!paletteOpen) return
-    const onPointerDown = (event: PointerEvent): void => {
-      const target = event.target
-      if (target instanceof Element
-        && (target.closest('.dsh-task-color-pop') !== null || target.closest('[data-color-anchor]') !== null)) return
-      setPaletteOpen(false)
-    }
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setPaletteOpen(false)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [paletteOpen])
-
-
-  useEffect(() => {
-    if (!sessionPickerOpen) return
-    const onPointerDown = (event: PointerEvent): void => {
-      const target = event.target
-      if (target instanceof Element
-        && (target.closest('.dsh-task-session-pop') !== null || target.closest('[data-session-anchor]') !== null)) return
-      setSessionPickerOpen(false)
-    }
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setSessionPickerOpen(false)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [sessionPickerOpen])
-
-
-  useEffect(() => {
-    if (activityId === null) return
-    const onPointerDown = (event: PointerEvent): void => {
-      const target = event.target
-      if (target instanceof Element && target.closest('.dsh-task-activity-pop') !== null) return
-      setActivityId(null)
-    }
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setActivityId(null)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [activityId])
+  useDismissOnOutside(paletteOpen, '.dsh-task-color-pop, [data-color-anchor]', () => { setPaletteOpen(false) })
+  useDismissOnOutside(sessionPickerOpen, '.dsh-task-session-pop, [data-session-anchor]', () => { setSessionPickerOpen(false) })
+  useDismissOnOutside(activityId !== null, '.dsh-task-activity-pop', () => { setActivityId(null) })
 
 
   const openActivity = (chip: SessionChipInfo, anchor: HTMLElement): void => {
@@ -194,45 +144,6 @@ export function TaskCard({
   const sessionSearch = sessionQuery.trim().toLowerCase()
   const visibleSessionOptions = sessionOptions.filter(option =>
     sessionSearch === '' || option.title.toLowerCase().includes(sessionSearch))
-
-  const renderActions = (): ReactElement => (
-    <div className="dsh-task-actions" data-confirm={confirmDelete ? 'true' : undefined}>
-      {canArchive
-        ? (
-            <ActionTooltip label={t('task.archive')}>
-              <button
-                type="button"
-                className="dsh-desk-iconbtn dsh-desk-iconbtn-sm"
-                aria-label={t('task.archive')}
-                onClick={() => onArchive(task)}
-              >
-                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-                  <path d="M4 5.5h12v11H4zM3 3.5h14v2H3zM8 9h4" />
-                </svg>
-              </button>
-            </ActionTooltip>
-          )
-        : null}
-      <ActionTooltip label={confirmDelete ? t('task.deleteConfirm') : t('task.delete')}>
-        <button
-          type="button"
-          className="dsh-desk-iconbtn dsh-desk-iconbtn-sm dsh-desk-iconbtn-danger"
-          data-confirm={confirmDelete}
-          aria-label={confirmDelete ? t('task.deleteConfirm') : t('task.delete')}
-          onClick={() => {
-            if (confirmDelete) onDelete(task.id)
-            else setConfirmDelete(true)
-          }}
-          onBlur={() => setConfirmDelete(false)}
-        >
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-            <path d="M4 6.5h12M8 6.5V5h4v1.5M6 6.5l.7 8.5h6.6l.7-8.5M8.5 9v4M11.5 9v4" />
-          </svg>
-          {confirmDelete ? <span className="dsh-desk-confirm-label">{t('task.deleteConfirm')}</span> : null}
-        </button>
-      </ActionTooltip>
-    </div>
-  )
 
   return (
     <article
@@ -326,7 +237,15 @@ export function TaskCard({
                       <span>{task.sessionIds.length}</span>
                     </span>
                   )}
-              {renderActions()}
+              <TaskCardActions
+                task={task}
+                t={t}
+                canArchive={canArchive}
+                confirmDelete={confirmDelete}
+                onConfirmDelete={setConfirmDelete}
+                onArchive={onArchive}
+                onDelete={onDelete}
+              />
             </div>
           )
         : null}
@@ -502,83 +421,32 @@ export function TaskCard({
       {!cardCollapsed
         ? (
             <div className="dsh-task-foot">
-        <ActionTooltip label={t('task.color')}>
-          <button
-            type="button"
-            className="dsh-task-color"
-            data-color-anchor="true"
-            aria-label={t('task.color')}
-            aria-haspopup="true"
-            aria-expanded={paletteOpen}
-            onClick={() => setPaletteOpen(open => !open)}
-          >
-            {behindColors.map((color, position) => (
-              <span
-                key={color}
-                className="dsh-task-color-layer"
-                data-color={color}
-                data-depth={position === 0 ? 2 : 1}
-                aria-hidden="true"
-              />
-            ))}
-            <span className="dsh-task-color-layer" data-color={task.color} data-depth={0} aria-hidden="true" />
-          </button>
-        </ActionTooltip>
-        {paletteOpen
-          ? (
-              <div className="dsh-task-color-pop" role="listbox" aria-label={t('task.color')}>
-                {NOTE_COLORS.map(color => (
-                  <ActionTooltip key={color} label={t(`color.${color}`)}>
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={task.color === color}
-                      className="dsh-task-color-swatch"
-                      data-color={color}
-                      data-active={task.color === color}
-                      aria-label={t(`color.${color}`)}
-                      onClick={() => {
-                        setPaletteOpen(false)
-                        if (color !== task.color) onPatch(task, { color })
-                      }}
-                    />
-                  </ActionTooltip>
-                ))}
-              </div>
-            )
-          : null}
-        {editingDue
-          ? (
-              <input
-                className="dsh-task-due-input"
-                type="date"
-                defaultValue={task.due?.date ?? ''}
-                autoFocus
-                onBlur={(event) => {
-                  setEditingDue(false)
-                  onPatch(task, { due: event.currentTarget.value === '' ? null : { date: event.currentTarget.value } })
-                }}
-              />
-            )
-          : (
-              <button
-                type="button"
-                className="dsh-task-due"
-                data-set={task.due !== undefined}
-                data-overdue={overdue}
-                data-soon={dueSoon}
-                aria-label={task.due === undefined ? t('task.setDue') : `${t('task.due')}: ${task.due.date}`}
-                title={task.due === undefined ? t('task.setDue') : `${t('task.due')}: ${task.due.date}`}
-                onClick={() => setEditingDue(true)}
-              >
-                <svg className="dsh-task-due-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
-                  <rect x="3.5" y="4.5" width="13" height="12" rx="1.5" />
-                  <path d="M3.5 8h13M6.5 3.5v3M13.5 3.5v3" />
-                </svg>
-                {task.due === undefined ? null : <span className="dsh-task-due-date">{task.due.date}</span>}
-              </button>
-            )}
-        {renderActions()}
+        <TaskColorMenu
+          task={task}
+          t={t}
+          paletteOpen={paletteOpen}
+          setPaletteOpen={setPaletteOpen}
+          behindColors={behindColors}
+          onPatch={onPatch}
+        />
+        <TaskDueControl
+          task={task}
+          t={t}
+          overdue={overdue}
+          dueSoon={dueSoon}
+          editingDue={editingDue}
+          setEditingDue={setEditingDue}
+          onPatch={onPatch}
+        />
+        <TaskCardActions
+          task={task}
+          t={t}
+          canArchive={canArchive}
+          confirmDelete={confirmDelete}
+          onConfirmDelete={setConfirmDelete}
+          onArchive={onArchive}
+          onDelete={onDelete}
+        />
       </div>
           )
         : null}
