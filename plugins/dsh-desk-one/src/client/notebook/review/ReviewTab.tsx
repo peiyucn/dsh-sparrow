@@ -13,12 +13,13 @@ import { ReviewHeader } from './components/ReviewHeader.js'
 import { ReviewLayers } from './components/ReviewLayers.js'
 import { ReviewSubmitBar } from './components/ReviewSubmitBar.js'
 import { ReviewSidebar, reviewSidebarGroups } from './components/ReviewSidebar.js'
+import { ReviewOutline } from './components/ReviewOutline.js'
 import { ReviewLeaders } from './components/ReviewLeaders.js'
 import { useReviewDocument } from './hooks/useReviewDocument.js'
 import { useReviewInteraction } from './hooks/useReviewInteraction.js'
 import { useReviewSession } from './hooks/useReviewSession.js'
 import { useReviewFollowLayout } from './hooks/useReviewSidebarLayout.js'
-import { useWideLayout } from './hooks/useWideLayout.js'
+import { OUTLINE_SIDEBAR_MIN_PX, useWideLayout } from './hooks/useWideLayout.js'
 import { isSubmittedAnnotation } from './submitted.js'
 import { readReviewSidebarMode, writeReviewSidebarMode, type ReviewSidebarMode } from './sidebar-mode.js'
 import { dismissReviewStartHint, readReviewStartHintDismissed } from './start-hint.js'
@@ -57,6 +58,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
   const [renderEl, setRenderEl] = useState<HTMLDivElement | null>(null)
   const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null)
   const wide = useWideLayout(stageEl)
+  const outlineWide = useWideLayout(stageEl, OUTLINE_SIDEBAR_MIN_PX)
   const asideRef = useRef<HTMLElement | null>(null)
   const [sidebarMode, setSidebarMode] = useState<ReviewSidebarMode>(() => readReviewSidebarMode())
   const followEnabled = wide && sidebarMode === 'follow'
@@ -220,6 +222,9 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
             )
           : (
               <div className="dsh-desk-review-stage" ref={setStageEl}>
+                {outlineWide
+                  ? <ReviewOutline t={t} container={renderEl} contentKey={data.currentText} />
+                  : null}
                 <ReviewDocumentView
                   t={t}
                   page={data.page}

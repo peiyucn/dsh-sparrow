@@ -30,6 +30,7 @@
   - 跟随卡片展示行号（当前解析行，文档改动后随重映射更新）、引用（两行截断）与意见；`.dsh-desk-review-aside-body` 在跟随模式隐藏滚动条并保持 `overflow-y: auto`，避免双滚动条。未解析批注不进入轨道，栏头下方出现提示条「有 N 条批注无法定位，可切到列表查看」+「列表」按钮。没有可定位批注时显示空态。
   - 跟随轨道承载**原有批注**的编辑输入框：点击「编辑」后替换该锚点的卡片为输入框（hook 在输入框超出侧栏视口时只在预览容器内滚动正文把它完整露出）；保存后恢复卡片并更新。**新建批注**不进入跟随轨道，始终在正文选区处就地输入，保存后按跟随规则出现卡片；因此打开新建输入框不会重排侧栏或为了露出侧栏编辑器而滚动正文。
   - 底部批注 / 改动 / 记录浮层打开时只清空高亮、隐藏引导线，不卸载跟随布局或让侧栏重排；关闭浮层后高亮 / 引导线恢复。
+- **宽屏 Markdown 目录栏**：`.dsh-desk-review-stage` 的宽度达到 `1180px` 时，在正文左侧再显示 `200px` 宽的「目录」栏（`ReviewOutline`）；`920–1179px` 只显示右侧批注栏，`< 920px` 两者都隐藏。目录从渲染后的 `.dsh-desk-review-markdown` 读取 `h1`–`h6` 标题（`innerText` 折叠空白），按文档顺序列出并按最小标题级别缩进（最多 4 级）；`MutationObserver` 在标题异步渲染 / 重排后重建，没有标题时不渲染目录栏。正文滚动时按容器上部 56–140px 的阅读线取最后一个越过的标题作为当前章节（滚动到底时取最后一个），当前项带 `data-active` 与 `aria-current="location"`，以官方蓝色浅底 + 左侧竖条高亮；目录列表自身在上 / 下边界自动滚动，保证当前项可见。点击目录项会把对应标题滚动到容器上部约 28–72px 的舒适位置并立即高亮；目录只影响正文滚动，不改变批注锚点 / 高亮 / 跟随轨道的逻辑。
 - **编辑与无锚点兜底**：
   - 从底部列表点「编辑」会先收起底部浮层，再打开批注输入框并预填原意见：宽屏有右栏时输入框回到右栏（列表末尾 / 跟随替换该锚点卡片），窄屏仍在正文锚点处就地打开；不会再出现列表开着、整层被隐藏导致看不见输入框的情况。
   - 锚点找不到（旧草稿引用失效、文档改动后无法唯一确认、直接失败）仍可点列表「编辑」：输入框以预览区顶部的可见兜底浮层出现（`.dsh-desk-review-inline-fallback`），有内容取消仍二次确认；可正常保存 / 取消，不会进入没有输入框却拦住新选区的状态。没有锚点时表单不带行号，不再把旧行号当确定位置展示。
@@ -50,9 +51,11 @@
 - `src/client/notebook/review/components/ReviewSidebar.tsx`、`ReviewLeaders.tsx`、`sidebar-groups.ts`、`sidebar-mode.ts`：列表 / 跟随两态侧栏、锚点分组、已有批注编辑输入框、引导线 SVG、`localStorage` 模式记忆。
 - `src/client/notebook/review/components/InlineAnnotations.tsx`：始终渲染选区「批注」浮钮与新建输入框；原有批注的打开卡片 / 编辑输入框由 `showExisting` 控制（仅窄屏渲染）；按活动 Range 在内容坐标测量，无锚点 composer 走可见 fallback。
 - `src/client/notebook/review/components/ReviewDocumentView.tsx`：用 `.dsh-desk-review-markdown` 包住 `MarkdownText`。
+- `src/client/notebook/review/outline.ts`、`hooks/useReviewOutline.ts`、`components/ReviewOutline.tsx`（新）：h1–h6 提取、当前章节计算、目录跟随滚动、点击跳转。
+- `src/client/notebook/review/hooks/useWideLayout.ts`：新增 `OUTLINE_SIDEBAR_MIN_PX = 1180`、`OUTLINE_SIDEBAR_WIDTH_PX = 200`、`isWideOutlineLayout`。
 - `src/client/notebook/review/ReviewTab.tsx`、`types.ts`、`format.ts`、`review-styles.ts`：传递新锚点 / Range / openGroup / selectionRange，始终渲染 InlineAnnotations 并传 `showExisting={!wide}`，只把已有批注的编辑输入框传给右栏（新建批注始终就地）；接入宽屏侧栏与跟随引导线，移除像素 mark 样式并加无锚点兜底。
 - `src/notebook-contract.ts`：`DraftAnnotation.textAnchor?: DraftTextAnchor`；`DraftTextAnchor` 新增可选 `before/after/startLine/endLine`；`quoteOccurrence` 保留给旧数据读取。
-- `test/client/review-anchor-source.test.ts`（新）、`review-inline-anchor.test.ts`、`review-format.test.ts`、`review-submitted.test.ts`、`review-sidebar.test.ts`、`review-edit-mode.test.ts`、`test/structure/revision-toolbar.test.ts`。
+- `test/client/review-anchor-source.test.ts`（新）、`review-outline.test.ts`（新）、`review-inline-anchor.test.ts`、`review-format.test.ts`、`review-submitted.test.ts`、`review-sidebar.test.ts`、`review-edit-mode.test.ts`、`test/structure/revision-toolbar.test.ts`。
 
 ## 验收
 
@@ -68,7 +71,8 @@
 10. 宽屏列表 / 跟随模式：新建批注始终在正文选区处就地输入，不进入右栏、不重排轨道、不因右栏额外滚动正文，保存后关闭输入框并归位到右栏；点击右栏条目 / 高亮只高亮右栏活动组，不在正文重复出现原有卡片；编辑原有批注时输入框在右栏（列表末尾 / 跟随替换卡片）而不在正文；窄屏无右栏时原有批注的卡片 / 输入框仍在正文原位。未定位批注提示可切到列表。底部批注 / 改动 / 记录浮层打开时侧栏不重排，只隐藏引导线 / 高亮；关闭后恢复。
 11. 批注强调色在深浅主题使用 warning 橙色 token，diff 红绿与官方蓝色按钮不受影响；操作按钮同高对齐。
 12. 选中文字后出现的「批注」浮钮定位在 `.dsh-desk-review-rendered` 的内容坐标里，随正文滚轮与选中文字一起移动，不再停在某个视口位置；点击后打开就地输入框。
-13. `verify` 全绿（typecheck / build / test / package），并已在浏览器验证重复引用新增、文档插入行后自动重映射、引用被改掉后保留未定位提示、跟随模式滚动 / 引导线、选区浮钮随滚动、列表 / 跟随两种模式下的就地新建与编辑以及保存后归位。
+13. 宽度达到 `1180px` 时左侧显示 Markdown 目录栏（和右侧批注栏并存），`920–1179px` 只显示右侧批注栏，低于 `920px` 两者都不显示。目录按文档顺序完整列出当前标题并按 h1–h6 层级缩进；正文滚动时只高亮当前章节，目录列表自身滚动以保持当前项可见；点击目录项把对应标题滚到正文上部约 28–72px 并立即高亮。没有标题的文档不显示空目录。
+14. `verify` 全绿（typecheck / build / test / package），并已在浏览器验证重复引用新增、文档插入行后自动重映射、引用被改掉后保留未定位提示、跟随模式滚动 / 引导线、选区浮钮随滚动、列表 / 跟随两种模式下的就地新建与编辑以及保存后归位、目录当前章节跟随与点击跳转。
 
 ## 非目标
 

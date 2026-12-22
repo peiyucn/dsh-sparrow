@@ -3,6 +3,8 @@
 export const zh = {
   'review.annotate': '批注',
   'review.asideActions': '批注操作',
+  'review.outlineLabel': '文档目录',
+  'review.outlineTitle': '目录',
   'review.asideEmpty': '选中正文即可添加批注',
   'review.asideFollowEmpty': '当前正文没有可定位的批注',
   'review.asideFollowUnplaced': '有 {count} 条批注无法定位，可切到列表查看',
@@ -80,6 +82,8 @@ export const zh = {
 export const en = {
   'review.annotate': 'Annotate',
   'review.asideActions': 'Annotation actions',
+  'review.outlineLabel': 'Document contents',
+  'review.outlineTitle': 'Contents',
   'review.asideEmpty': 'Select text to add an annotation',
   'review.asideFollowEmpty': 'No annotation can be positioned in the document',
   'review.asideFollowUnplaced': '{count} annotations cannot be located; switch to List to view them',

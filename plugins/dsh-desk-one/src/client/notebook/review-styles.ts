@@ -177,6 +177,91 @@ export const REVIEW_CSS = `
   padding: 10px 2px 12px;
   overflow: hidden;
 }
+.dsh-desk-review-outline {
+  flex: 0 0 200px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin-right: 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.1));
+  border-radius: var(--dsw-radius-sm, 8px);
+  background: var(--dsw-alias-bg-layer-1, rgba(0, 0, 0, 0.02));
+  overflow: hidden;
+}
+.dsh-desk-review-outline-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2, rgba(0, 0, 0, 0.08));
+  color: var(--dsw-alias-label-primary, #1f2329);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.dsh-desk-review-outline-title {
+  flex: none;
+}
+.dsh-desk-review-outline-count {
+  flex: none;
+  margin-left: auto;
+  color: var(--dsw-alias-label-tertiary, #8a919f);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+.dsh-desk-review-outline-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 4px 8px;
+  scrollbar-width: thin;
+}
+.dsh-desk-review-outline-item {
+  appearance: none;
+  position: relative;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #6b7280);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.dsh-desk-review-outline-item:hover {
+  background: color-mix(in srgb, var(--dsw-alias-label-primary, #1f2329) 6%, transparent);
+  color: var(--dsw-alias-label-primary, #1f2329);
+}
+.dsh-desk-review-outline-item[data-active='true'] {
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 12%, transparent);
+  color: var(--dsw-alias-label-primary, #1f2329);
+  font-weight: 600;
+}
+.dsh-desk-review-outline-item[data-active='true']::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--dsw-alias-state-business-primary, #4176e6);
+}
+.dsh-desk-review-outline-item:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary, #4176e6);
+  outline-offset: -2px;
+}
 .dsh-desk-review-aside {
   flex: 0 0 272px;
   box-sizing: border-box;
