@@ -1,4 +1,8 @@
 import type { DraftAnnotation, DraftTextAnchor } from '../../../notebook-contract.js'
+import {
+  ANCHOR_CONTEXT_CHARS, annotateRenderedOccurrences, chooseRemappedOccurrence, findSourceQuoteCandidates,
+  lineRangeForOccurrence, makeTextAnchor, renderedQuoteOccurrences, type RenderedQuoteOccurrence,
+} from './anchor-source.js'
 
 
 export interface InlineAnchor {
@@ -28,7 +32,9 @@ export interface ReviewTextIndex {
   readonly haystack: string
   readonly locateQuote: (quote: string, occurrence?: number) => Range | null
   readonly locateAnchor: (anchor: DraftTextAnchor, quote: string) => Range | null
-  readonly anchorForRange: (range: Range, quote: string, documentHash: string) => DraftTextAnchor | null
+  readonly locateAnchorInSource: (anchor: DraftTextAnchor, quote: string, source: string, documentHash: string) => { readonly range: Range; readonly anchor: DraftTextAnchor } | null
+  readonly anchorForRange: (range: Range, quote: string, documentHash: string, source?: string) => DraftTextAnchor | null
+  readonly lineOfRange: (range: Range, quote: string, source: string) => { readonly startLine: number; readonly endLine: number } | undefined
 }
 
 
@@ -221,12 +227,7 @@ export function createReviewTextIndex(root: HTMLElement): ReviewTextIndex {
     return rangeForIndices(start, start + needle.length)
   }
 
-  const locateAnchor = (anchor: DraftTextAnchor, quote: string): Range | null => {
-    if (!anchorMatchesQuote(haystack, anchor, quote)) return null
-    return rangeForIndices(anchor.start, anchor.end)
-  }
-
-  const anchorForRange = (range: Range, quote: string, documentHash: string): DraftTextAnchor | null => {
+  const hitAt = (range: Range, quote: string): RenderedQuoteOccurrence | null => {
     const needle = normalizeQuote(quote)
     if (needle === '') return null
     const startRaw = rangeStartRawIndex(range, nodes, nodeRawStarts)
@@ -241,10 +242,89 @@ export function createReviewTextIndex(root: HTMLElement): ReviewTextIndex {
     }
     const start = haystack.indexOf(needle, firstChar)
     if (start < 0) return null
-    return { start, end: start + needle.length, documentHash }
+    const end = start + needle.length
+    let occurrence = 0
+    let from = 0
+    while (from < start) {
+      const found = haystack.indexOf(needle, from)
+      if (found < 0 || found >= start) break
+      occurrence += 1
+      from = found + 1
+    }
+    return {
+      occurrence,
+      start,
+      end,
+      before: haystack.slice(Math.max(0, start - ANCHOR_CONTEXT_CHARS), start),
+      after: haystack.slice(end, end + ANCHOR_CONTEXT_CHARS),
+    }
   }
 
-  return { haystack, locateQuote, locateAnchor, anchorForRange }
+  const locateAnchor = (anchor: DraftTextAnchor, quote: string): Range | null => {
+    if (!anchorMatchesQuote(haystack, anchor, quote)) return null
+    return rangeForIndices(anchor.start, anchor.end)
+  }
+
+  const anchorForRange = (
+    range: Range,
+    quote: string,
+    documentHash: string,
+    source?: string,
+  ): DraftTextAnchor | null => {
+    const hit = hitAt(range, quote)
+    if (hit === null) return null
+    const lines = source === undefined ? undefined : lineRangeForOccurrence(haystack, source, quote, hit)
+    return makeTextAnchor({ start: hit.start, end: hit.end, documentHash, occurrence: hit, lines })
+  }
+
+  const lineOfRange = (
+    range: Range,
+    quote: string,
+    source: string,
+  ): { readonly startLine: number; readonly endLine: number } | undefined => {
+    const hit = hitAt(range, quote)
+    if (hit === null) return undefined
+    return lineRangeForOccurrence(haystack, source, quote, hit)
+  }
+
+  const locateAnchorInSource = (
+    anchor: DraftTextAnchor,
+    quote: string,
+    source: string,
+    documentHash: string,
+  ): { readonly range: Range; readonly anchor: DraftTextAnchor } | null => {
+    const sourceCandidates = findSourceQuoteCandidates(source, quote)
+    const annotated = annotateRenderedOccurrences(renderedQuoteOccurrences(haystack, quote), sourceCandidates)
+    const exact = anchorMatchesQuote(haystack, anchor, quote)
+      ? annotated.find(item => item.start === anchor.start && item.end === anchor.end)
+      : undefined
+    if (exact !== undefined) {
+      const range = rangeForIndices(exact.start, exact.end)
+      if (range === null) return null
+      const lines = exact.startLine === undefined ? undefined : { startLine: exact.startLine, endLine: exact.endLine ?? exact.startLine }
+      return {
+        range,
+        anchor: makeTextAnchor({ start: exact.start, end: exact.end, documentHash, occurrence: exact, lines }),
+      }
+    }
+    const chosen = chooseRemappedOccurrence(annotated, {
+      before: anchor.before,
+      after: anchor.after,
+      startLine: anchor.startLine,
+    })
+    if (chosen === null) return null
+    const occurrence = annotated.find(item => item.occurrence === chosen)
+    if (occurrence === undefined) return null
+    const range = rangeForIndices(occurrence.start, occurrence.end)
+    if (range === null) return null
+    const lines = occurrence.startLine === undefined ? undefined : { startLine: occurrence.startLine, endLine: occurrence.endLine ?? occurrence.startLine }
+    return {
+      range,
+      anchor: makeTextAnchor({ start: occurrence.start, end: occurrence.end, documentHash, occurrence, lines }),
+    }
+  }
+
+  return { haystack, locateQuote, locateAnchor, locateAnchorInSource, anchorForRange, lineOfRange }
 }
 
 

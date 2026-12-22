@@ -50,6 +50,7 @@ export interface ReviewInteractionController {
   readonly openRange: Range | null
   readonly composerRange: Range | null
   readonly resolvedAnnotations: readonly ResolvedAnnotation[]
+  readonly lineForAnnotation: (annotation: DraftAnnotation) => { readonly startLine: number; readonly endLine: number } | undefined
   readonly setOverlay: (overlay: OverlayKind | null) => void
   readonly toggleOverlay: (kind: OverlayKind) => void
   readonly openOverlay: (kind: OverlayKind) => void
@@ -90,13 +91,30 @@ export function useReviewInteraction(input: {
   const composerRef = useRef<HTMLDivElement | null>(null)
   const floatRef = useRef<HTMLButtonElement | null>(null)
   const documentHash = useMemo(() => textFingerprint(data.currentText), [data.currentText])
+  const handleAnchorRemap = useCallback((updates: readonly { readonly id: string; readonly anchor: DraftTextAnchor }[]): void => {
+    if (updates.length === 0) return
+    const byId = new Map(updates.map(update => [update.id, update.anchor]))
+    const next = annotations.filter(annotation => !isSubmittedAnnotation(annotation) || annotation.submittedHash === documentHash).map((annotation) => {
+      const anchor = byId.get(annotation.id)
+      if (anchor === undefined) return annotation
+      const { startLine: _startLine, endLine: _endLine, ...base } = annotation
+      return {
+        ...base,
+        textAnchor: anchor,
+        ...anchor.startLine === undefined ? {} : { startLine: anchor.startLine, endLine: anchor.endLine ?? anchor.startLine },
+      }
+    })
+    persist(next)
+  }, [annotations, documentHash, persist])
   const anchors = useReviewAnchors({
     container,
     contentKey: data.currentText,
     annotations,
     documentHash,
+    sourceText: data.currentText,
     activeAnnotationId: openAnnotationId,
     hidden: overlay !== null,
+    onRemap: handleAnchorRemap,
   })
 
 
@@ -167,11 +185,11 @@ export function useReviewInteraction(input: {
     const textAnchor = anchors.anchorForRange(liveRange, quote)
     if (textAnchor === null) return
     const rect = liveRange.getBoundingClientRect()
-    const range = locateQuoteInSource(data.currentText, quote)
+    const range = anchors.lineForRange(liveRange, quote)
     setOpenAnnotationId(null)
     setSelection({
       quote,
-      ...range === undefined ? {} : { startLine: range.start, endLine: range.end },
+      ...range === undefined ? {} : { startLine: range.startLine, endLine: range.endLine },
       textAnchor,
       rect: { top: rect.top, left: rect.left },
     })
@@ -227,12 +245,21 @@ export function useReviewInteraction(input: {
     const previous = activeComposer.editingId === undefined
       ? undefined
       : annotations.find(item => item.id === activeComposer.editingId)
-    const located = activeComposer.startLine === undefined
+    const currentRange = activeComposer.editingId !== undefined
+      ? anchors.rangeForId(activeComposer.editingId)
+      : anchors.rangeForTarget({
+          quote: activeComposer.quote,
+          ...activeComposer.quoteOccurrence === undefined ? {} : { quoteOccurrence: activeComposer.quoteOccurrence },
+          ...activeComposer.textAnchor === undefined ? {} : { textAnchor: activeComposer.textAnchor },
+        })
+    const currentAnchor = currentRange === null ? null : anchors.anchorForRange(currentRange, activeComposer.quote)
+    const currentLines = currentRange === null ? undefined : anchors.lineForRange(currentRange, activeComposer.quote)
+    const located = activeComposer.startLine === undefined && currentLines === undefined
       ? locateQuoteInSource(data.currentText, activeComposer.quote)
       : undefined
-    const startLine = activeComposer.startLine ?? located?.start
-    const endLine = activeComposer.endLine ?? located?.end
-    const textAnchor = activeComposer.textAnchor ?? previous?.textAnchor
+    const startLine = currentLines?.startLine ?? activeComposer.startLine ?? located?.start ?? activeComposer.textAnchor?.startLine
+    const endLine = currentLines?.endLine ?? activeComposer.endLine ?? located?.end ?? activeComposer.textAnchor?.endLine
+    const textAnchor = currentAnchor ?? activeComposer.textAnchor ?? previous?.textAnchor
     const quoteOccurrence = textAnchor === undefined
       ? activeComposer.quoteOccurrence ?? previous?.quoteOccurrence
       : undefined
@@ -257,7 +284,7 @@ export function useReviewInteraction(input: {
     setOpenAnnotationId(null)
     setSelection(null)
     window.getSelection()?.removeAllRanges()
-  }, [annotations, data.currentText, notebook, persist, sessionId, target])
+  }, [anchors, annotations, data.currentText, notebook, persist, sessionId, target])
   const submitAll = useCallback((): boolean => {
     if (target === undefined || annotations.length === 0) return false
     const text = annotationMessage(target.path, annotations)
@@ -321,6 +348,7 @@ export function useReviewInteraction(input: {
     openRange,
     composerRange,
     resolvedAnnotations: anchors.resolved,
+    lineForAnnotation: anchors.lineForAnnotation,
     setOverlay,
     toggleOverlay: (kind) => setOverlay(current => current === kind ? null : kind),
     openOverlay: (kind) => setOverlay(kind),

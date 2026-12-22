@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { DraftAnnotation, DraftTextAnchor } from '../../../../notebook-contract.js'
 import { createReviewTextIndex, type ResolvedAnnotation, type ReviewTextIndex } from '../inline-anchor.js'
 
@@ -17,6 +17,8 @@ export interface ReviewAnchors {
   readonly resolved: readonly ResolvedAnnotation[]
   readonly anchorForRange: (range: Range, quote: string) => DraftTextAnchor | null
   readonly anchorForAnnotation: (annotation: DraftAnnotation) => DraftTextAnchor | null
+  readonly lineForAnnotation: (annotation: DraftAnnotation) => { readonly startLine: number; readonly endLine: number } | undefined
+  readonly lineForRange: (range: Range, quote: string) => { readonly startLine: number; readonly endLine: number } | undefined
   readonly rangeForTarget: (target: AnchorTarget, annotationId?: string) => Range | null
   readonly rangeForId: (id: string | null | undefined) => Range | null
   readonly groupForId: (id: string | null | undefined) => readonly DraftAnnotation[]
@@ -29,6 +31,7 @@ interface IndexState {
   readonly container: HTMLElement
   readonly contentKey: string
   readonly index: ReviewTextIndex
+  readonly domVersion: number
 }
 
 
@@ -37,10 +40,12 @@ export function useReviewAnchors(input: {
   readonly contentKey: string
   readonly annotations: readonly DraftAnnotation[]
   readonly documentHash: string
+  readonly sourceText?: string
   readonly activeAnnotationId: string | null
   readonly hidden: boolean
+  readonly onRemap?: (updates: readonly { readonly id: string; readonly anchor: DraftTextAnchor }[]) => void
 }): ReviewAnchors {
-  const { container, contentKey, annotations, documentHash, activeAnnotationId, hidden } = input
+  const { container, contentKey, annotations, documentHash, sourceText, activeAnnotationId, hidden, onRemap } = input
   const [indexState, setIndexState] = useState<IndexState | null>(null)
   const [domVersion, setDomVersion] = useState(0)
   const highlightId = useId().replace(/[^a-zA-Z0-9_-]/gu, '')
@@ -52,7 +57,7 @@ export function useReviewAnchors(input: {
       setIndexState(null)
       return
     }
-    setIndexState({ container, contentKey, index: createReviewTextIndex(container) })
+    setIndexState({ container, contentKey, index: createReviewTextIndex(container), domVersion })
   }, [container, contentKey, domVersion])
 
   useLayoutEffect(() => {
@@ -75,31 +80,63 @@ export function useReviewAnchors(input: {
   }, [container])
 
   const index = indexState !== null && indexState.container === container && indexState.contentKey === contentKey
+    && indexState.domVersion === domVersion
     ? indexState.index
     : null
+  const onRemapRef = useRef(onRemap)
+  onRemapRef.current = onRemap
 
-  const resolved = useMemo<readonly ResolvedAnnotation[]>(() => {
-    if (index === null) return []
+  const computed = useMemo<{
+    readonly resolved: readonly ResolvedAnnotation[]
+    readonly updates: readonly { readonly id: string; readonly anchor: DraftTextAnchor }[]
+  }>(() => {
+    if (index === null) return { resolved: [], updates: [] }
     const next: ResolvedAnnotation[] = []
+    const updates: { readonly id: string; readonly anchor: DraftTextAnchor }[] = []
     for (const annotation of annotations) {
       let range: Range | null = null
+      let anchor: DraftTextAnchor | null = null
       if (annotation.textAnchor !== undefined) {
-        if (annotation.textAnchor.documentHash === documentHash) {
+        if (sourceText !== undefined) {
+          const located = index.locateAnchorInSource(annotation.textAnchor, annotation.quote, sourceText, documentHash)
+          if (located !== null) {
+            range = located.range
+            anchor = located.anchor
+          }
+        } else if (annotation.textAnchor.documentHash === documentHash) {
           range = index.locateAnchor(annotation.textAnchor, annotation.quote)
+        }
+        if (range !== null && anchor !== null) {
+          const previous = annotation.textAnchor
+          const changed = previous.before !== anchor.before || previous.after !== anchor.after
+            || previous.startLine !== anchor.startLine || previous.endLine !== anchor.endLine
+            || previous.start !== anchor.start || previous.end !== anchor.end
+            || previous.documentHash !== anchor.documentHash
+          if (changed) updates.push({ id: annotation.id, anchor })
+        } else if (anchor === null) {
+          const target = annotation
+          range = target.textAnchor === undefined ? null : index.locateAnchor(target.textAnchor, annotation.quote)
+          if (range !== null) anchor = index.anchorForRange(range, annotation.quote, documentHash, sourceText)
         }
       } else {
         range = index.locateQuote(annotation.quote, annotation.quoteOccurrence ?? 0)
         if (range === null && (annotation.quoteOccurrence ?? 0) !== 0) {
           range = index.locateQuote(annotation.quote, 0)
         }
+        if (range !== null) anchor = index.anchorForRange(range, annotation.quote, documentHash, sourceText)
       }
-      if (range === null) continue
-      const anchor = index.anchorForRange(range, annotation.quote, documentHash)
-      if (anchor === null) continue
+      if (range === null || anchor === null) continue
       next.push({ annotation, range, key: `${anchor.start}:${anchor.end}`, anchor })
     }
-    return next
-  }, [annotations, documentHash, index])
+    return { resolved: next, updates }
+  }, [annotations, documentHash, index, sourceText])
+
+  useEffect(() => {
+    if (computed.updates.length === 0) return
+    onRemapRef.current?.(computed.updates)
+  }, [computed.updates, onRemapRef])
+
+  const resolved = computed.resolved
 
   const activeKey = activeAnnotationId === null
     ? null
@@ -165,7 +202,17 @@ export function useReviewAnchors(input: {
 
   const anchorForRange = (range: Range, quote: string): DraftTextAnchor | null => {
     if (index === null) return null
-    return index.anchorForRange(range, quote, documentHash)
+    return index.anchorForRange(range, quote, documentHash, sourceText)
+  }
+
+  const lineForAnnotation = (annotation: DraftAnnotation): { readonly startLine: number; readonly endLine: number } | undefined => {
+    const item = resolved.find(entry => entry.annotation.id === annotation.id)
+    if (item === undefined) return undefined
+    if (item.anchor.startLine !== undefined) {
+      return { startLine: item.anchor.startLine, endLine: item.anchor.endLine ?? item.anchor.startLine }
+    }
+    if (sourceText === undefined) return undefined
+    return index?.lineOfRange(item.range, annotation.quote, sourceText)
   }
 
   const rangeForTarget = (target: AnchorTarget, annotationId?: string): Range | null => {
@@ -174,6 +221,9 @@ export function useReviewAnchors(input: {
     }
     if (index === null) return null
     if (target.textAnchor !== undefined) {
+      if (sourceText !== undefined) {
+        return index.locateAnchorInSource(target.textAnchor, target.quote, sourceText, documentHash)?.range ?? null
+      }
       if (target.textAnchor.documentHash !== documentHash) return null
       return index.locateAnchor(target.textAnchor, target.quote)
     }
@@ -197,6 +247,11 @@ export function useReviewAnchors(input: {
   const groupKeyForId = (id: string | null | undefined): string | null => {
     if (id === null || id === undefined) return null
     return resolved.find(item => item.annotation.id === id)?.key ?? null
+  }
+
+  const lineForRange = (range: Range, quote: string): { readonly startLine: number; readonly endLine: number } | undefined => {
+    if (index === null || sourceText === undefined) return undefined
+    return index.lineOfRange(range, quote, sourceText)
   }
 
   const anchorForAnnotation = (annotation: DraftAnnotation): DraftTextAnchor | null => {
@@ -229,6 +284,8 @@ export function useReviewAnchors(input: {
     resolved,
     anchorForRange,
     anchorForAnnotation,
+    lineForAnnotation,
+    lineForRange,
     rangeForTarget,
     rangeForId,
     groupForId,

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  isSubmittedAnnotation, submittedFileFingerprint, textFingerprint,
+  isSubmittedAnnotation, submittedFileFingerprint, textFingerprint, unsubmittedAnnotations,
 } from '../../lib/client/notebook/review/submitted.js'
 
 
@@ -28,6 +28,16 @@ describe('已提交批注等待文件修改', () => {
     const submitted = { submittedAt: '2026-12-17T00:01:00.000Z', submittedHash: 'hash:5' }
     assert.equal(submittedFileFingerprint([annotation(), annotation(submitted)]), 'hash:5')
     assert.equal(submittedFileFingerprint([annotation()]), undefined)
+  })
+
+  it('文件变化后只移除已提交批注，保留尚未交给 AI 的批注', () => {
+    const submitted = { submittedAt: '2026-12-17T00:01:00.000Z', submittedHash: 'hash:5' }
+    const old = annotation({ id: 'old', ...submitted })
+    const pending = annotation({ id: 'pending' })
+    const pendingLater = annotation({ id: 'pending-later', startLine: 9, endLine: 9 })
+    assert.deepEqual(unsubmittedAnnotations([old, pending, pendingLater]).map(item => item.id), ['pending', 'pending-later'])
+    assert.deepEqual(unsubmittedAnnotations([old]).map(item => item.id), [])
+    assert.equal(unsubmittedAnnotations([pending]).length, 1)
   })
 
   it('文本指纹在内容变化时变化，稳定输入稳定输出', () => {

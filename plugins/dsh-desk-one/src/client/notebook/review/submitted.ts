@@ -11,6 +11,11 @@ export function submittedFileFingerprint(annotations: readonly DraftAnnotation[]
 }
 
 
+export function unsubmittedAnnotations(annotations: readonly DraftAnnotation[]): readonly DraftAnnotation[] {
+  return annotations.filter(annotation => !isSubmittedAnnotation(annotation))
+}
+
+
 export function textFingerprint(text: string): string {
   let hash = 2166136261
   for (let index = 0; index < text.length; index += 1) {

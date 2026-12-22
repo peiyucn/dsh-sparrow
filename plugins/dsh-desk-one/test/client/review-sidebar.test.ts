@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { isWideAnnotationLayout, ANNOTATION_SIDEBAR_MIN_PX } from '../../lib/client/notebook/review/hooks/useWideLayout.js'
-import { isSidebarGroupActive, reviewSidebarGroups } from '../../lib/client/notebook/review/components/ReviewSidebar.js'
+import { isSidebarGroupActive, reviewSidebarGroups } from '../../lib/client/notebook/review/sidebar-groups.js'
 import { nextOpenAnnotationId } from '../../lib/client/notebook/review/hooks/useReviewInteraction.js'
+import { normalizeSidebarMode } from '../../lib/client/notebook/review/sidebar-mode.js'
+import { followLeaderPath, stackFollowItems } from '../../lib/client/notebook/review/hooks/useReviewSidebarLayout.js'
 
 
 const annotation = (id: string, start: number, end: number, quote = '重复') => ({
@@ -64,5 +66,56 @@ describe('宽屏批注侧栏纯逻辑', () => {
     assert.equal(nextOpenAnnotationId('a1', a1, groupKeyOf), null)
     assert.equal(nextOpenAnnotationId('a1', b1, groupKeyOf), 'b1')
     assert.equal(nextOpenAnnotationId('b1', undefined, groupKeyOf), null)
+  })
+
+  it('展示模式只接受 list / follow，缺省为列表并用 localStorage 记住', () => {
+    assert.equal(normalizeSidebarMode('follow'), 'follow')
+    assert.equal(normalizeSidebarMode('list'), 'list')
+    assert.equal(normalizeSidebarMode(undefined), 'list')
+    assert.equal(normalizeSidebarMode('weird'), 'list')
+  })
+})
+
+describe('跟随模式排列算法', () => {
+  it('按正文位置排序并保留间距，不重叠', () => {
+    const placed = stackFollowItems([
+      { key: 'b', top: 200, height: 60 },
+      { key: 'a', top: 100, height: 60 },
+    ])
+    assert.deepEqual(placed, [
+      { key: 'a', top: 100, height: 60 },
+      { key: 'b', top: 200, height: 60 },
+    ])
+  })
+
+  it('两张卡片位置重叠时后者下移，保持 gap', () => {
+    const placed = stackFollowItems([
+      { key: 'a', top: 100, height: 60 },
+      { key: 'b', top: 110, height: 40 },
+    ])
+    assert.deepEqual(placed, [
+      { key: 'a', top: 100, height: 60 },
+      { key: 'b', top: 168, height: 40 },
+    ])
+  })
+
+  it('排序后逆序或乱序输入也保持稳定', () => {
+    const placed = stackFollowItems([
+      { key: 'c', top: 20, height: 30 },
+      { key: 'a', top: 20, height: 30 },
+      { key: 'b', top: 5, height: 20 },
+    ])
+    assert.deepEqual(placed, [
+      { key: 'b', top: 6, height: 20 },
+      { key: 'c', top: 34, height: 30 },
+      { key: 'a', top: 72, height: 30 },
+    ])
+  })
+
+  it('引导线是平滑三次贝塞尔，从正文锚点向右进入侧栏', () => {
+    const path = followLeaderPath(100, 20, 300, 40)
+    assert.match(path, /^M 100 20 C /u)
+    assert.match(path, /300 40$/u)
+    assert.equal(followLeaderPath(100, 20, 300, 40), followLeaderPath(100, 20, 300, 40))
   })
 })

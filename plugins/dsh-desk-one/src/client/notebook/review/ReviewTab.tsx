@@ -1,6 +1,6 @@
 
 
-import { useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import type { DraftAnnotation } from '../../../notebook-contract.js'
 import { writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -13,11 +13,14 @@ import { ReviewHeader } from './components/ReviewHeader.js'
 import { ReviewLayers } from './components/ReviewLayers.js'
 import { ReviewSubmitBar } from './components/ReviewSubmitBar.js'
 import { ReviewSidebar, reviewSidebarGroups } from './components/ReviewSidebar.js'
+import { ReviewLeaders } from './components/ReviewLeaders.js'
 import { useReviewDocument } from './hooks/useReviewDocument.js'
 import { useReviewInteraction } from './hooks/useReviewInteraction.js'
 import { useReviewSession } from './hooks/useReviewSession.js'
+import { FOLLOW_COMPOSER_KEY, useReviewFollowLayout } from './hooks/useReviewSidebarLayout.js'
 import { useWideLayout } from './hooks/useWideLayout.js'
 import { isSubmittedAnnotation } from './submitted.js'
+import { readReviewSidebarMode, writeReviewSidebarMode, type ReviewSidebarMode } from './sidebar-mode.js'
 import { dismissReviewStartHint, readReviewStartHintDismissed } from './start-hint.js'
 import type { NoteReviewParams } from '../review-bridge.js'
 import type { NoteReviewInjected } from './types.js'
@@ -54,15 +57,18 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
   const [renderEl, setRenderEl] = useState<HTMLDivElement | null>(null)
   const [stageEl, setStageEl] = useState<HTMLDivElement | null>(null)
   const wide = useWideLayout(stageEl)
+  const asideRef = useRef<HTMLElement | null>(null)
+  const [sidebarMode, setSidebarMode] = useState<ReviewSidebarMode>(() => readReviewSidebarMode())
+  const followEnabled = wide && sidebarMode === 'follow'
   const data = useReviewDocument({ notebook, sessionId, target, tabVisible: info.tab.visible, t })
   const review = useReviewInteraction({ t, notebook, bridge, sessionId, target, container: renderEl, data })
   const [startHintDismissed, setStartHintDismissed] = useState(() => readReviewStartHintDismissed())
   const startEdit = (annotation: DraftAnnotation): void => {
     const textAnchor = review.anchorForAnnotation(annotation)
+    const lines = review.lineForAnnotation(annotation)
     review.startCompose({
       quote: annotation.quote,
-      ...annotation.startLine === undefined ? {} : { startLine: annotation.startLine },
-      ...annotation.endLine === undefined ? {} : { endLine: annotation.endLine },
+      ...lines === undefined ? {} : { startLine: lines.startLine, endLine: lines.endLine },
       ...textAnchor === null
         ? { ...annotation.quoteOccurrence === undefined ? {} : { quoteOccurrence: annotation.quoteOccurrence } }
         : { textAnchor },
@@ -90,6 +96,39 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
     () => reviewSidebarGroups(data.annotations, review.resolvedAnnotations),
     [data.annotations, review.resolvedAnnotations],
   )
+  const followComposerKey = review.composer === null
+    ? null
+    : review.composer.editingId === undefined
+      ? FOLLOW_COMPOSER_KEY
+      : review.resolvedAnnotations.find(item => item.annotation.id === review.composer?.editingId)?.key ?? review.composer.editingId
+  const follow = useReviewFollowLayout({
+    stage: stageEl,
+    container: renderEl,
+    asideRef,
+    resolved: review.resolvedAnnotations,
+    composer: review.composer === null
+      ? null
+      : {
+          replacesKey: review.composer.editingId === undefined ? null : followComposerKey,
+          range: review.composerRange,
+        },
+    activeKey: review.openGroupKey,
+    enabled: followEnabled,
+  })
+  const followLeaders = wide && sidebarMode === 'follow' && review.overlay === null && follow !== null
+    ? <ReviewLeaders leaders={follow.leaders} />
+    : null
+  const changeSidebarMode = (mode: ReviewSidebarMode): void => {
+    setSidebarMode(mode)
+    writeReviewSidebarMode(mode)
+  }
+  const lineTextOf = (annotation: DraftAnnotation): string | undefined => {
+    const range = review.lineForAnnotation(annotation)
+    if (range === undefined) return undefined
+    return range.endLine === range.startLine
+      ? t('review.lineSingle', { line: range.startLine })
+      : t('review.lineHint', { start: range.startLine, end: range.endLine })
+  }
 
   if (target === undefined) {
     return (
@@ -200,14 +239,21 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
                         />
                       )}
                 </ReviewDocumentView>
+                {followLeaders}
                 {wide
                   ? (
                       <ReviewSidebar
                         t={t}
+                        mode={sidebarMode}
+                        onModeChange={changeSidebarMode}
                         groups={sidebarGroups}
                         activeGroupKey={review.openGroupKey}
                         composerOpen={review.composer !== null}
                         composer={review.composer === null ? null : composerCard}
+                        follow={follow}
+                        followComposerKey={followComposerKey}
+                        asideRef={asideRef}
+                        lineOf={lineTextOf}
                         onSelect={(annotation) => {
                           if (review.composer !== null) return
                           review.locateAnnotation(annotation)

@@ -74,6 +74,10 @@ export interface DraftTextAnchor {
   readonly start: number
   readonly end: number
   readonly documentHash: string
+  readonly before?: string
+  readonly after?: string
+  readonly startLine?: number
+  readonly endLine?: number
 }
 
 
