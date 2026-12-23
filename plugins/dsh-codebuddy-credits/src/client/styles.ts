@@ -93,7 +93,7 @@ export const CCB_CLASS = Object.freeze({
 
 
 export function buildIndicatorCss(): string {
-  return `/* CodeBuddy 顶栏入口：hover / focus / 容器查询只能走样式表 */
+  return `
 .ccb-indicator-button {
   display: inline-flex; align-items: center; justify-content: center;
   height: 28px; padding: 0 8px;
@@ -122,12 +122,12 @@ export function buildIndicatorCss(): string {
 .ccb-max-switch-on { background: var(--dsw-alias-button-info-hover); }
 .ccb-max-knob { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--dsw-alias-label-primary, #fff); transition: transform 120ms ease; }
 .ccb-max-switch-on .ccb-max-knob { transform: translateX(12px); }
-/* 入口根：header 常驻态在流内；hero 态由组件给 top/right（绝对定位） */
+
 .ccb-indicator-trigger { display: inline-flex; position: relative; }
 .ccb-indicator-trigger-hero { position: absolute; z-index: 7; }
-/* hero 锚 span：display:none 占位（closest 仍有效），DOM 必须在，故用类名而不是条件渲染 */
+
 .ccb-hero-anchor { display: none; }
-/* 展开面板：材质对齐官方 Menu 卡片；定位（top / right / width）由组件按视口量出 */
+
 .ccb-indicator-panel {
   position: fixed;
   box-sizing: border-box;
@@ -135,7 +135,7 @@ export function buildIndicatorCss(): string {
   border: 0;
   border-radius: 20px;
   background: var(--dsw-specific-menu);
-  /* --dsw-specific-menu 是半透明玻璃色：必须同规则内配对 backdrop-filter，否则背后文字透出来 */
+  
   backdrop-filter: var(--dsw-menu-backdrop-filter);
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
   box-shadow: var(--dsw-elevation-prominent);
@@ -152,7 +152,7 @@ export function buildIndicatorCss(): string {
   font-size: 12px; font-weight: 600; line-height: 18px; margin-bottom: 6px;
 }
 .ccb-indicator-panel-mark { display: inline-flex; flex: 0 0 auto; font-size: 16px; line-height: 1; }
-/* 标题不换行：放不下时省略号截断，把空间让给徽章 */
+
 .ccb-indicator-panel-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ccb-indicator-badge {
   margin-left: auto; flex: 0 0 auto;
@@ -162,12 +162,12 @@ export function buildIndicatorCss(): string {
   font-size: 12px; line-height: 18px; font-weight: 500;
   white-space: nowrap; text-decoration: none; cursor: pointer;
 }
-/* 面板正文 12px；不用 caption —— 那档在深浅两主题下都偏淡、不可读 */
+
 .ccb-caption { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
 .ccb-danger { font-size: 12px; line-height: 18px; color: var(--dsw-alias-state-error-primary); }
 .ccb-divider { height: 1px; background: var(--dsw-alias-border-l1); }
 .ccb-indicator-quota-title { font-size: 12px; line-height: 18px; font-weight: 500; color: var(--dsw-alias-label-secondary); }
-/* 容量条对齐 dsh-file-manage：16px 厚、45° 斜纹未使用区、文字居中叠加 */
+
 .ccb-indicator-quota-track {
   position: relative; height: 16px; border-radius: 8px;
   background-color: var(--dsw-alias-interactive-bg-hover);
@@ -195,7 +195,7 @@ export function buildIndicatorCss(): string {
 
 
 export function buildCardCss(): string {
-  return `/* CodeBuddy Credits 设置卡：只隐藏官方占位编辑器，行头「编辑」按钮保留 */
+  return `
 .ccb-card-root-hidden { display: none; }
 .ccb-card-editor {
   display: flex; flex-direction: column; gap: 14px;
@@ -218,7 +218,7 @@ export function buildCardCss(): string {
 .ccb-card-input:disabled { opacity: 0.6; cursor: default; }
 .ccb-card-error { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-state-error-primary); }
 .ccb-card-hint { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary); }
-/* 绿色保存提示：插在 section 顶部（官方 savedProvider 位置），静态样式只能靠类名 */
+
 .ccb-card-notice { margin: 0; font-size: 12px; line-height: 18px; color: var(--dsw-alias-state-success-primary); }
 .ccb-card-models { display: flex; flex-direction: column; gap: 6px; }
 .ccb-card-models-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -226,7 +226,7 @@ export function buildCardCss(): string {
 .ccb-card-model-name { color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ccb-card-model-fact { flex: none; display: grid; grid-template-columns: 48px 44px; column-gap: 6px; justify-content: end; align-items: center; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
 .ccb-card-actions { display: flex; justify-content: flex-end; gap: 8px; }
-/* 官方 footer 按钮：胶囊 */
+
 .ccb-card-button {
   box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
   gap: 4px; height: 36px; padding: 0 14px; border: none; border-radius: 18px;
@@ -236,13 +236,13 @@ export function buildCardCss(): string {
 .ccb-card-button-secondary { border: 0.5px solid var(--dsw-alias-border-l3); background: transparent; color: var(--dsw-alias-label-primary); }
 .ccb-card-button-danger { border: 0.5px solid var(--dsw-alias-border-l3); background: transparent; color: var(--dsw-alias-state-error-primary); }
 .ccb-card-button-clear { margin-right: auto; }
-/* 只读清单右上角的「获取可用模型」按钮：官方同款紧凑行内 */
+
 .ccb-card-button-refresh {
   height: 28px; padding: 0 10px; font-size: 12px; line-height: 18px;
   border: 0.5px solid var(--dsw-alias-border-l3);
   background: transparent; color: var(--dsw-alias-label-primary);
 }
-/* 只隐藏官方占位编辑器（li 首个 div 且无 rowActions 结构）；行头「编辑」按钮不隐藏 */
+
 li:has(.ccb-card-root) > div:first-child:not(:has(> span:last-child)) { display: none; }
 `
 }
@@ -253,7 +253,7 @@ export function buildStatsCss(): string {
   const pillRadius = 'var(--dsw-radius-sm)'
   const pillFontSize = 'calc(var(--dsh-content-font-size-secondary, 13px) - 1px)'
   const pillLineHeight = 'calc(20px + var(--dsh-content-font-delta-secondary, 0px))'
-  return `/* 会话积分胶囊：逐条对齐官方 .anchor + .pill */
+  return `
 .ccb-session-stats-pill {
   display: inline-flex; align-items: center; gap: 6px;
   box-sizing: border-box; max-width: 100%;
@@ -279,7 +279,7 @@ export function buildStatsCss(): string {
 
 
 export function buildTurnCreditCss(): string {
-  return `/* 每轮积分胶囊 */
+  return `
 .ccb-turn-credit-trigger {
   display: inline-flex; align-items: center; gap: 6px; min-width: 0;
   height: calc(28px + var(--dsh-content-font-delta, 0px));
@@ -306,7 +306,7 @@ export function buildTurnCreditCss(): string {
 
 
 export function buildModelLabelCss(): string {
-  return `/* 模型行只读事实（倍率 · 上下文） */
+  return `
 .ccb-model-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 .ccb-model-label-wide { display: flex; width: 100%; }
 .ccb-model-label-wide .ccb-model-labelName { flex: 1 1 auto; }
@@ -325,12 +325,12 @@ export function buildModelLabelCss(): string {
 
 
 export function buildCreditDialogCss(): string {
-  return `/* 积分弹层：官方 .panel（触发件挂 anchorName、弹层挂 positionAnchor，落位规则见下） */
+  return `
 .ccb-credit-dialog {
   position: fixed;
   z-index: 1100;
   box-sizing: border-box;
-  /* Size to the widest row so provider/model stays on one line, within a cap. */
+  
   width: max-content;
   min-width: min(300px, calc(100vw - 24px));
   max-width: min(440px, calc(100vw - 24px));
@@ -338,7 +338,7 @@ export function buildCreditDialogCss(): string {
   border: 0;
   border-radius: var(--dsw-radius-lg);
   background: var(--dsw-specific-menu);
-  /* --dsw-specific-menu 是半透明玻璃色，须同规则配对 backdrop-filter，否则背后文字透出来 */
+  
   backdrop-filter: var(--dsw-menu-backdrop-filter);
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
   box-shadow: var(--dsw-elevation-prominent);
@@ -363,7 +363,7 @@ export function buildCreditDialogCss(): string {
   min-height: 0;
   margin: 0;
 }
-/* 窄窗兜底：横向铺满、贴在触发件上方 */
+
 @position-try --ccb-stat-window {
   position-area: none;
   top: max(12px, var(--dsh-frame-overlay-top, 12px));
@@ -374,7 +374,7 @@ export function buildCreditDialogCss(): string {
   align-self: safe end;
   justify-self: safe end;
 }
-/* 上方放不下：翻到触发件下方 */
+
 @position-try --ccb-stat-opposite {
   top: max(12px, calc(anchor(bottom) + 8px));
   bottom: 12px;
@@ -388,7 +388,7 @@ export function buildCreditDialogCss(): string {
   align-self: start;
   justify-self: safe end;
 }
-/* 弹层比视口高：顶到 12px，底部留 12px，允许内部滚动 */
+
 @position-try --ccb-stat-tall {
   position-area: none;
   top: max(12px, var(--dsh-frame-overlay-top, 12px));
@@ -399,7 +399,7 @@ export function buildCreditDialogCss(): string {
   align-self: safe start;
   justify-self: start;
 }
-/* 最后兜底：视口内铺满 */
+
 @position-try --ccb-stat-viewport {
   position-area: none;
   inset: max(12px, var(--dsh-frame-overlay-top, 12px)) 12px 12px;
@@ -407,18 +407,18 @@ export function buildCreditDialogCss(): string {
   align-self: safe start;
   justify-self: safe end;
 }
-/* 官方 .title */
+
 .ccb-credit-dialog-title {
   display: flex; justify-content: space-between; gap: 16px;
   margin-bottom: 8px;
   color: var(--dsw-alias-label-primary);
   font-weight: 500;
 }
-/* 官方 .titleLabel（标不随文字压缩） */
+
 .ccb-credit-dialog-title-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .ccb-credit-dialog-amount { font-variant-numeric: tabular-nums; }
 .ccb-credit-dialog-rule { margin-bottom: 10px; border-top: 0.5px solid var(--dsw-alias-border-l2); }
-/* 官方 .details */
+
 .ccb-credit-dialog-details {
   display: grid;
   grid-template-columns: minmax(76px, auto) minmax(0, 1fr);
@@ -427,17 +427,17 @@ export function buildCreditDialogCss(): string {
   color: var(--dsw-alias-label-tertiary);
 }
 .ccb-credit-dialog-term { margin: 0; min-width: 0; }
-/* 「每次调用」分组小标题（横跨两列） */
+
 .ccb-credit-dialog-group { margin: 0; min-width: 0; grid-column: 1 / -1; padding-top: 4px; }
 .ccb-credit-dialog-value { margin: 0; min-width: 0; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; text-align: right; }
-/* 长模型 id 可任意位置换行，不撑破面板 */
+
 .ccb-credit-dialog-model { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 `
 }
 
 
 export function buildBusyDotCss(): string {
-  return `/* 加载态：光秃秃一个官方转圈（文案挂在 aria-label 上） */
+  return `
 .ccb-busy-dot { display: inline-flex; align-items: center; }
 `
 }

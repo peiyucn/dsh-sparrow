@@ -1,7 +1,7 @@
 
 
 export const TASK_DRAG_CSS = `
-/* Ghost card that follows the pointer while dragging. */
+
 .dsh-task-ghost {
   box-sizing: border-box;
   opacity: 0.94;

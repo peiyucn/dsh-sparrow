@@ -1,4 +1,4 @@
-export const SCHEDULE_DETAIL_CSS = `/* event detail: fixed card anchored at the click point (not a page) */
+export const SCHEDULE_DETAIL_CSS = `
 .dsh-desk-schedule-detail-card {
   position: fixed; z-index: 50; box-sizing: border-box;
   max-height: 70vh; display: flex; flex-direction: column; gap: 8px;
@@ -19,7 +19,7 @@ export const SCHEDULE_DETAIL_CSS = `/* event detail: fixed card anchored at the 
 .dsh-desk-schedule-detail-card dd { margin: 0; }
 .dsh-desk-schedule-detail-desc { white-space: pre-wrap; max-height: 96px; overflow-y: auto; }
 .dsh-desk-schedule-detail-card footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 2px; border-top: 0.5px solid var(--dsw-alias-border-l3, #e2e5ea); }
-/* People facts: the count is the default view, the full list opens on demand. */
+
 .dsh-desk-schedule-detail-people { overflow-wrap: anywhere; }
 .dsh-desk-schedule-detail-people > p { margin: 2px 0 0; overflow-wrap: anywhere; line-height: 1.45; }
 .dsh-desk-schedule-people-list { display: flex; flex-wrap: wrap; gap: 4px 10px; }

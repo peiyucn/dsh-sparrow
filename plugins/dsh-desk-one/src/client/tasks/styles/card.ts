@@ -1,7 +1,7 @@
 
 
 export const TASK_CARD_CSS = `
-/* Card: the whole card is the drag handle; inputs keep their own gestures. */
+
 .dsh-task-card {
   position: relative;
   flex: none;
@@ -34,8 +34,7 @@ export const TASK_CARD_CSS = `
 .dsh-task-card[data-color='green'] { border-left-color: var(--dsh-desk-color-green-accent); }
 .dsh-task-card[data-color='blue'] { border-left-color: var(--dsh-desk-color-blue-accent); }
 .dsh-task-card[data-color='pink'] { border-left-color: var(--dsh-desk-color-pink-accent); }
-/* View mode: card text is plain, non-selectable text so the whole card stays a grab surface.
-   Textareas/inputs only exist while editing and re-enable selection. */
+
 .dsh-task-card textarea,
 .dsh-task-card input {
   user-select: text;
@@ -48,7 +47,7 @@ export const TASK_CARD_CSS = `
 .dsh-task-body-empty {
   opacity: 0.6;
 }
-/* Auto-growing textareas: wrapping text, never a scrollbar inside the card. */
+
 .dsh-task-title {
   box-sizing: border-box;
   width: 100%;
@@ -120,7 +119,7 @@ export const TASK_CARD_CSS = `
 .dsh-task-color-swatch[data-active='true'] {
   box-shadow: 0 0 0 2px var(--dsw-alias-bg-layer-1, #ffffff), 0 0 0 3.5px rgba(55, 53, 47, 0.55);
 }
-/* Linked sessions: available chips are green-tinted, archived ones neutral grey (no status dot). */
+
 .dsh-task-sessions {
   position: relative;
   display: flex;
@@ -135,13 +134,13 @@ export const TASK_CARD_CSS = `
   align-items: center;
   gap: 4px;
 }
-/* The @ entry starts its own line so it never reads as another chip of the linked row. */
+
 .dsh-task-session-addrow {
   display: flex;
   align-items: center;
   min-height: 20px;
 }
-/* Neutral chip text: status lives in the border/ring, not the title color. */
+
 .dsh-task-session {
   position: relative;
   display: inline-flex;
@@ -157,15 +156,13 @@ export const TASK_CARD_CSS = `
   line-height: 16px;
   color: var(--dsw-alias-label-secondary, #6b7280);
 }
-/* Available sessions read as alive (green); archived ones read as neutral grey. */
-/* Official success green, kept to borders/background/dot; text stays neutral. */
+
+
 .dsh-task-session[data-state='running'] {
   border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary, #2e9e5b) 48%, transparent);
   background: color-mix(in srgb, var(--dsw-alias-state-success-primary, #2e9e5b) 10%, var(--dsw-alias-bg-layer-1, #ffffff));
 }
-/* A slow orbit ring is the only motion cue: running vs merely available, no extra hue.
-   Animate the conic-gradient angle instead of rotating the element: the chip is a wide pill,
-   so rotating the whole ring would sweep a huge oval across the card. */
+
 @property --dsh-task-session-orbit-angle {
   syntax: '<angle>';
   inherits: false;
@@ -285,7 +282,7 @@ export const TASK_CARD_CSS = `
   color: var(--dsw-alias-label-primary, #1f2329);
 }
 .dsh-task-session-pop {
-  /* Body portal: left/top/width/max-height come from useAnchoredPanel. */
+  
   position: fixed;
   box-sizing: border-box;
   display: flex;
@@ -400,7 +397,7 @@ export const TASK_CARD_CSS = `
   background: transparent;
   cursor: pointer;
 }
-/* Stacked colour card: current colour front, palette neighbours fanned out behind. */
+
 .dsh-task-color-layer {
   position: absolute;
   top: 3px;
@@ -426,7 +423,7 @@ export const TASK_CARD_CSS = `
 .dsh-task-color-layer[data-color='green'] { background: var(--dsh-desk-color-green-accent); }
 .dsh-task-color-layer[data-color='blue'] { background: var(--dsh-desk-color-blue-accent); }
 .dsh-task-color-layer[data-color='pink'] { background: var(--dsh-desk-color-pink-accent); }
-/* Due date: a calendar icon does the labelling; the bare date never stands alone. */
+
 .dsh-task-due {
   appearance: none;
   display: inline-flex;

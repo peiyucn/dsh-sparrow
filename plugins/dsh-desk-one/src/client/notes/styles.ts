@@ -1,27 +1,24 @@
 
 
 export const NOTES_CSS = `
-/* Inside the notes tab: wall / trash; the bottom-right corner is left to the floating action group. */
-/* Inside the notes tab: wall / trash, filling the whole available area (no blank reserved for the floating buttons anymore). */
 
-/* Wall: fixed width, vertically infinite; the wall owns scrolling, so notes may sit below the viewport.
-   No backdrop (owner 2026-11-06: a backdrop looks dirty and shrinks the interaction area); keep the page's clean base. */
+
+
+
 .dsh-desk-wall {
   position: relative;
   width: 100%;
   max-width: 100%;
-  z-index: 0; /* Establishes a stacking context: however large a note's z, it only compares inside the wall, so buttons always cover them. */
+  z-index: 0; 
   flex: 1;
   min-height: 0;
-  /* Fixed width, vertically infinite canvas: notes may live below the viewport and the wall
-     scrolls to them. Horizontal overflow stays clipped so the width never changes. */
+  
   overflow-x: hidden;
   overflow-y: auto;
 }
-/* Faint hint centered on an empty wall: two tiers (main + secondary), colors kept very light so it never competes with notes. */
+
 .dsh-desk-wall::-webkit-scrollbar-track {
-  /* Official conversation-scroll trick: only the top is pushed below the header; the bottom
-     keeps a 2px inset so the thumb can still reach the last row. */
+  
   margin: calc(var(--dsh-desk-header-h) + 2px) 2px 2px;
   background: transparent;
 }
@@ -88,8 +85,7 @@ export const NOTES_CSS = `
   color: var(--dsw-alias-label-tertiary, #8a919f);
   pointer-events: none;
 }
-/* Sticky: the notes wall's basic unit. Real sticky notes are square-cornered paper, so no large radii
-   and no gradients. Palette follows Notion's light-mode background swatches (low saturation, warm neutrals); text uses Notion ink #37352F. */
+
 .dsh-desk-note {
   position: absolute;
   box-sizing: border-box;
@@ -112,14 +108,14 @@ export const NOTES_CSS = `
 .dsh-desk-note:active {
   cursor: grabbing;
 }
-/* Dragging a sticky tilts it slightly — the physical-paper cue the task board deliberately lacks. */
+
 .dsh-desk-note[data-dragging='true'] {
   transform: rotate(-1.4deg);
   box-shadow: 0 10px 26px -12px rgba(24, 28, 40, 0.45);
   cursor: grabbing;
   z-index: 100000;
 }
-/* Paper uses the shared palette tokens on the panel root (same names as the task board accents). */
+
 .dsh-desk-note[data-color='default'] { background-color: var(--dsh-desk-color-default-paper); }
 .dsh-desk-note[data-color='yellow'] { background-color: var(--dsh-desk-color-yellow-paper); }
 .dsh-desk-note[data-color='green'] { background-color: var(--dsh-desk-color-green-paper); }
@@ -132,8 +128,7 @@ export const NOTES_CSS = `
   height: 26px;
   margin-bottom: 2px;
 }
-/* Drag affordance: compact six-dot grip (2 columns × 3 rows, 2px dots, 2px gaps), always visible at low
-   contrast and slightly clearer on hover. No text, no background block; everything outside the body is draggable, this only hints "grab here". */
+
 .dsh-desk-note-grip {
   flex: none;
   display: grid;
@@ -168,8 +163,7 @@ export const NOTES_CSS = `
 .dsh-desk-note:focus-within .dsh-desk-note-colors {
   opacity: 1;
 }
-/* Swatches use the shared accent tokens: same hue as the paper, one step darker, so the five
-   color names mean the same thing on notes and on the task board. */
+
 .dsh-desk-dot {
   appearance: none;
   width: 12px;
@@ -191,7 +185,7 @@ export const NOTES_CSS = `
 .dsh-desk-dot[data-active='true'] {
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 0 3px rgba(55, 53, 47, 0.55);
 }
-/* Small icon on the sticky (trash): stays deep ink so it reads under both light and dark themes. */
+
 .dsh-desk-note-action {
   color: rgba(55, 53, 47, 0.55);
   opacity: 0;
@@ -237,7 +231,7 @@ export const NOTES_CSS = `
 .dsh-desk-note-body::placeholder {
   color: rgba(55, 53, 47, 0.3);
 }
-/* Bottom-right resize: hit area enlarged to 26px (easy to grab) while the visible corner stays two minimal thin lines (drawn on a pseudo-element). */
+
 .dsh-desk-note-resize {
   position: absolute;
   right: 0;
@@ -267,7 +261,7 @@ export const NOTES_CSS = `
 .dsh-desk-note-resize:hover::after {
   border-color: rgba(55, 53, 47, 0.6);
 }
-/* Smash animation: stickies fly upward and fade out one after another; persistence runs once, after the animation ends. */
+
 @keyframes dsh-desk-smash-out {
   from { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
   to { opacity: 0; transform: translateY(-16px) rotate(-4deg) scale(0.94); }
@@ -276,13 +270,13 @@ export const NOTES_CSS = `
   animation: dsh-desk-smash-out 260ms ease-in forwards;
   pointer-events: none;
 }
-/* Trash: the second view inside the notes wall (enter / return through the bottom-right icon). */
+
 .dsh-desk-trash {
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;
-  /* Reserve the floating buttons' height at the end of the list so the last row is not covered. */
+  
   padding-bottom: 88px;
 }
 .dsh-desk-trash-list {

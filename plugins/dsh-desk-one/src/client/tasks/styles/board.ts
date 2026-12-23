@@ -1,7 +1,7 @@
 
 
 export const TASK_BOARD_CSS = `
-/* Board shell: fills the tab content area; narrow panels switch lanes to their compact form. */
+
 .dsh-desk-tasksview {
   display: flex;
   flex-direction: column;
@@ -18,10 +18,10 @@ export const TASK_BOARD_CSS = `
   margin: 0 auto;
   display: flex;
   gap: 12px;
-  /* No horizontal scrollbar: below the threshold the lanes switch to their compact form. */
+  
   overflow: hidden;
 }
-/* Lanes are equal columns; the header stays put while the card list scrolls with a thin scrollbar. */
+
 .dsh-task-lane {
   flex: 1 1 0;
   min-width: 0;
@@ -47,7 +47,7 @@ export const TASK_BOARD_CSS = `
   line-height: 18px;
   color: var(--dsw-alias-label-secondary, #6b7280);
 }
-/* Lane names read as compact section labels: uppercase Latin, tracked, bold and brand-coloured. */
+
 .dsh-task-lane-title {
   font-size: 13px;
   font-weight: 700;
@@ -96,7 +96,7 @@ export const TASK_BOARD_CSS = `
   flex-direction: column;
   gap: 8px;
   padding: 2px;
-  /* Visible thin scrollbar when a lane overflows a screen, so content scrolls instead of squeezing. */
+  
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--dsw-alias-label-primary, #1f2329) 24%, transparent) transparent;
   scrollbar-gutter: stable;
@@ -131,9 +131,8 @@ export const TASK_BOARD_CSS = `
   background: color-mix(in srgb, var(--dsw-alias-label-primary, #1f2329) 24%, transparent);
   background-clip: content-box;
 }
-/* Collapsing is intentionally absent for now: card / group / lane collapse is a later, unified
-   design; the board keeps every lane fully expanded. */
-/* Unified lane sequence: each top-level block is an ungrouped card or one group. */
+
+
 .dsh-task-block {
   position: relative;
   flex: none;
@@ -141,7 +140,7 @@ export const TASK_BOARD_CSS = `
   flex-direction: column;
   min-width: 0;
 }
-/* Insertion line sits above the child card/group background, otherwise its top edge covers it. */
+
 .dsh-task-block[data-drop='true']::before {
   content: '';
   position: absolute;
@@ -164,7 +163,7 @@ export const TASK_BOARD_CSS = `
 .dsh-task-block-dropend[data-active='true'] {
   background: var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6);
 }
-/* Precise insertion line for card drags (before a card / after the last one). */
+
 .dsh-task-card-dropmark {
   flex: none;
   height: 2px;
@@ -179,7 +178,7 @@ export const TASK_BOARD_CSS = `
   line-height: 18px;
   color: var(--dsw-alias-label-tertiary, #8a919f);
 }
-/* Empty To-do lane: the notes-wall teaching copy, as plain text — no click action. */
+
 .dsh-task-empty-guide {
   display: flex;
   flex-direction: column;

@@ -1,6 +1,6 @@
 
 export const TASK_ACTIVITY_CSS = `
-/* Session activity popover: a floating tree of the linked Session's subagents and jobs. */
+
 .dsh-task-activity-pop {
   box-sizing: border-box;
   display: flex;

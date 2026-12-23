@@ -1,4 +1,4 @@
-export const NOTEBOOK_LIST_CSS = `/* --- list: one card, internally scrolling rows, page footer -------------- */
+export const NOTEBOOK_LIST_CSS = `
 
 .dsh-desk-notebook-card {
   box-sizing: border-box;

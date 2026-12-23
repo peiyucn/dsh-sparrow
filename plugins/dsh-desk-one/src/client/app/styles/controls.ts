@@ -1,4 +1,4 @@
-export const APP_CONTROLS_CSS = `/* Official Button (sm) parity: outlined by default, primary for the single main action. */
+export const APP_CONTROLS_CSS = `
 .dsh-desk-action {
   appearance: none;
   display: inline-flex;
@@ -6,8 +6,7 @@ export const APP_CONTROLS_CSS = `/* Official Button (sm) parity: outlined by def
   justify-content: center;
   gap: 4px;
   box-sizing: border-box;
-  /* Official plugin-page toolbar Button: 32px high, 13px text, 12px radius
-     (PluginManagerPage .addPrimary/.addMore overrides). */
+  
   height: 32px;
   padding: 0 12px;
   border: 0.5px solid transparent;
@@ -32,11 +31,11 @@ export const APP_CONTROLS_CSS = `/* Official Button (sm) parity: outlined by def
 .dsh-desk-action svg {
   display: block;
   flex: none;
-  /* Match the official toolbar Button icon box (16px), not a hand-smaller glyph. */
+  
   width: 16px;
   height: 16px;
 }
-/* Red exclamation on a toolbar action that has attention-worthy state (calendar sync issues). */
+
 .dsh-desk-action-badge {
   display: inline-flex;
   align-items: center;
@@ -70,7 +69,7 @@ export const APP_CONTROLS_CSS = `/* Official Button (sm) parity: outlined by def
 .dsh-desk-action[data-danger='true']:hover:not(:disabled) {
   background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #c62828) 8%, transparent);
 }
-/* Sort dropdown: one compact trigger; options follow the official Menu card semantics. */
+
 .dsh-desk-sort-trigger {
   white-space: nowrap;
 }
@@ -132,7 +131,7 @@ export const APP_CONTROLS_CSS = `/* Official Button (sm) parity: outlined by def
   display: block;
   width: 12px;
   height: 12px;
-}/* Unified object-level icon button (task cards, group headers, note cards and trash rows). */
+}
 .dsh-desk-iconbtn {
   appearance: none;
   display: inline-flex;
@@ -166,8 +165,7 @@ export const APP_CONTROLS_CSS = `/* Official Button (sm) parity: outlined by def
   background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #c62828) 10%, transparent);
 }
 .dsh-desk-iconbtn-sm {
-  /* Same 24px hit target and 16px glyph as the standard icon button: the old 20/14 pair was
-     hard to hit on note cards and task cards. */
+  
   width: 24px;
   height: 24px;
 }
@@ -175,8 +173,7 @@ export const APP_CONTROLS_CSS = `/* Official Button (sm) parity: outlined by def
   width: 16px;
   height: 16px;
 }
-/* Armed two-step action: the first click must not look like a no-op, so the button reveals
-   its confirmation label until the second click (or blur). */
+
 .dsh-desk-iconbtn[data-confirm='true'] {
   width: auto;
   padding: 0 8px;

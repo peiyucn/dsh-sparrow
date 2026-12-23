@@ -33,8 +33,7 @@ export const REVIEW_CONTROLS_CSS = `.dsh-desk-review-annohead {
   cursor: pointer;
   box-shadow: var(--dsw-elevation-prominent, 0 4px 12px rgba(0, 0, 0, 0.2));
 }
-/* The element also carries .dsh-desk-action, whose generic hover would paint it white; keep the
-   annotation orange and deepen it on hover. */
+
 .dsh-desk-review-float:hover {
   background: color-mix(in srgb, var(--dsh-desk-annotation-accent) 86%, #000000);
 }
@@ -47,8 +46,7 @@ export const REVIEW_CONTROLS_CSS = `.dsh-desk-review-annohead {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-/* The collapsed "本轮改动" row renders the tags side by side; keep a readable gap from the title
-   text and between the two tags. */
+
 .dsh-desk-review-difftags {
   display: inline-flex;
   align-items: center;
@@ -87,7 +85,7 @@ export const REVIEW_CONTROLS_CSS = `.dsh-desk-review-annohead {
   box-shadow: 0 0 0 1px var(--dsh-desk-annotation-accent);
 }
 
-/* Official composer-pill reading: transparent, centred pills on the pane floor. */
+
 .dsh-desk-review-bar {
   position: absolute;
   left: 12px;
@@ -106,7 +104,7 @@ export const REVIEW_CONTROLS_CSS = `.dsh-desk-review-annohead {
   backdrop-filter: none;
   pointer-events: none;
 }
-/* Fade the last lines into the pane ground, mirroring the official @ / slash composer lists. */
+
 .dsh-desk-review::after {
   content: '';
   position: absolute;
@@ -126,9 +124,7 @@ export const REVIEW_CONTROLS_CSS = `.dsh-desk-review-annohead {
 .dsh-desk-review-bar > * {
   pointer-events: auto;
 }
-/* Split action controls: official task-page create-button geometry (main label + chevron menu)
-   painted with the OFFICIAL primary-button tokens. In the dark theme that token is the near-white
-   primary fill with dark ink (the clean white the rest of the app uses); no hand-made glass. */
+
 .dsh-desk-review-split {
   display: inline-flex;
   flex: 0 1 auto;

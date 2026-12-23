@@ -1,4 +1,4 @@
-export const SCHEDULE_CALENDAR_CSS = `/* calendar surface */
+export const SCHEDULE_CALENDAR_CSS = `
 .dsh-desk-schedule-main {
   flex: 1; min-height: 0; display: flex;
   width: 100%; max-width: min(1100px, 100%); margin: 0 auto;
@@ -8,7 +8,7 @@ export const SCHEDULE_CALENDAR_CSS = `/* calendar surface */
   overflow: hidden;
 }
 
-/* month: fills, never scrolls; wheel switches month */
+
 .dsh-desk-schedule-month { flex: 1; min-height: 0; display: flex; flex-direction: column; font-size: 11px; }
 .dsh-desk-schedule-month-head { flex: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .dsh-desk-schedule-month-head span { padding: 6px 8px; color: var(--dsw-alias-label-tertiary, #8a919f); font-weight: 600; }
@@ -18,7 +18,7 @@ export const SCHEDULE_CALENDAR_CSS = `/* calendar surface */
   position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
   min-height: 0; border-top: 0.5px solid var(--dsw-alias-border-l3, #e2e5ea);
 }
-/* Multi-day bars float over the row top, so the cells keep their full-height separators. */
+
 .dsh-desk-schedule-month-spans {
   position: absolute; top: 1px; left: 0; right: 0; z-index: 1;
   display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -30,7 +30,7 @@ export const SCHEDULE_CALENDAR_CSS = `/* calendar surface */
   display: flex; align-items: center; gap: 4px; min-width: 0; height: 17px; margin: 0 1px;
   border: 0.5px solid color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6) 55%, transparent);
   border-radius: 5px; padding: 0 5px; cursor: pointer; text-align: left;
-  /* Solid enough to separate from the cell background on both light and dark themes. */
+  
   background: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6) 30%, var(--dsw-alias-bg-layer-1, #fff));
   color: var(--dsw-alias-label-primary, #1f2329);
   font: inherit; font-size: 10px; line-height: 16px; font-weight: 500;
@@ -38,7 +38,7 @@ export const SCHEDULE_CALENDAR_CSS = `/* calendar surface */
 }
 .dsh-desk-schedule-month-span:hover { background: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6) 42%, var(--dsw-alias-bg-layer-1, #fff)); }
 .dsh-desk-schedule-month-span > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Clipped at a row edge: square that side so the bar reads as "continues". */
+
 .dsh-desk-schedule-month-span[data-open-start='true'] { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .dsh-desk-schedule-month-span[data-open-end='true'] { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .dsh-desk-schedule-month-cell { min-height: 0; overflow: hidden; padding: 3px 5px; border-right: 0.5px solid var(--dsw-alias-border-l3, #e2e5ea); display: flex; flex-direction: column; gap: 1px; }
@@ -66,15 +66,15 @@ export const SCHEDULE_CALENDAR_CSS = `/* calendar surface */
 }
 .dsh-desk-schedule-more-count:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(0,0,0,.06)); }
 
-/* week: 8h per screen, inner canvas = 24h (300% of the viewport) */
+
 .dsh-desk-schedule-week {
   --dsh-desk-week-gutter: 30px;
   flex: 1; min-height: 0; display: flex; flex-direction: column; font-size: 11px;
 }
 .dsh-desk-schedule-week-head { flex: none; display: grid; grid-template-columns: var(--dsh-desk-week-gutter) repeat(7, minmax(0, 1fr)); }
-/* Empty first cell keeps the day columns aligned with the hour ruler below. */
+
 .dsh-desk-schedule-week-gutter { display: block; }
-/* The corner above the hour ruler carries the week number, e.g. "W46". */
+
 .dsh-desk-schedule-week-weekno {
   display: flex; align-items: center; justify-content: center;
   font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums;
@@ -107,7 +107,7 @@ export const SCHEDULE_CALENDAR_CSS = `/* calendar surface */
 .dsh-desk-schedule-week-allday-chip { display: flex; align-items: center; gap: 4px; min-width: 0; border: 0; border-radius: 4px; background: var(--dsw-alias-interactive-bg-hover, rgba(0,0,0,.05)); color: inherit; font: inherit; font-size: 10px; padding: 2px 4px; cursor: pointer; overflow: hidden; }
 .dsh-desk-schedule-week-allday-chip > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dsh-desk-schedule-week-scroll { flex: 1; min-height: 0; overflow-y: auto; }
-/* Ruler and grid share one 300%-tall body so the hour labels scroll with the lines. */
+
 .dsh-desk-schedule-week-body { display: grid; grid-template-columns: var(--dsh-desk-week-gutter) minmax(0, 1fr); height: 300%; }
 .dsh-desk-schedule-week-hours { position: relative; min-width: 0; }
 .dsh-desk-schedule-week-hourlabel {
@@ -115,7 +115,7 @@ export const SCHEDULE_CALENDAR_CSS = `/* calendar surface */
   font-size: 9px; line-height: 1; font-variant-numeric: tabular-nums;
   color: var(--dsw-alias-label-tertiary, #8a919f); transform: translateY(-50%);
 }
-/* The 0 and 24 labels sit on the outer edges, so they must not overflow the ruler. */
+
 .dsh-desk-schedule-week-hourlabel[data-edge='start'] { transform: translateY(0); }
 .dsh-desk-schedule-week-hourlabel[data-edge='end'] { transform: translateY(-100%); }
 .dsh-desk-schedule-week-inner { position: relative; height: 100%; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -132,7 +132,7 @@ export const SCHEDULE_CALENDAR_CSS = `/* calendar surface */
 }
 .dsh-desk-schedule-week-block strong { font-weight: 600; }
 
-/* list: scrolls inside the surface */
+
 .dsh-desk-schedule-list { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px; }
 .dsh-desk-schedule-list-day { padding: 2px 4px 6px; border-radius: 10px; }
 .dsh-desk-schedule-list-day[data-today='true'] { background: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6) 6%, transparent); }

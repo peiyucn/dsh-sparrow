@@ -1,4 +1,4 @@
-export const APP_MENUS_CSS = `/* Official More launcher: 22×22, 13px ellipsis icon, hover/expanded fill. */
+export const APP_MENUS_CSS = `
 .dsh-desk-tab-more {
   appearance: none;
   box-sizing: border-box;
@@ -29,7 +29,7 @@ export const APP_MENUS_CSS = `/* Official More launcher: 22×22, 13px ellipsis i
   width: 13px;
   height: 13px;
 }
-/* Floating page menu: official menu surface tokens (theme-tone aware) and elevation. */
+
 .dsh-desk-tabmenu {
   box-sizing: border-box;
   display: flex;
