@@ -6,17 +6,25 @@ All notable changes to `dsh-desk-one` are documented here. The format follows Ke
 
 ## [0.3.0-rc.4.1] - 2026-12-22
 
+### Added
+
+- The Annotate button and new-annotation composer appear inline at the selection; saved annotations collapse to highlights that open a card on click, and the draft list can locate, edit and delete each annotation. Multiple annotations at the same location are listed together, duplicate quotes are distinguished by occurrence, and existing annotations are edited in the right sidebar on wide layouts or inline on narrow layouts.
+- Wide layouts add a fixed annotation sidebar (at about 920px and up) with List / Follow modes; Follow places cards alongside the document, syncs them with scrolling and connects highlights with dashed leaders. At about 1180px and up a Markdown Contents column lists h1–h6 headings with indentation, highlights the active section and supports click-to-jump. The document, contents and annotation columns all reserve bottom clearance for the fade and floating bar.
+- Notes gain **Quote to chat**: it inserts the note's current text into the current conversation's composer, starts a new conversation when none is active, never auto-sends, and stays on the notes page with a message if quoting fails.
+- Desk One tools called from a conversation now link the current session by default (pass `link_current_session=false` to skip); explicit unlinks are not reattached, exceeding the session limit skips the automatic link with a notice, and task capture / attach chooses Doing or To do from actual progress.
+
+### Fixed
+
+- Annotations save their quote, occurrence index, context and source line range and remap automatically after document changes only when the match is unique; unlocated annotations stay in the list. Fixes cover duplicate or orphan highlights, split highlights across inline elements, bottom-overlay overlap, code-block selections, clipped composer actions, selection-button alignment and preview scroll positioning, plus consistent sizing and alignment for annotation card edit / delete / close buttons.
+- In Edit mode, the line-number gutter now realigns with the textarea after Enter adds lines instead of jumping back.
+
+### Improved
+
 - The revision tab now opens in Annotate mode by default (falling back to Edit outside a linked notebook library); preview and right-click entries share the file's last-used mode, and the Desk One icon stays visible on long file names.
 - Annotate mode shows a one-time hint — "Select text, click \"Annotate\" to start." — with **Got it** stored in localStorage so it stays dismissed.
 - Annotations are now preview-only: select text directly in the rendered Markdown (including frontmatter and code blocks) to annotate, with no source-view annotations or source/preview switch. Text normalization also handles nested HTML tags robustly.
-- The Annotate button and new-annotation composer appear inline at the selection; saved annotations collapse to highlights that open a card on click, and the draft list can locate, edit and delete each annotation. Multiple annotations at the same location are listed together, duplicate quotes are distinguished by occurrence, and existing annotations are edited in the right sidebar on wide layouts or inline on narrow layouts.
-- Wide layouts add a fixed annotation sidebar (at about 920px and up) with List / Follow modes; Follow places cards alongside the document, syncs them with scrolling and connects highlights with dashed leaders. At about 1180px and up a Markdown Contents column lists h1–h6 headings with indentation, highlights the active section and supports click-to-jump. The document, contents and annotation columns all reserve bottom clearance for the fade and floating bar.
-- Annotations save their quote, occurrence index, context and source line range and remap automatically after document changes only when the match is unique; unlocated annotations stay in the list. Fixes cover duplicate or orphan highlights, split highlights across inline elements, bottom-overlay overlap, code-block selections, clipped composer actions, selection-button alignment and preview scroll positioning, plus consistent sizing and alignment for annotation card edit / delete / close buttons.
 - The annotation composer grows with its content up to about 40vh while keeping its actions visible. Annotation surfaces use the warning amber, the Annotate / Edit switch uses amber / blue semantics, and the session-list annotation icon and start hint keep their original colours.
 - After handing annotations to AI, the right sidebar exits fullscreen if active and focuses the main conversation composer.
-- Notes gain **Quote to chat**: it inserts the note's current text into the current conversation's composer, starts a new conversation when none is active, never auto-sends, and stays on the notes page with a message if quoting fails.
-- In Edit mode, the line-number gutter now realigns with the textarea after Enter adds lines instead of jumping back.
-- Desk One tools called from a conversation now link the current session by default (pass `link_current_session=false` to skip); explicit unlinks are not reattached, exceeding the session limit skips the automatic link with a notice, and task capture / attach chooses Doing or To do from actual progress.
 
 ## [0.3.0-rc.4] - 2026-12-18
 
