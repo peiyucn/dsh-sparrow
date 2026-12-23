@@ -135,7 +135,7 @@ export function buildIndicatorCss(): string {
   border: 0;
   border-radius: 20px;
   background: var(--dsw-specific-menu);
-  
+
   backdrop-filter: var(--dsw-menu-backdrop-filter);
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
   box-shadow: var(--dsw-elevation-prominent);
@@ -330,7 +330,7 @@ export function buildCreditDialogCss(): string {
   position: fixed;
   z-index: 1100;
   box-sizing: border-box;
-  
+
   width: max-content;
   min-width: min(300px, calc(100vw - 24px));
   max-width: min(440px, calc(100vw - 24px));
@@ -338,7 +338,7 @@ export function buildCreditDialogCss(): string {
   border: 0;
   border-radius: var(--dsw-radius-lg);
   background: var(--dsw-specific-menu);
-  
+
   backdrop-filter: var(--dsw-menu-backdrop-filter);
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
   box-shadow: var(--dsw-elevation-prominent);

@@ -121,7 +121,7 @@ export const SESSIONS_CSS = `
 }
 .dsh-desk-tree-caret:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(0,0,0,.06)); }
 .dsh-desk-tree-title {
-  
+
   flex: 0 0 34%;
   min-width: 0;
   overflow: hidden;
@@ -177,7 +177,7 @@ export const SESSIONS_CSS = `
 .dsh-desk-row-action:disabled { opacity: .4; cursor: default; }
 .dsh-desk-row-action[data-armed='true'] { border-color: var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6); color: var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6); }
 .dsh-desk-row-action[data-armed='true'] {
-  
+
   width: auto;
   padding: 0 8px;
   gap: 4px;

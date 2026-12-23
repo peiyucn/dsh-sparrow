@@ -55,7 +55,7 @@ function barGlass(): string {
   const left = `color-mix(in srgb, var(--dsh-theme-tone-left, transparent) ${BAR_GOLD_PERCENT}%, transparent)`
   return `  background-color: color-mix(in srgb, var(--dsw-alias-bg-base) ${BAR_FILL_ALPHA * 100}%, transparent);
   backdrop-filter: ${GLASS_BLUR};
-  
+
   background-image:
     radial-gradient(ellipse 80vw 45vh at 50% -10vh, ${top}, transparent var(--dsh-theme-tone-top-stop, 62%)),
     radial-gradient(ellipse 38vw 58vh at 0% -6vh, ${left}, transparent 68%);
@@ -94,7 +94,7 @@ function composerMaterial(): string {
   return `${darkGlassFilm()}
   background-image: ${composerEdgeLight(COMPOSER_CORE_ALPHA)};
   background-repeat: no-repeat;
-  
+
   box-shadow:
     0 16px 36px -24px rgba(0, 0, 0, 0.55),
     0 8px 20px -12px rgba(0, 0, 0, 0.38),

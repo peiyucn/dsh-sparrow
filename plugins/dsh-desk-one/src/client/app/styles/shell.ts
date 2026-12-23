@@ -3,13 +3,13 @@ export const APP_SHELL_CSS = `
 
 .dsh-desk-page {
   --dsh-desk-header-h: calc(76px + var(--dsh-desk-frame-top, 0px));
-  
+
   --dsh-desk-content-max: 1100px;
   --dsh-desk-content-gutter: 28px;
   --dsh-desk-content-inline: max(var(--dsh-desk-content-gutter), calc((100% - var(--dsh-desk-content-max)) / 2));
-  
+
   --dsh-desk-frame-top: 0px;
-  
+
   --dsh-desk-color-default-paper: #f5f3ee;
   --dsh-desk-color-default-accent: #7d7a74;
   --dsh-desk-color-yellow-paper: #ffeb9c;
@@ -20,7 +20,7 @@ export const APP_SHELL_CSS = `
   --dsh-desk-color-blue-accent: #3f7fc4;
   --dsh-desk-color-pink-paper: #ffd6e8;
   --dsh-desk-color-pink-accent: #c9508a;
-  
+
   --dsh-scrollbar-thumb: color-mix(in srgb, var(--dsw-alias-label-primary, #1f2329) 26%, transparent);
   --dsh-scrollbar-thumb-hover: color-mix(in srgb, var(--dsw-alias-label-primary, #1f2329) 40%, transparent);
   position: relative;
@@ -47,7 +47,7 @@ html[data-platform='darwin'] .dsh-desk-page {
   z-index: 5;
   height: var(--dsh-desk-header-h);
   padding: calc(8px + var(--dsh-desk-frame-top, 0px)) var(--dsh-desk-content-inline) 0;
-  
+
   background-color: var(--dsw-alias-bg-base, #ffffff);
   border-bottom: 0.5px solid var(--dsw-alias-border-l3, #e2e5ea);
   overflow: hidden;
@@ -154,7 +154,7 @@ body:not([data-dsh-theme-tone-plain]):has(> .dsh-theme-tone) .dsh-desk-header::b
   font-size: 13px;
   font-weight: 600;
   line-height: 24px;
-  
+
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
@@ -249,7 +249,7 @@ body:not([data-dsh-theme-tone-plain]):has(> .dsh-theme-tone) .dsh-desk-header::b
   flex: none;
   align-items: center;
   gap: 5px;
-  
+
   min-height: 35px;
   margin: -10px -10px 0;
   padding: 10px 10px 9px;

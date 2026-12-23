@@ -30,7 +30,7 @@ export function buildRowCss(): string {
 }
 .${cubeRow} {
   display: flex;
-  
+
   flex-wrap: nowrap;
   align-items: stretch;
   gap: 8px;
@@ -38,23 +38,23 @@ export function buildRowCss(): string {
 .${cube} {
   box-sizing: border-box;
   display: flex;
-  
+
   flex: 1 1 0;
   min-width: 0;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  
+
   min-height: 83px;
   padding: 20px 12px;
   border: 0.5px solid var(--dsw-alias-border-l4);
   border-radius: 20px;
-  
+
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  
+
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 14px;

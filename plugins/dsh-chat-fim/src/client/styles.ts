@@ -133,7 +133,7 @@ export function buildChatFimCss(): string {
   pointer-events: none;
   box-sizing: border-box;
   padding: ${RING_THICKNESS}px;
-  
+
   border-radius: calc(var(--dsw-radius-panel, 28px) + ${RING_THICKNESS}px);
   background: conic-gradient(
     from var(${RING_ANGLE}),
@@ -213,7 +213,7 @@ export function buildChatFimCss(): string {
   align-items: center;
   gap: 4px;
   margin-left: auto;
-  
+
   padding-left: 24px;
 }
 .${cls.menuHint} {

@@ -66,7 +66,7 @@ export const SCHEDULE_SOURCES_CSS = `
   .dsh-desk-schedule-actions { width: 100%; margin-left: 0; justify-content: flex-end; }
 }
 @container (max-width: 900px) {
-  
+
   .dsh-desk-schedule-top { grid-template-columns: 0.3fr minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
   .dsh-desk-schedule-start { padding: 8px 7px 9px; }
   .dsh-desk-start-actions .dsh-desk-action { padding: 0 3px; gap: 2px; }

@@ -18,7 +18,7 @@ export const TASK_BOARD_CSS = `
   margin: 0 auto;
   display: flex;
   gap: 12px;
-  
+
   overflow: hidden;
 }
 
@@ -96,7 +96,7 @@ export const TASK_BOARD_CSS = `
   flex-direction: column;
   gap: 8px;
   padding: 2px;
-  
+
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--dsw-alias-label-primary, #1f2329) 24%, transparent) transparent;
   scrollbar-gutter: stable;

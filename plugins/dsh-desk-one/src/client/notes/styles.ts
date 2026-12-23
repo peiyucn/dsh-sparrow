@@ -9,16 +9,16 @@ export const NOTES_CSS = `
   position: relative;
   width: 100%;
   max-width: 100%;
-  z-index: 0; 
+  z-index: 0;
   flex: 1;
   min-height: 0;
-  
+
   overflow-x: hidden;
   overflow-y: auto;
 }
 
 .dsh-desk-wall::-webkit-scrollbar-track {
-  
+
   margin: calc(var(--dsh-desk-header-h) + 2px) 2px 2px;
   background: transparent;
 }
@@ -276,7 +276,7 @@ export const NOTES_CSS = `
   flex: 1;
   min-height: 0;
   overflow: auto;
-  
+
   padding-bottom: 88px;
 }
 .dsh-desk-trash-list {

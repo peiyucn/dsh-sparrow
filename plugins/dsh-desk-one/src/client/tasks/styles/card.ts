@@ -282,7 +282,7 @@ export const TASK_CARD_CSS = `
   color: var(--dsw-alias-label-primary, #1f2329);
 }
 .dsh-task-session-pop {
-  
+
   position: fixed;
   box-sizing: border-box;
   display: flex;

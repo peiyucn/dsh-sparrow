@@ -7,7 +7,7 @@ export const REVIEW_FRAME_CSS = `
   --dsh-desk-annotation-on-accent: var(--dsw-static-neutral-1000, #1f2329);
   --dsh-desk-review-bar-h: 36px;
   --dsh-desk-review-bar-bottom: 18px;
-  
+
   --dsh-desk-review-bar-clear: calc(var(--dsh-desk-review-bar-h) + var(--dsh-desk-review-bar-bottom) + 14px);
   box-sizing: border-box;
   display: flex;

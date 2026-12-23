@@ -30,7 +30,7 @@ export const SCHEDULE_CALENDAR_CSS = `
   display: flex; align-items: center; gap: 4px; min-width: 0; height: 17px; margin: 0 1px;
   border: 0.5px solid color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6) 55%, transparent);
   border-radius: 5px; padding: 0 5px; cursor: pointer; text-align: left;
-  
+
   background: color-mix(in srgb, var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6) 30%, var(--dsw-alias-bg-layer-1, #fff));
   color: var(--dsw-alias-label-primary, #1f2329);
   font: inherit; font-size: 10px; line-height: 16px; font-weight: 500;

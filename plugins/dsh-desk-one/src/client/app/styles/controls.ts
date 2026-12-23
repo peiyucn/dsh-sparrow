@@ -6,7 +6,7 @@ export const APP_CONTROLS_CSS = `
   justify-content: center;
   gap: 4px;
   box-sizing: border-box;
-  
+
   height: 32px;
   padding: 0 12px;
   border: 0.5px solid transparent;
@@ -31,7 +31,7 @@ export const APP_CONTROLS_CSS = `
 .dsh-desk-action svg {
   display: block;
   flex: none;
-  
+
   width: 16px;
   height: 16px;
 }
@@ -165,7 +165,7 @@ export const APP_CONTROLS_CSS = `
   background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #c62828) 10%, transparent);
 }
 .dsh-desk-iconbtn-sm {
-  
+
   width: 24px;
   height: 24px;
 }
