@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { checkChangelog } from '../meta/lint/check-changelog.mjs'
 import { checkNoComments } from '../meta/lint/check-comments.mjs'
 import { activePluginNames } from './plugin-set.mjs'
 
@@ -200,6 +201,14 @@ export function checkRepository(root) {
       if (firstVersion(read(root, rel)) !== pkg.version) {
         fail('QG005', `${rel} latest version must be ${pkg.version}`)
       }
+    }
+    if (exists(root, `plugins/${name}/CHANGELOG.md`) && exists(root, `plugins/${name}/CHANGELOG.zh-CN.md`)) {
+      const issues = checkChangelog({
+        en: read(root, `plugins/${name}/CHANGELOG.md`),
+        zh: read(root, `plugins/${name}/CHANGELOG.zh-CN.md`),
+        version: pkg.version,
+      })
+      for (const issue of issues) fail('QG005', `plugins/${name}: ${issue}`)
     }
   }
 

@@ -1,4 +1,4 @@
-export const NOTEBOOK_RECORD_CSS = `/* --- loading state: centred spinner / hint ------------------------------ */
+export const NOTEBOOK_RECORD_CSS = `
 .dsh-desk-notebook-center {
   display: flex;
   flex: 1;
@@ -7,7 +7,7 @@ export const NOTEBOOK_RECORD_CSS = `/* --- loading state: centred spinner / hint
   min-height: 0;
   padding: 24px 0 48px;
 }
-/* --- review record detail ------------------------------------------------ */
+
 .dsh-desk-notebook-recorddialog {
   width: min(560px, 100%);
 }

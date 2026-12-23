@@ -1,4 +1,4 @@
-export const APP_SESSIONS_CSS = `/* Sessions view: read-only active catalog (grouped by workspace) + archived tree. */
+export const APP_SESSIONS_CSS = `
 .dsh-desk-sessionsview {
   flex: 1;
   min-height: 0;
@@ -8,7 +8,7 @@ export const APP_SESSIONS_CSS = `/* Sessions view: read-only active catalog (gro
   gap: 20px;
   padding: calc(var(--dsh-desk-header-h) + 16px) var(--dsh-desk-content-inline) 16px;
 }
-/* Same content cap as the notebook page, so both lists sit on one width. */
+
 .dsh-desk-sessionsview > * {
   box-sizing: border-box;
   width: 100%;
@@ -21,8 +21,7 @@ export const APP_SESSIONS_CSS = `/* Sessions view: read-only active catalog (gro
   margin: calc(var(--dsh-desk-header-h) + 2px) 2px 2px;
   background: transparent;
 }
-/* Shared in-panel sub-page header: the back button is always in the top-bar actions slot,
-   so only title + optional count live here. Keeps trash / archive / sources aligned. */
+
 .dsh-desk-subpage-head {
   flex: none;
   display: flex;
@@ -54,8 +53,7 @@ export const APP_SESSIONS_CSS = `/* Sessions view: read-only active catalog (gro
   font-size: 12px;
   cursor: pointer;
 }
-/* Layout only; the section frame/border/tint lives in sessions/styles.ts so active vs neutral
-   sections render from one rule set instead of overlapping rules in two stylesheets. */
+
 .dsh-desk-session-section {
   display: flex;
   flex-direction: column;
@@ -83,8 +81,7 @@ export const APP_SESSIONS_CSS = `/* Sessions view: read-only active catalog (gro
   line-height: 16px;
   color: var(--dsw-alias-label-tertiary, #8a919f);
 }
-/* Static in-panel hint (sessions / task archive). Never reuse the notes-wall hint here: that one is
-   absolutely centred over the wall canvas, so in an unpositioned page it floats over the list. */
+
 .dsh-desk-page-hint {
   margin: 4px 0;
   font-size: 13px;
@@ -137,8 +134,7 @@ export const APP_SESSIONS_CSS = `/* Sessions view: read-only active catalog (gro
   line-height: 14px;
   color: var(--dsw-alias-label-tertiary, #8a919f);
 }
-/* Confirming labels are narrower than the default label; reserving the width keeps the
-   preceding "back to wall" button from shifting when the confirm state toggles. */
+
 .dsh-desk-action[data-stable-width='true'] {
   min-width: 96px;
 }

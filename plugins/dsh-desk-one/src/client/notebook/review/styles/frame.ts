@@ -7,8 +7,7 @@ export const REVIEW_FRAME_CSS = `
   --dsh-desk-annotation-on-accent: var(--dsw-static-neutral-1000, #1f2329);
   --dsh-desk-review-bar-h: 36px;
   --dsh-desk-review-bar-bottom: 18px;
-  /* Scroll-end clearance for the floating bar: the last line must rest ABOVE the buttons so it can
-     still be selected and annotated, while mid-scroll content continues under the glass. */
+
   --dsh-desk-review-bar-clear: calc(var(--dsh-desk-review-bar-h) + var(--dsh-desk-review-bar-bottom) + 14px);
   box-sizing: border-box;
   display: flex;
@@ -21,10 +20,7 @@ export const REVIEW_FRAME_CSS = `
   color: var(--dsw-alias-label-primary, #1f2329);
   font-size: 12px;
 }
-/* Review entry marks: the sidebar Session-row mark and the official document-preview header action
-   both use the Desk One glyph (「✦」) in the official business blue, no filled badge. The official
-   Session row owns the 16px leading cell and swaps in a status dot for busy rows, so the mark
-   stays purely decorative. */
+
 .dsh-desk-review-session-mark {
   display: inline-flex;
   flex: none;
@@ -34,8 +30,7 @@ export const REVIEW_FRAME_CSS = `
   height: 16px;
   color: var(--dsw-alias-state-business-primary, #4176e6);
 }
-/* Busy rows replace the leading cell with the official status dot, so the same mark rides the
-   trailing cell (one pixel smaller) while a review Session runs or waits for input. */
+
 .dsh-desk-review-session-mark-trailing {
   width: 14px;
   height: 14px;
@@ -52,10 +47,7 @@ export const REVIEW_FRAME_CSS = `
 .dsh-desk-review-session-mark-clear:hover {
   background: var(--dsw-alias-bg-layer-2, rgba(0, 0, 0, 0.05));
 }
-/* The document-preview header entry is one compact control matching the official sibling buttons:
-   24px tall, a hairline drawn INSIDE the box (inset shadow, no outer border), a 16px glyph. The
-   names are prefixed "entry"/"tool" so the pane-floor bar below (.dsh-desk-review-split) can
-   never restyle this row. */
+
 .dsh-desk-review-header-actions {
   display: inline-flex;
   flex: none;
@@ -107,7 +99,7 @@ export const REVIEW_FRAME_CSS = `
   outline-offset: -2px;
 }
 
-/* Frontmatter block: quiet metadata card above the page content (raw frontmatter is stripped from body). */
+
 .dsh-desk-review-frontmatter {
   display: flex;
   flex-direction: column;
@@ -139,7 +131,7 @@ export const REVIEW_FRAME_CSS = `
   white-space: nowrap;
 }
 
-/* The notebook-area tab glyph before the review tab title, so the review tab and the 笔记 tab match. */
+
 .dsh-desk-review-tabicon {
   display: inline-flex;
   flex: 0 0 auto;
@@ -150,7 +142,7 @@ export const REVIEW_FRAME_CSS = `
   flex: none;
 }
 
-/* Mirrors the official document-preview header: 38px row, official viewer-tool button, hairline. */
+
 .dsh-desk-review-head {
   display: flex;
   flex: 0 0 auto;

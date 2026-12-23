@@ -1,5 +1,5 @@
 export const NOTEBOOK_SHELL_CSS = `
-/* --- fixed page shell ---------------------------------------------------- */
+
 .dsh-desk-notebookview {
   box-sizing: border-box;
   display: flex;
@@ -33,9 +33,7 @@ export const NOTEBOOK_SHELL_CSS = `
   flex: 0 1 420px;
   min-width: 0;
 }
-/* Official SegmentedTabs pills center their label and allow wrapping; English filter labels are
-   longer than zh, so a two-line pill used to break the toolbar row. Keep every tab label on one
-   line and ellipsize on a very narrow panel instead. */
+
 .dsh-desk-notebook-tabs [role='tab'] {
   white-space: nowrap;
   overflow: hidden;

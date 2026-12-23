@@ -118,8 +118,8 @@ const BASE_FILES: Record<string, string> = {
     '| darkTone | official |',
     '',
   ].join('\n'),
-  [`${PLUGIN}/CHANGELOG.md`]: '# Changelog\n\nEnglish | [简体中文](CHANGELOG.zh-CN.md)\n\n## [1.2.3] - 2026-01-01\n\n- fixture\n',
-  [`${PLUGIN}/CHANGELOG.zh-CN.md`]: '# 更新日志\n\n简体中文 | [English](CHANGELOG.md)\n\n## [1.2.3] - 2026-01-01\n\n- fixture\n',
+  [`${PLUGIN}/CHANGELOG.md`]: '# Changelog\n\nEnglish | [简体中文](CHANGELOG.zh-CN.md)\n\n## [1.2.3] - 2026-01-01\n\n### Fixed\n\n- fixture\n',
+  [`${PLUGIN}/CHANGELOG.zh-CN.md`]: '# 更新日志\n\n简体中文 | [English](CHANGELOG.md)\n\n## [1.2.3] - 2026-01-01\n\n### 缺陷修复\n\n- fixture\n',
   [`${PLUGIN}/cordis.patch.yml`]: '- insert:\n    - id: theme-tone\n      name: "@dsh-sparrow/dsh-theme-tone"\n',
   [`${PLUGIN}/docs/spec/00-overview.md`]: '# spec\n',
   [`${PLUGIN}/src/settings-schema.ts`]: [
@@ -219,6 +219,14 @@ test('QG005 fails when a CHANGELOG misses the package version', () => {
   withRepo((root) => {
     const file = join(root, PLUGIN, 'CHANGELOG.zh-CN.md')
     writeFileSync(file, BASE_FILES[`${PLUGIN}/CHANGELOG.zh-CN.md`].replace('1.2.3', '1.2.2'), 'utf8')
+    assert.ok(checkRepository(root).some((line) => line.startsWith('QG005')))
+  })
+})
+
+test('QG005 fails when a CHANGELOG uses a category outside the fixed labels', () => {
+  withRepo((root) => {
+    const file = join(root, PLUGIN, 'CHANGELOG.md')
+    writeFileSync(file, BASE_FILES[`${PLUGIN}/CHANGELOG.md`].replace('### Fixed', '### Bug fixes'), 'utf8')
     assert.ok(checkRepository(root).some((line) => line.startsWith('QG005')))
   })
 })

@@ -43,10 +43,7 @@ export const FILE_EDIT_HEADER_CSS = `
   line-height: 18px;
   white-space: nowrap;
 }
-/* The mode switch and the action buttons share one compact control scale: 28px hit area,
-   8px radius, 12px label, 500 weight. The segmented track stays recessed; only the active
-   segment and the single primary action (Save) carry surface or color emphasis. Every
-   selector is scoped under the toolbar because official primitive styles arrive later. */
+
 .dsh-desk-edit-head .dsh-desk-edit-modes {
   flex: 0 1 132px;
   min-width: 104px;
@@ -169,7 +166,7 @@ export const FILE_EDIT_HEADER_CSS = `
   outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4176e6));
   outline-offset: 1px;
 }
-/* Secondary action: a hairline outline on the neutral surface, no extra fill. */
+
 .dsh-desk-edit-head .dsh-desk-edit-act-outline {
   color: var(--dsw-alias-label-primary, #1f2329);
   background: transparent;
@@ -185,8 +182,7 @@ export const FILE_EDIT_HEADER_CSS = `
   color: var(--dsw-alias-state-error-primary, #c62828);
   border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #c62828) 45%, transparent);
 }
-/* Primary action: the one filled control on the toolbar. It flips with the theme (dark ink
-   on light, light ink on dark), so it never adds a second accent hue next to the brand blue. */
+
 .dsh-desk-edit-head .dsh-desk-edit-act-primary {
   color: var(--dsw-alias-label-primary-foreground, #fff);
   background: var(--dsw-alias-label-primary, #1f2329);
@@ -204,7 +200,7 @@ export const FILE_EDIT_HEADER_CSS = `
   box-shadow: none;
   opacity: 1;
 }
-/* Icon-only actions: quiet ghost squares with the same hit area as their labeled siblings. */
+
 .dsh-desk-edit-head .dsh-desk-edit-act-icon {
   width: 28px;
   padding: 0;

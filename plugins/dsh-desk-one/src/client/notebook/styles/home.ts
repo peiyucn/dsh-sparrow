@@ -1,5 +1,4 @@
-export const NOTEBOOK_HOME_CSS = `/* Vertical page: one content column with an equal-width top band; the search field sits left and
-   the white workspace-files button sits right at the same width and height. */
+export const NOTEBOOK_HOME_CSS = `
 .dsh-desk-notebook-content {
   display: flex;
   flex: 1;
@@ -10,9 +9,7 @@ export const NOTEBOOK_HOME_CSS = `/* Vertical page: one content column with an e
   min-height: 0;
   margin: 0 auto;
 }
-/* Top band: search on the left, the fixed-width workspace-files button on the right. Both widths
-   are fixed in zh and en (the button is 340px, the search fills the rest of the list width), so
-   changing the interface language never shifts this row. */
+
 .dsh-desk-notebook-toprow {
   display: flex;
   flex: none;
@@ -78,7 +75,7 @@ export const NOTEBOOK_HOME_CSS = `/* Vertical page: one content column with an e
   font-size: 12px;
   line-height: 18px;
 }
-/* The four views now live in the list header, sized to their content rather than the page width. */
+
 .dsh-desk-notebook-cardhead .dsh-desk-notebook-tabs {
   flex: none;
   width: max-content;
@@ -88,7 +85,7 @@ export const NOTEBOOK_HOME_CSS = `/* Vertical page: one content column with an e
   flex: 1 1 auto;
 }
 
-/* Unlinked home: the workspace picker is visible by default, not behind a first click. */
+
 .dsh-desk-notebook-home {
   display: flex;
   flex-direction: column;
@@ -145,7 +142,7 @@ export const NOTEBOOK_HOME_CSS = `/* Vertical page: one content column with an e
   margin: 0;
 }
 
-/* The header clips its glass layer; let the workspace dropdown paint past the header bottom. */
+
 .dsh-desk-header[data-workspace-menu='open'] {
   overflow: visible;
 }

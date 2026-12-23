@@ -1,5 +1,4 @@
-export const SCHEDULE_PANELS_CSS = `/* Top row: Start (narrow) + Today + Upcoming, centred as one block.
-   Three columns separate the three jobs, and stacking the create buttons keeps the row short. */
+export const SCHEDULE_PANELS_CSS = `
 .dsh-desk-schedule-top {
   flex: none; display: grid; gap: 8px; height: 136px;
   width: 100%; max-width: min(1100px, 100%); margin: 0 auto;
@@ -17,7 +16,7 @@ export const SCHEDULE_PANELS_CSS = `/* Top row: Start (narrow) + Today + Upcomin
   color: var(--dsw-alias-label-secondary, #6b7280);
 }
 .dsh-desk-start-actions { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 5px; }
-/* Same white primary button as the notes/tasks toolbar, scaled to a narrow stacked column. */
+
 .dsh-desk-start-actions .dsh-desk-action {
   flex: 1; min-height: 0; width: 100%; height: auto; padding: 0 6px; gap: 3px;
   font-size: 11px; border-radius: 10px;
@@ -32,11 +31,11 @@ export const SCHEDULE_PANELS_CSS = `/* Top row: Start (narrow) + Today + Upcomin
   border: 0.5px solid var(--dsw-alias-border-l3, #e2e5ea); border-radius: var(--dsw-radius-lg, 16px);
   overflow: hidden;
 }
-/* Today header: title and date share one line to keep the row short. */
+
 .dsh-desk-schedule-today-head { flex: none; display: flex; align-items: baseline; gap: 6px; }
 .dsh-desk-schedule-today-head h3 { margin: 0; font-size: 12px; font-weight: 600; line-height: 16px; color: var(--dsw-alias-label-secondary, #6b7280); }
 .dsh-desk-schedule-today-head span { font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-tertiary, #8a919f); white-space: nowrap; }
-/* Left = today's events, right = clickable counts, divided by a hairline. */
+
 .dsh-desk-today-split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr); gap: 10px; }
 .dsh-desk-today-events { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .dsh-desk-today-events ul { list-style: none; margin: 0; padding: 0; overflow: auto; }
@@ -57,7 +56,7 @@ export const SCHEDULE_PANELS_CSS = `/* Top row: Start (narrow) + Today + Upcomin
 }
 .dsh-desk-today-stat b { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .dsh-desk-today-stat:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(0,0,0,.05)); }
-/** Compact switch shared by the management page. */
+
 .dsh-desk-switch {
   flex: none; width: 26px; height: 15px; padding: 0; border: 0; border-radius: 999px; position: relative; cursor: pointer;
   background: var(--dsw-alias-border-l2, #cfd4dc); transition: background .15s ease;
@@ -79,8 +78,7 @@ export const SCHEDULE_PANELS_CSS = `/* Top row: Start (narrow) + Today + Upcomin
   display: flex; align-items: center; justify-content: space-between; flex: none;
   font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-secondary, #6b7280);
 }
-/* Range slider: the selected span is tinted so the fill matches what the card actually shows.
-   The percentage arrives as --dsh-desk-range-fill from the component (value / max). */
+
 .dsh-desk-upcoming-range { flex: none; display: flex; align-items: center; gap: 8px; }
 .dsh-desk-upcoming-range input[type='range'] {
   flex: 1; min-width: 0; height: 4px; appearance: none; -webkit-appearance: none;

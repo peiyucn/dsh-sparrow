@@ -4,7 +4,7 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 ## [0.3.0-rc.4] - 2026-12-18
 
-- Adapted to official dsh 0.3.0-rc.4 (web and desktop); no user-perceivable changes. The rc.3 adaptation, never released separately, is included here.
+No user-perceivable changes.
 
 ## [0.3.0-rc.2] - 2026-12-14
 

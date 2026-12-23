@@ -1,4 +1,4 @@
-export const NOTEBOOK_WORKSPACES_CSS = `/* Header workspace selector + menu. */
+export const NOTEBOOK_WORKSPACES_CSS = `
 .dsh-desk-notebook-workspaceselect {
   position: relative;
 }
@@ -85,7 +85,7 @@ export const NOTEBOOK_WORKSPACES_CSS = `/* Header workspace selector + menu. */
 }
 
 
-/* Narrow panel: the search takes a full row and the files button drops below it. */
+
 @container (max-width: 760px) {
   .dsh-desk-notebook-toprow {
     flex-wrap: wrap;

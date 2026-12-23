@@ -35,6 +35,9 @@ permissions:
 jobs:
   publish:
     name: publish
+    permissions:
+      contents: write
+      id-token: write
 
 
     if: >-
@@ -63,6 +66,34 @@ jobs:
             echo "::error::tag 提交不在 main 上：请先把版本内容合入 main 再打 tag（E16）"
             exit 1
           fi
+
+      - name: Require CodeQL analysis for this commit (fail-closed)
+        env:
+          GH_TOKEN: ${{ secrets.SECURITY_ALERTS_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="${{ github.repository }}"
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo "::error::缺少 npm-publish 环境的 secret SECURITY_ALERTS_TOKEN（只读 fine-grained PAT：Code scanning alerts 等 read，限本仓库）"
+            exit 1
+          fi
+          if ! analyses="$(gh api --paginate "repos/${repo}/code-scanning/analyses?per_page=100" --jq '.[] | [.commit_sha, (.tool.name // ""), (.error // "")] | @tsv')"; then
+            echo "::error::查询 code-scanning/analyses 失败，停止发布"
+            exit 1
+          fi
+          found=0
+          while IFS=$'\t' read -r sha tool error; do
+            if [[ -n "${sha:-}" && "${sha}" == "${GITHUB_SHA}" && "${tool:-}" == "CodeQL" && -z "${error:-}" ]]; then
+              found=1
+              break
+            fi
+          done <<< "${analyses}"
+          if [[ "${found}" -ne 1 ]]; then
+            echo "::error::没有 commit ${GITHUB_SHA} 的无错误 CodeQL analysis；等待本轮扫描完成后重试"
+            exit 1
+          fi
+          echo "CodeQL analysis found for ${GITHUB_SHA}"
 
 
 
@@ -143,6 +174,19 @@ jobs:
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "npm-tag=${NPM_TAG}" >> "$GITHUB_OUTPUT"
 
+      - name: Verify tag points at this commit
+        shell: bash
+        run: |
+          TAG="${{ steps.resolve.outputs.plugin }}-v${{ steps.resolve.outputs.version }}"
+          if ! git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "::error::标签 ${TAG} 不存在；发布必须对应已推送的 tag"
+            exit 1
+          fi
+          if [[ "$(git rev-parse "refs/tags/${TAG}^{commit}")" != "${GITHUB_SHA}" ]]; then
+            echo "::error::标签 ${TAG} 不指向当前提交 ${GITHUB_SHA}"
+            exit 1
+          fi
+
       - uses: pnpm/action-setup@v6
         with:
           version: 11.22.0
@@ -204,6 +248,29 @@ jobs:
 
 
 
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PLUGIN: ${{ steps.resolve.outputs.plugin }}
+          VERSION: ${{ steps.resolve.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="${{ github.repository }}"
+          TAG="${PLUGIN}-v${VERSION}"
+          if gh release view "${TAG}" --repo "${repo}" >/dev/null 2>&1; then
+            echo "GitHub Release ${TAG} 已存在，不覆盖"
+            exit 0
+          fi
+          notes="$(mktemp)"
+          trap 'rm -f "${notes}"' EXIT
+          node scripts/tag-notes.mjs "${PLUGIN}" "${VERSION}" > "${notes}"
+          extra=()
+          if [[ "${VERSION}" == *-* ]]; then
+            extra+=(--prerelease)
+          fi
+          gh release create "${TAG}" --repo "${repo}" --title "${TAG}" --notes-file "${notes}" --verify-tag "${extra[@]}"
 
   promote:
     name: promote

@@ -122,7 +122,7 @@ export const REVIEW_INLINE_CSS = `.dsh-desk-review-inline-layer {
   gap: 8px;
   padding: 3px 0;
 }
-/* Official pill-dialog layout: fixed title row with icon, content scrolls on its own. */
+
 .dsh-desk-review-layer {
   position: absolute;
   left: 8px;
@@ -284,8 +284,7 @@ export const REVIEW_INLINE_CSS = `.dsh-desk-review-inline-layer {
   max-height: 96px;
   overflow: hidden;
 }
-/* The composer occupies exactly the slot a saved annotation will take: same left rail,
-   same indent under the line numbers, same card rhythm. */
+
 .dsh-desk-review-composer {
   display: flex;
   flex-direction: column;

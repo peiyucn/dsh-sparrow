@@ -122,7 +122,38 @@ DSH（DeepSeek Harness）Web 插件合集。每个插件是独立 npm 包、独�
 - 纯逻辑改动补 `test/*.test.ts`；测试首行不写 `// @ts-check`（测试已是 `.ts`，由 `tsconfig.test.json` 统一检查）。
 - 本仓库公开：文档、注释、测试夹具、开发脚本不写本机绝对路径 / 用户名，一律 `~/…` 或占位名；`npm run check:paths` 检查（例外仅 `AGENTS.md` 继承头与 `meta/` 快照）。
 
-## 3. 发布与市场
+## 3. 实现
+
+- **分支**：单分支 `main`；改动走 PR 直接进 `main`，发布即打 tag。
+- **标准命令（E8）**：
+  - `npm run lint:code`：ESLint，共享 `meta/lint/eslint-base.mjs` + 项目 `meta/lint/project-eslint.mjs`。
+  - `npm run lint:policy`：`node scripts/check-policy.mjs`（QG001–QG010）→ `npm run check`（守卫链）。
+  - `npm run lint`：先 `lint:code`，再 `lint:policy`。
+  - `npm run verify`：`lint` → `typecheck:policy` → `test:policy` → `verify:all`（逐插件 typecheck → build → test → package）。
+- **守卫链 `check`**：`check:paths` → `check:dsh-pin` → `check:plugin-docs` → `check:market-index`；新增守卫加进 `check`，CI 与发布自动覆盖。
+- **测试侧类型检查**：每个插件 `tsconfig.test.json` 检查 `test/**/*.ts`；根 `tsconfig.test.json` 检查根 `test/**/*.ts`（QG 负例）。测试全部是 `.ts`，由 Node 原生剥类型运行。
+- **纯逻辑目录**：`plugins/dsh-desk-one/src/model`（L003）。项目 ESLint 配置为 `meta/lint/project-eslint.mjs`，根目录无 `eslint.config.mjs`（L007）。
+- **CI（`.github/workflows/ci.yml`）**：`typecheck` → `build` → `test` → `package`（E24）。`typecheck` job 先校验 PR 说明九字段（仅 `pull_request`），再跑 `pnpm run lint`、`test:policy`、`typecheck:policy`，最后 `typecheck:all`；`test` job 上传 JUnit artifact。合并门禁只认这四项 required checks：`typecheck`、`build`、`test`、`package`（F5 / E24）。
+- **发布（`.github/workflows/publish.yml`）**：environment `npm-publish`；tag `<插件名>-vX.Y.Z`；tag 提交须在 `main` 且 tag 指向发布提交；发布前跑 `pnpm run lint` 与插件 `npm run verify`；E13 先确认 `code-scanning/analyses` 存在本提交无错误的 CodeQL analysis，再执行 E18 安全门禁（`SECURITY_ALERTS_TOKEN`），均在 `npm publish` 前 fail-closed；`npm publish` 成功后按 E19 创建同 tag GitHub Release（中英正文、预发布标 prerelease、已存在不覆盖），仅 `publish` job 拥有 `contents: write`；promote 手动任务只允许 `latest` / `next`。
+- **部署**：`.github/workflows/market.yml` 的 `deploy` job 发布 `dsh.pyai.site`（environment `github-pages`）。
+- **打包产物（E9）**：npm 包内容由各插件 `package.json` 的 `files` 决定（`lib/**`、`cordis.patch.yml`、中英 README / CHANGELOG）；`lib/` 是构建产物、不进 git；仓库不保留 `releases/`。
+- **GitHub / 网络**：agent 的 API / PR 用 `gh-agent`，push 用 `git-agent`；`gh` 只用于 owner / Forge 动作；不手拼 git URL、不写明文凭据；需要代理时显式指定，不写配置文件。
+- **文档**：根 `README.md` / `README.zh-CN.md`（英文默认、顶部互链）、`SECURITY.md`、`docs/brand.md`、`docs/private-seams.md`、`docs/upstream/`（官方版本快照，只追加）；每个活跃插件有中英双份 `README` / `CHANGELOG`（顶部互链）+ `docs/spec/`。无根 CHANGELOG、无 CONTRIBUTING。文档读者：本文件给开发 agent；README / CHANGELOG 给用户，只写用法与用户可感知变化；私有 seam 明细进 `docs/private-seams.md`。
+- **管线登记**：项目管线在 meta-repo 的 [meta/rules/engineering.md](meta/rules/engineering.md) 子项目对照与本仓库 README 项目清单，不在此重复。
+
+## 4. 改写
+
+无
+
+## 5. 本地 meta
+
+- 来源与范围：[meta/SOURCE.md](meta/SOURCE.md)
+- 规则：[meta/rules/README.md](meta/rules/README.md)
+- 判断原则：[meta/principles/README.md](meta/principles/README.md)
+- 技能：[meta/skills/README.md](meta/skills/README.md)
+- 任务步骤：[meta/playbooks/README.md](meta/playbooks/README.md)
+
+## 6. 发布与市场
 
 > npm 发布永久：同版本不可覆盖、整体 unpublish 锁包名 24 小时。
 
@@ -132,8 +163,8 @@ DSH（DeepSeek Harness）Web 插件合集。每个插件是独立 npm 包、独�
 - **README 环境要求**写**支持范围**，不写单一精确版本；官方未发新版时的自家迭代用预发布尾段递增。
 - **通道：owner 决定，`next` 与 `latest` 都发**：发布工作流先按版本选一个通道发 `next`；owner 本地验证后，用 promote 步骤把**同一版本号**移到 `latest`（不重复发 tarball）。
 - **owner 的 web profile 固定 `link:`** 直连本仓库插件目录；profile 级 `cordis.patch.yml` 保持 `[]`（插件经各插件 `package.json` 的 `dsh.profile.bundles` 装载，重复 insert 会 `duplicate loader entry id`）。
-- **流程**：改动走 PR 直接进 `main` + 插件 verify → 版本号 + CHANGELOG 双份 → 再 verify + `git diff --check` → 合并 PR → 在 `main` 上 `git tag -a <插件名>-vX.Y.Z -F <说明文件>`（说明用 `node scripts/tag-notes.mjs <插件名> <版本号>` 生成）→ 逐个 push tag → 盯 Publish success + `npm view` 复核版本与 dist-tag。版本号编辑只动该插件自己的 `package.json`。
-- **tag 兜底**：GitHub 一次推超过三个 tag 时不生成 push 事件——逐个推（或每批 ≤3 个），推完 30 秒内查 Publish run，没有就 `gh workflow run publish.yml -f plugin=<插件名>` 手动派发（本仓库不建 GitHub Release）。
+- **流程**：改动走 PR 直接进 `main` + 插件 verify → 版本号 + CHANGELOG 双份 → 再 verify + `git diff --check` → 合并 PR → 在 `main` 上 `git tag -a --cleanup=verbatim -F <说明文件> <插件名>-vX.Y.Z`（说明用 `node scripts/tag-notes.mjs <插件名> <版本号>` 生成）→ 逐个 push tag → 盯 Publish success + `npm view` 复核版本与 dist-tag；发布成功后按 E19 为同一 tag 创建 GitHub Release（中英正文、预发布标 prerelease、已存在不覆盖）。版本号编辑只动该插件自己的 `package.json`。
+- **tag 兜底**：GitHub 一次推超过三个 tag 时不生成 push 事件——逐个推（或每批 ≤3 个），推完 30 秒内查 Publish run，没有就 `gh workflow run publish.yml -f plugin=<插件名>` 手动派发（要求对应 tag 已指向发布提交）。
 - **红线**：已发布版本 / tag 不可覆盖、不可挪动，同版本重发 E403；错误只能发新版本 + deprecate 坏版本；tag 版本必须等于 `package.json` version；tag 提交必须在 `main` 上；promote 目标只能是 `latest` / `next`；`secrets` 不能出现在 step 的 `if`（经 job 级 env 中转）；`--provenance` 要求声明 `repository`。
 - **发布后收尾**：每个包配 npm Trusted Publishing（Organization `peiyucn`、Repository `dsh-sparrow`、Workflow `publish.yml`、Environment `npm-publish`）；配完删 `NPM_TOKEN` 并 revoke 旧 token。
 
@@ -149,34 +180,3 @@ DSH（DeepSeek Harness）Web 插件合集。每个插件是独立 npm 包、独�
 - **CI 不写仓库**：market 索引只通过 PR 进入 `main`；`market.yml` 不 commit / push，只部署已提交索引。
 - **新鲜度**：PR 合并并部署后约 1 分钟；叠加 Pages `max-age=600` 与 DSH `cacheTtlMs`，终端用户最坏约 20 分钟看到新版本。
 - **`title` 口径**：索引标题中英都是 `dsh-sparrow`。
-
-## 4. 实现
-
-- **分支**：单分支 `main`；改动走 PR 直接进 `main`，发布即打 tag。
-- **标准命令（E8）**：
-  - `npm run lint:code`：ESLint，共享 `meta/lint/eslint-base.mjs` + 项目 `meta/lint/project-eslint.mjs`。
-  - `npm run lint:policy`：`node scripts/check-policy.mjs`（QG001–QG010）→ `npm run check`（守卫链）。
-  - `npm run lint`：先 `lint:code`，再 `lint:policy`。
-  - `npm run verify`：`lint` → `typecheck:policy` → `test:policy` → `verify:all`（逐插件 typecheck → build → test → package）。
-- **守卫链 `check`**：`check:paths` → `check:dsh-pin` → `check:plugin-docs` → `check:market-index`；新增守卫加进 `check`，CI 与发布自动覆盖。
-- **测试侧类型检查**：每个插件 `tsconfig.test.json` 检查 `test/**/*.ts`；根 `tsconfig.test.json` 检查根 `test/**/*.ts`（QG 负例）。测试全部是 `.ts`，由 Node 原生剥类型运行。
-- **纯逻辑目录**：`plugins/dsh-desk-one/src/model`（L003）。项目 ESLint 配置为 `meta/lint/project-eslint.mjs`，根目录无 `eslint.config.mjs`（L007）。
-- **CI（`.github/workflows/ci.yml`）**：`typecheck` → `build` → `test` → `package`（E24）。`typecheck` job 先跑 `pnpm run lint`、`test:policy`、`typecheck:policy`，再 `typecheck:all`；`test` job 上传 JUnit artifact。合并门禁只认这四项 required checks：`typecheck`、`build`、`test`、`package`（F5 / E24）。
-- **发布（`.github/workflows/publish.yml`）**：environment `npm-publish`；tag `<插件名>-vX.Y.Z`；tag 提交须在 `main`；发布前跑 `pnpm run lint` 与插件 `npm run verify`；E18 安全门禁用 `SECURITY_ALERTS_TOKEN`，在 `npm publish` 前 fail-closed；promote 手动任务只允许 `latest` / `next`；不建 GitHub Release。
-- **部署**：`.github/workflows/market.yml` 的 `deploy` job 发布 `dsh.pyai.site`（environment `github-pages`）。
-- **打包产物（E9）**：npm 包内容由各插件 `package.json` 的 `files` 决定（`lib/**`、`cordis.patch.yml`、中英 README / CHANGELOG）；`lib/` 是构建产物、不进 git；仓库不保留 `releases/`。
-- **GitHub / 网络**：agent 的 API / PR 用 `gh-agent`，push 用 `git-agent`；`gh` 只用于 owner / Forge 动作；不手拼 git URL、不写明文凭据；需要代理时显式指定，不写配置文件。
-- **文档**：根 `README.md` / `README.zh-CN.md`（英文默认、顶部互链）、`SECURITY.md`、`docs/brand.md`、`docs/private-seams.md`、`docs/upstream/`（官方版本快照，只追加）；每个活跃插件有中英双份 `README` / `CHANGELOG`（顶部互链）+ `docs/spec/`。无根 CHANGELOG、无 CONTRIBUTING。文档读者：本文件给开发 agent；README / CHANGELOG 给用户，只写用法与用户可感知变化；私有 seam 明细进 `docs/private-seams.md`。
-- **管线登记**：项目管线在 meta-repo 的 [meta/rules/engineering.md](meta/rules/engineering.md) 子项目对照与本仓库 README 项目清单，不在此重复。
-
-## 5. 改写
-
-无
-
-## 6. 本地 meta
-
-- 来源与范围：[meta/SOURCE.md](meta/SOURCE.md)
-- 规则：[meta/rules/README.md](meta/rules/README.md)
-- 判断原则：[meta/principles/README.md](meta/principles/README.md)
-- 技能：[meta/skills/README.md](meta/skills/README.md)
-- 任务步骤：[meta/playbooks/README.md](meta/playbooks/README.md)

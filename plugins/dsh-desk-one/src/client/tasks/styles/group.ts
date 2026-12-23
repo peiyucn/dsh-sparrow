@@ -1,7 +1,7 @@
 
 
 export const TASK_GROUP_CSS = `
-/* Draft card: an empty title cancels instead of creating an empty task. */
+
 .dsh-task-draft {
   flex: none;
   padding: 8px 10px;
@@ -9,7 +9,7 @@ export const TASK_GROUP_CSS = `
   border-radius: var(--dsw-radius-md, 12px);
   background: transparent;
 }
-/* One-level groups inside a lane: a bordered container so a group reads as a real block. */
+
 .dsh-task-group {
   flex: none;
   display: flex;
@@ -44,7 +44,7 @@ export const TASK_GROUP_CSS = `
 .dsh-task-group-head:hover {
   background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.04));
 }
-/* Two-row header: row 1 = name, row 2 = count; grip / chevron / actions span both rows. */
+
 .dsh-task-group-head > .dsh-task-group-grip {
   grid-column: 1;
   grid-row: 1 / span 2;
@@ -98,7 +98,7 @@ export const TASK_GROUP_CSS = `
 .dsh-task-group-grip:active {
   cursor: grabbing;
 }
-/* Whole-group drag: the cloned group block follows the pointer, exactly like a card ghost. */
+
 .dsh-task-group-ghost {
   position: fixed;
   box-sizing: border-box;
@@ -150,12 +150,11 @@ export const TASK_GROUP_CSS = `
   opacity: 0;
   transition: opacity 0.12s ease;
 }
-/* The shared icon primitive (app styles) keeps group actions quieter through hover-only reveal. */
+
 .dsh-task-group-head:hover .dsh-task-group-actions {
   opacity: 1;
 }
-/* Keep an armed confirmation visible even after the pointer leaves the header (the button keeps
-   focus after the first click); otherwise the "click again" label would fade out mid-confirm. */
+
 .dsh-task-group-head:focus-within .dsh-task-group-actions,
 .dsh-task-group-actions[data-confirm='true'] {
   opacity: 1;
@@ -175,7 +174,7 @@ export const TASK_GROUP_CSS = `
 .dsh-task-group-new {
   padding: 2px 2px 0;
 }
-/* Compact lanes: count-only columns for narrow panels (replaces a horizontal scrollbar). */
+
 .dsh-task-lane[data-compact='true'] {
   padding: 8px;
 }

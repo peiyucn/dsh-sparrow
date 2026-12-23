@@ -1,4 +1,4 @@
-export const SCHEDULE_TOOLBAR_CSS = `/* toolbar */
+export const SCHEDULE_TOOLBAR_CSS = `
 .dsh-desk-schedule-toolbar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
   width: 100%; max-width: min(1100px, 100%); margin: 0 auto;

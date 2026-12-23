@@ -1,4 +1,4 @@
-export const SCHEDULE_SOURCES_CSS = `/* sources page (in-panel, not a modal) */
+export const SCHEDULE_SOURCES_CSS = `
 .dsh-desk-schedule-sources-page { display: flex; flex-direction: column; gap: 16px; max-width: 620px; }
 .dsh-desk-schedule-connection-card {
   display: flex; flex-direction: column; gap: 8px; font-size: 12px;
@@ -7,7 +7,7 @@ export const SCHEDULE_SOURCES_CSS = `/* sources page (in-panel, not a modal) */
 }
 .dsh-desk-schedule-form-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
 .dsh-desk-schedule-connection-card header { display: flex; align-items: center; gap: 8px; }
-/* Sub-page content scale matches trash / archive: primary row 14px, meta 12px. */
+
 .dsh-desk-schedule-connection-card h3 { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; }
 .dsh-desk-schedule-connection-status {
   margin-left: auto; font-size: 11px; padding: 1px 8px; border-radius: 999px;
@@ -66,7 +66,7 @@ export const SCHEDULE_SOURCES_CSS = `/* sources page (in-panel, not a modal) */
   .dsh-desk-schedule-actions { width: 100%; margin-left: 0; justify-content: flex-end; }
 }
 @container (max-width: 900px) {
-  /* Keep all three cards side by side in a narrow panel; only the Start column tightens. */
+
   .dsh-desk-schedule-top { grid-template-columns: 0.3fr minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
   .dsh-desk-schedule-start { padding: 8px 7px 9px; }
   .dsh-desk-start-actions .dsh-desk-action { padding: 0 3px; gap: 2px; }
@@ -75,7 +75,7 @@ export const SCHEDULE_SOURCES_CSS = `/* sources page (in-panel, not a modal) */
 .dsh-desk-schedule-steps summary { cursor: pointer; color: var(--dsw-alias-label-tertiary, #8a919f); }
 .dsh-desk-schedule-steps ol { margin: 6px 0 0 18px; padding: 0; }
 
-/* Narrow panels: two cards + a full-width Start row, then one column on phones. */
+
 @container (max-width: 760px) {
   .dsh-desk-schedule-top { height: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .dsh-desk-schedule-start { grid-column: 1 / -1; height: auto; }

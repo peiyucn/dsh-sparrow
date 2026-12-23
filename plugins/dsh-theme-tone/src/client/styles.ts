@@ -14,7 +14,7 @@ export const ROW_CLASS = Object.freeze({
 
 export function buildRowCss(): string {
   const { group, title, cubeRow, cube, selected } = ROW_CLASS
-  return `/* dsh-theme-tone 设置行（视觉对齐官方外观行；卸载即随样式表移除） */
+  return `
 .${group} {
   display: flex;
   flex-direction: column;
@@ -30,7 +30,7 @@ export function buildRowCss(): string {
 }
 .${cubeRow} {
   display: flex;
-  /* 一行到底：不能换行 —— 4 张卡放不下时落单的那张会被 flex-grow 拉满整行。 */
+
   flex-wrap: nowrap;
   align-items: stretch;
   gap: 8px;
@@ -38,38 +38,34 @@ export function buildRowCss(): string {
 .${cube} {
   box-sizing: border-box;
   display: flex;
-  /* 等分且可收缩：4 张卡恒在一行，宽度随容器自适应（不用固定 basis，否则又会换行）。 */
+
   flex: 1 1 0;
   min-width: 0;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  /* 与官方「外观」卡**等高**：padding 20×2 + 图标 16 + gap 4 + 行高 22 + 边框 0.5×2 = 83px；
-     本卡只有文字（无图标），故用 min-height 钉住而不是靠内容撑。高度也别再压低 ——
-     卡太扁时顶部 / 底部的染色会挤出盒外，卡面退化成纯色。 */
+
   min-height: 83px;
   padding: 20px 12px;
   border: 0.5px solid var(--dsw-alias-border-l4);
   border-radius: 20px;
-  /* 给颗粒层做定位与裁剪；isolate 让颗粒只在卡内混合，不渗到卡片外面去 */
+
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  /* 底色与染色由组件的 inline style 给（所见即所得预览）——inline 优先级高于样式表，
-     所以悬停 / 选中态只能用边框与内描边表达，不能改背景。 */
+
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 14px;
   line-height: 22px;
   cursor: pointer;
 }
-/* 卡面预览不叠颗粒（2026-10-22 起全插件都没有颗粒，预览与实况必须一致 ——
-   实况不画、预览却画，比「都没颗粒」更容易误导）。 */
+
 .${cube}:hover:not(.${selected}) {
   border-color: var(--dsw-alias-label-secondary);
 }
-/* 选中：一层描边环。用 label-primary —— 它在本轴内一定与色调卡对比（暗色轴近白、浅色轴近黑）。 */
+
 .${selected} {
   border-color: var(--dsw-alias-label-primary);
   box-shadow: inset 0 0 0 1.5px var(--dsw-alias-label-primary);

@@ -1,7 +1,7 @@
 
 
 export const TASK_ARCHIVE_CSS = `
-/* Archive view: same row anatomy as the notes trash. */
+
 .dsh-task-archive-list {
   margin: 0;
   padding: 0;
