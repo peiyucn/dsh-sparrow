@@ -44,8 +44,11 @@ const section = (text) => {
 
 const en = section(read('CHANGELOG.md'))
 const zh = section(read('CHANGELOG.zh-CN.md'))
-if (!en && !zh) {
-  console.error('CHANGELOG 中没有 ' + version + ' 条目')
+if (!en || !zh) {
+  const missing = []
+  if (!en) missing.push('CHANGELOG.md')
+  if (!zh) missing.push('CHANGELOG.zh-CN.md')
+  console.error('CHANGELOG 中缺少 ' + version + ' 条目: ' + missing.join(', '))
   process.exit(1)
 }
 const parts = []
