@@ -48,18 +48,13 @@ describe('surfaces: 输入框触发菜单（@ / 斜杠 候选列表）', () => {
       '官方 ::after 色块提示条被替换')
   })
 
-  it('改为淡出列表内容本身，且只在还能继续滚时生效（滚到底自动消失）', () => {
+  it('改为淡出列表内容本身，且只在还能向下滚时生效（滚到底自动消失）', () => {
     const below = /\[data-trigger-menu\]\[data-overflow-below\] \[role="listbox"\] \{([^}]*)\}/u.exec(css)?.[1] ?? ''
     assert.ok(below.includes('mask-image: linear-gradient(to bottom, black, #000 26px, #000 calc(100% - 26px), transparent)'),
       '底部 26px 渐隐')
     assert.ok(below.includes('-webkit-mask-image'), '覆盖 -webkit 前缀')
 
-    const above = /\[data-trigger-menu\]\[data-overflow-above\] \[role="listbox"\] \{([^}]*)\}/u.exec(css)?.[1] ?? ''
-    assert.ok(above.includes('linear-gradient(to bottom, transparent, #000 26px'), '向上滚动后顶部也渐隐')
-
-    const both = /\[data-trigger-menu\]\[data-overflow-below\]\[data-overflow-above\] \[role="listbox"\] \{([^}]*)\}/u
-      .exec(css)?.[1] ?? ''
-    assert.ok(both.includes('transparent, #000 26px') && both.includes('calc(100% - 26px), transparent'), '两侧都可滚时两头渐隐')
+    assert.ok(!css.includes('data-overflow-above'), '不保留官方从未产生的 data-overflow-above 分支')
   })
 })
 
