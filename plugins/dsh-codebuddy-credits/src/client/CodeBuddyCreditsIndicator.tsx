@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
+import type { ModelDirectory } from '@deepseek-ai/dsh-client-ui-model-selection/client'
 import { MARK_FONT_PX, PROVIDER_ID } from '../constants.js'
 import { getMaxMode, setMaxMode, subscribeMaxMode } from './maxMode.js'
 import { scopeMarkSvg } from './mark-ids.js'
@@ -27,10 +28,7 @@ interface ModelSelectionProjection {
 }
 
 
-interface DirectoryStore {
-  getSnapshot(): { current: ModelSelection | null }
-  subscribe(fn: () => void): () => void
-}
+type DirectoryStore = ModelDirectory['store']
 
 export interface CodeBuddyCreditsIndicatorProps {
   t: (key: string, vars?: Record<string, string>) => string

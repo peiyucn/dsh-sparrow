@@ -6,7 +6,7 @@ import { modelFactsParts } from './format.js'
 import { BusyDot } from './BusyDot.js'
 import { CLIENT_ACTION_TIMEOUT_MS, fetchLocal } from './fetch-timeout.js'
 import { syncModelFacts, type ModelFactView } from './model-facts.js'
-import { insertSavedNotice, isRowEditTrigger, shouldAutoExpandSetup } from './settings-row.js'
+import { isRowEditTrigger, shouldAutoExpandSetup } from './settings-row.js'
 import { API_PREFIX } from '../constants.js'
 import { CCB_CLASS } from './styles.js'
 
@@ -150,13 +150,6 @@ export function CodeBuddyProviderCard({ t, keyConfigured: ownerKeyConfigured }: 
     if (editing) setSavedNotice(false)
   }, [editing])
 
-
-  useEffect(() => {
-    if (!savedNotice) return
-    return insertSavedNotice(rootRef.current, t('saved.provider'))
-  }, [savedNotice, t])
-
-
   useEffect(() => {
     if (shouldAutoExpandSetup(rootRef.current)) setEditing(true)
   }, [])
@@ -250,7 +243,13 @@ export function CodeBuddyProviderCard({ t, keyConfigured: ownerKeyConfigured }: 
 
 
   if (pending || !showEditor) {
-    return <div ref={rootRef} className={`${CCB_CLASS.cardRoot} ${CCB_CLASS.cardRootHidden}`} />
+    return (
+      <div className={savedNotice ? CCB_CLASS.cardRoot : `${CCB_CLASS.cardRoot} ${CCB_CLASS.cardRootHidden}`} ref={rootRef}>
+        {savedNotice
+          ? <p role="status" aria-live="polite" className={CCB_CLASS.cardNotice}>{t('saved.provider')}</p>
+          : null}
+      </div>
+    )
   }
 
   return (

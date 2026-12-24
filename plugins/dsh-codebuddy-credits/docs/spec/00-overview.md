@@ -26,8 +26,8 @@
 | 额度入口 | `src/client/use-credits-status.ts` | `/status`、`/quota` 请求与序号丢弃、刷新 |
 | 额度入口 | `src/client/credits-panel.tsx` | 面板主体、定位与关闭行为 |
 | 设置卡 | `src/client/CodeBuddyCreditsCard.tsx` | 槽位导出名 re-export（表单在 `CodeBuddyProviderCard.tsx`） |
-| 设置卡 | `src/client/CodeBuddyProviderCard.tsx` | 表单 UI、保存 / 清空 / 手动重扫 |
-| 设置卡 | `src/client/settings-row.ts` | 官方 provider 行头的私有 DOM seam（点击捕获 / 结构判定 / 提示插入） |
+| 设置卡 | `src/client/CodeBuddyProviderCard.tsx` | 表单 UI、保存 / 清空 / 手动重扫；保存成功提示由卡片自身 React 内容渲染 |
+| 设置卡 | `src/client/settings-row.ts` | 官方 provider 行头的私有 DOM seam（仅点击捕获 / setup 结构判定） |
 
 ## 定位
 
@@ -53,8 +53,9 @@ DSH 跑 agent 循环，CodeBuddy 只出模型。不做令牌逆向、不用它�
 
 ### HTTP 路由（9 条，前缀 `/api/codebuddy-credits`）
 
-前缀比官方 `/api` 长，故官方信任栅栏不会命中；本插件在**任何分发与读体之前**自带
-`isTrustedPluginRequest`（回环 + 官方 `trustedHosts` + `webServer` 绑定地址 + Origin / Fetch-Metadata 检查）。
+路由注册**不覆写 `auth`**，走官方 WebServer 默认的 `required` 策略；来源校验（Host / Origin /
+Fetch-Metadata）与 Peer 认证由官方 Connection 的 `webserver/authorize` 监听负责，插件不再重复实现
+（无 `src/trust.ts`，handler 内也不做 Host / Origin / trustedHosts 检查）。
 
 | 方法 | 路径 | 用途 |
 | :--- | :--- | :--- |
@@ -96,6 +97,19 @@ DSH 跑 agent 循环，CodeBuddy 只出模型。不做令牌逆向、不用它�
 同一触发器上还在模型名后显示倍率（`credits`）与上下文容量（`formatCapacity(contextWindow)`，
 如 `1M` / `131K`）两个官方 `Tag`；菜单 / 选项里保持固定两列网格。模型目录事实尚未同步到客户端时
 只显示图标与名称，不占位。
+
+### 模型目录读取（client）
+
+额度入口通过 Cordis 公开的 `ctx.get('modelDirectories')` 软读取官方模型目录解析器，缺失、晚到或
+异常时返回 `undefined` 并降级；目录 store 类型派生自官方 `ModelDirectory['store']`，不自定义
+`DirectoryStoreLike`，也不经 `ClientContext.root` 私有属性访问。`modelDirectories` 不列入硬
+`inject`。
+
+### 设置卡保存提示
+
+保存成功提示（`role="status"` / `aria-live="polite"`）由 `CodeBuddyProviderCard.tsx` 自身 JSX
+渲染在卡片根节点内，不再往官方列表 DOM 插入节点。`settings-row.ts` 只保留官方行头 Edit 点击
+捕获与 setup 自动展开所需的私有 DOM seam。
 
 ### 窗口事件（2 个自定义事件）
 
@@ -252,9 +266,10 @@ host 投影 / 事件重放、Max 模式以设置节为真值。`test/structure.t
 ## 已知偏离 / 已知问题
 
 - **LAN（0.2.1-rc.2 行为修复）**：CHANGELOG 自 0.2.1-rc.2 起宣称「非回环地址的请求不再被拒绝」，但代码里的
-  `localOnly` source-address 双门直到 2026-10-27 才删除。现在只保留**信任栅栏**（回环 + `webStartup.trustedHosts`
-  + `webServer` 绑定地址 + Origin / Fetch-Metadata）；受信 LAN 放行、未受信 LAN 仍 403。测试
-  `test/web-route.test.mjs` 用「受信 LAN 放行 / 未受信 LAN 403」钉住。
+  `localOnly` source-address 双门直到 2026-10-27 才删除。插件不再维护自己的信任栅栏，而是依赖官方
+  WebServer 默认 `required` 准入 + 官方 Connection 的来源校验（含 `trustedHosts` / 绑定地址）；受信 LAN
+  是否放行以官方策略为准。`test/web-route.test.ts` 用真实官方 WebServer 验证默认 `required` 准入接线
+  （无授权监听 503、403 deny 不执行副作用、allow 无 peer 503、带 peer 放行）。
 - **模型行接管 single 槽**：`conversation.input.model.label` 只有一个贡献者，本插件注册 `priority: -1`
   稳定拿渲染权；因此必须按官方 fallback 保留目录角标 `model.badge`（dsh 0.2.2 起取代已删除的 1017 标包）。
   目录角标缺失时不显示角标、只渲染名称（与官方 fallback 一致）；旧版 1017 回退已删除并禁止恢复。
@@ -280,7 +295,10 @@ host 投影 / 事件重放、Max 模式以设置节为真值。`test/structure.t
 
 - 插件目录 `npm run verify`：typecheck → build（tsc + client bundle）→ test → pack。
 - 测试覆盖：契约常量单一来源、能力门 / DUPLICATE 文案、client 惰性门接线、样式统一注入与
-  「组件内不得自建 style」、LAN 信任栅栏、正文指纹中和与自适应 API 拦截阶梯（11128 重试 / 成功格记忆 /
-  开关 / strip 兜底）、图片能力预检与带图 400 提示、SSE 错误帧透出、模型事实落定（`ready`）、
-  积分重放 / 投影、路由与请求体字节限流。
+  「组件内不得自建 style」、官方 WebServer 默认准入接线、模型目录公开软获取降级、保存提示自有 JSX、
+  正文指纹中和与自适应 API 拦截阶梯（11128 重试 / 成功格记忆 / 开关 / strip 兜底）、图片能力预检与带图
+  400 提示、SSE 错误帧透出、模型事实落定（`ready`）、积分重放 / 投影、路由与请求体字节限流。
 - 真机验收：保存 / 清空 Key、模型选择器分组与目录角标、额度面板、会话 / 每轮积分胶囊与弹层。
+- 隔离真实宿主验收（2026-12-24）：在已安装 `dsh 0.4.0-alpha.1` 的隔离宿主打开真实 Edge 的账号菜单 → 设置 → 模型 → CodeBuddy 行；`/api/codebuddy-credits/*` 全部由 CDP 本地响应桩应答（16 个桩请求、无网络错误），未访问真实 CodeBuddy 上游或使用真实 API Key。验证了自动展开、捕获官方“编辑”只展开插件卡、非法 / 空输入校验、保存失败保留编辑、成功提示位于自有 `.ccb-card-root` 内且为 `role=status aria-live=polite`、取消、外部取消后恢复官方“编辑”、已配置重开显示账号 / 模型 / 复选框、auto-adapt 与 refresh-models 的失败回滚 / 成功、清空失败与成功。
+- 夹具边界：桩不改官方 store，因此保存成功时官方 provider 行仍显示“未配置 API 密钥”；这是测试夹具边界，不是插件保存提示缺陷。本轮未验证真实上游或真实凭据。
+- 默认准入：真实宿主中已登录的同源浏览器请求该插件 API 为 200；无 / 无效 Cookie 为 401，异常 Host、跨源 / `null` / 异端口 Origin 或跨站 Fetch Metadata 为 403 且 `no-store`。这是 FIM、CodeBuddy、Desk One 共用的 30 项准入矩阵，详见根部 `docs/upstream/0.4.0-alpha.1.md`。

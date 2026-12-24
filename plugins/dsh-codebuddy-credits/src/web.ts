@@ -6,7 +6,6 @@ import type {} from '@deepseek-ai/dsh-host-webserver'
 import type { CodeBuddyModelFacts } from './catalog.js'
 import type { QuotaStatus } from './quota.js'
 import { API_PREFIX, SETTINGS_NAMESPACE } from './constants.js'
-import { isTrustedPluginRequest, officialTrustedHosts } from './trust.js'
 
 const PREFIX = API_PREFIX
 const MAX_BODY_BYTES = 16 * 1024
@@ -136,14 +135,6 @@ export function installCodeBuddyWeb(ctx: Context, shared: CodeBuddyCreditsShared
       handler: async (req, res) => {
         const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
         try {
-
-
-
-          if (!isTrustedPluginRequest(req.headers, officialTrustedHosts(ctx))) {
-            sendJson(res, 403, { error: '拒绝跨站来源的请求' })
-            return
-          }
-
           if (req.method === 'GET' && pathname === PREFIX + '/status') {
             const keyConfigured = await shared.keyConfigured()
             if (keyConfigured) {

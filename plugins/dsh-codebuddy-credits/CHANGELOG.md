@@ -3,6 +3,18 @@
 All notable user-facing changes are documented here.
 See [简体中文](./CHANGELOG.zh-CN.md).
 
+## [0.4.0-alpha.1] - 2026-12-24
+
+### Fixed
+
+- Fixed session credits not refreshing automatically after a conversation received new output under DSH 0.4.0-alpha.1: the plugin now follows the official live conversation node list again.
+- The CodeBuddy settings card's save confirmation now appears inside the card as a status message, stays with the editor, and can be announced by screen readers.
+
+### Improved
+
+- Plugin API requests now use the host's standard access control instead of a separate plugin gate; whether a trusted-host or LAN request is allowed follows the host configuration and sign-in policy.
+- Adapted to official dsh 0.4.0-alpha.1 (web and desktop); requires DSH `>=0.4.0-alpha.1 <0.4.1-0`.
+
 ## [0.3.0-rc.4] - 2026-12-18
 
 ### Improved

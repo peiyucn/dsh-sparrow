@@ -104,11 +104,16 @@ describe('dsh-codebuddy-credits 结构：常量不再手写字面量', () => {
     assert.ok(!/CodeBuddy Credits/u.test(stripComments(src)), '展示名不得在 adapter 里手写')
   })
 
-  it('web.ts 应该 由 API_PREFIX 派生路由前缀且不再用 socket 来源白名单', async () => {
+  it('web.ts 应该 由 API_PREFIX 派生路由前缀，且信任判定交还官方 WebServer 准入', async () => {
     const src = stripComments(await readSrc('web.ts'))
     assert.match(src, /const PREFIX = API_PREFIX/u)
     assert.ok(!/localOnly/u.test(src), 'LAN 修复：localOnly 双门已删，信任栅栏覆盖回环/LAN')
     assert.ok(!/remoteAddress/u.test(src), '不得再按 socket 来源拒绝请求')
+    assert.ok(!/isTrustedPluginRequest|officialTrustedHosts|trustedHosts|sec-fetch-site/u.test(src),
+      '不得在 handler 内重复 Host / Origin / trustedHosts 检查')
+    assert.ok(!/from '\.\/trust\.js'/u.test(src), '不得再引用废弃的 trust 运行时代码')
+    assert.ok(!/\bauth\s*:/u.test(src), '不得覆写 auth；路由默认走官方 WebServer required 准入')
+    await assert.rejects(readSrc('trust.ts'), 'src/trust.ts 应已删除')
   })
 })
 

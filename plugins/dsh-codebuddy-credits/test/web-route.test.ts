@@ -1,12 +1,15 @@
 
 import assert from 'node:assert/strict'
+import { request as httpRequest } from 'node:http'
 import { describe, it } from 'node:test'
+import { Context } from '@deepseek-ai/cordis'
+import WebServer, { type WebAdmission, type WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import { installCodeBuddyWeb } from '../lib/web.js'
 
 
-function buildHarness(overrides = {}, webStartup: { trustedHosts: readonly string[] } | undefined = undefined) {
+function buildHarness(overrides = {}) {
   const calls = { refreshModels: 0 }
-  let handler = null
+  let route: WebRoute | null = null
   const shared = {
     keyConfigured: async () => true,
     saveKey: async () => {},
@@ -28,12 +31,11 @@ function buildHarness(overrides = {}, webStartup: { trustedHosts: readonly strin
     ...overrides,
   }
   const ctx = {
-    inject: (_names, cb) => { cb({ webServer: { register: (def) => { handler = def.handler; return () => {} } } }) },
+    inject: (_names, cb) => { cb({ webServer: { register: (def) => { route = def; return () => {} } } }) },
     effect: (fn) => { const dispose = fn(); return typeof dispose === 'function' ? dispose : () => {} },
-    get: (name) => (name === 'webStartup' ? webStartup : undefined),
   }
   installCodeBuddyWeb(ctx, shared)
-  return { shared, calls, get handler() { return handler } }
+  return { shared, calls, get route() { return route! }, get handler() { return route!.handler } }
 }
 
 
@@ -103,26 +105,6 @@ describe('codebuddy host 路由：/refresh-models', () => {
     const result = await request(h.handler, '/api/codebuddy-credits/refresh-models')
     assert.equal(result.statusCode, 400)
     assert.equal(result.body.error, '未配置 Key')
-    assert.equal(h.calls.refreshModels, 0)
-  })
-
-  it('受信 LAN 来源 应该 放行（CHANGELOG 0.2.1-rc.2：非回环不再拒绝）', async () => {
-    const h = buildHarness({}, { trustedHosts: ['192.168.1.5'] })
-    const result = await request(h.handler, '/api/codebuddy-credits/refresh-models', {
-      address: '192.168.1.5',
-      headers: { host: '192.168.1.5:3080', origin: 'http://192.168.1.5:3080' },
-    })
-    assert.equal(result.statusCode, 200)
-    assert.equal(h.calls.refreshModels, 1)
-  })
-
-  it('未受信 LAN 来源 应该 403（信任栅栏兜底，不靠 source-address 白名单）', async () => {
-    const h = buildHarness()
-    const result = await request(h.handler, '/api/codebuddy-credits/refresh-models', {
-      address: '10.0.0.7',
-      headers: { host: '10.0.0.7:3080', origin: 'http://10.0.0.7:3080' },
-    })
-    assert.equal(result.statusCode, 403)
     assert.equal(h.calls.refreshModels, 0)
   })
 
@@ -205,91 +187,142 @@ describe('codebuddy host 路由：/session-usage 与 /turn-usage（异步积分�
 })
 
 
-describe('codebuddy host 路由：浏览器信任栅栏接线（DNS rebinding / CSRF）', () => {
-  it('⛔ rebinding：Host 与 Origin 同为攻击者域名 应该 403 且不触达 shared', async () => {
+describe('codebuddy host 路由：官方 WebServer 默认准入', () => {
+  async function withServer(fn) {
+    const ctx = new Context()
+    await ctx.plugin(WebServer, { host: '127.0.0.1', port: 0 }).await()
+    try {
+      await fn(ctx)
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  }
+
+  function httpCall(port, path, options: { method?: string; headers?: Record<string, string> } = {}) {
+    return new Promise<{ status: number; body: string }>((resolve, reject) => {
+      const req = httpRequest({
+        host: '127.0.0.1',
+        port,
+        path,
+        method: options.method ?? 'GET',
+        headers: options.headers ?? {},
+      }, (res) => {
+        let body = ''
+        res.setEncoding('utf8')
+        res.on('data', (chunk: string) => { body += chunk })
+        res.on('end', () => { resolve({ status: res.statusCode ?? 0, body }) })
+      })
+      req.on('error', reject)
+      req.end()
+    })
+  }
+
+  it('未挂 authorize 监听时默认 required 拒绝（503），不触达插件 handler', async () => {
+    await withServer(async (ctx) => {
+      let keyReads = 0
+      installCodeBuddyWeb(ctx, {
+        keyConfigured: async () => { keyReads += 1; return true },
+        saveKey: async () => {},
+        reapply: async () => {},
+        removeKey: async () => {},
+        quota: async () => ({ total: 0, used: 0 }),
+        sessionUsage: async () => ({ credit: 0, calls: 0, byModel: [] }),
+        turnUsage: async () => ({ credit: 0, calls: 0, byModel: [] }),
+        active: () => true,
+        account: () => ({}),
+        ensureAccount: async () => {},
+        ensureModels: async () => {},
+        refreshModels: async () => ({ changed: false, models: [] }),
+        models: () => [],
+        maxMode: () => false,
+        setMaxMode: async () => {},
+        autoAdapt: () => true,
+        setAutoAdapt: async () => {},
+      })
+      await Promise.resolve()
+      const result = await httpCall(ctx.webServer.port, '/api/codebuddy-credits/status', {
+        headers: { host: `127.0.0.1:${String(ctx.webServer.port)}` },
+      })
+      assert.equal(result.status, 503)
+      assert.equal(keyReads, 0, '未准入的请求不得进入插件 handler')
+    })
+  })
+
+  it('authorize 收到 required 策略；deny 不执行副作用，无 Peer 的 allow 仍 503，带 Peer 的 allow 才进入 handler', async () => {
+    await withServer(async (ctx) => {
+      const seen: Array<{ policy: string; path: string; method: string | undefined; origin: string | undefined }> = []
+      let removed = 0
+      installCodeBuddyWeb(ctx, {
+        keyConfigured: async () => true,
+        saveKey: async () => {},
+        reapply: async () => {},
+        removeKey: async () => { removed += 1 },
+        quota: async () => ({ total: 0, used: 0 }),
+        sessionUsage: async () => ({ credit: 0, calls: 0, byModel: [] }),
+        turnUsage: async () => ({ credit: 0, calls: 0, byModel: [] }),
+        active: () => true,
+        account: () => ({}),
+        ensureAccount: async () => {},
+        ensureModels: async () => {},
+        refreshModels: async () => ({ changed: false, models: [] }),
+        models: () => [],
+        maxMode: () => false,
+        setMaxMode: async () => {},
+        autoAdapt: () => true,
+        setAutoAdapt: async () => {},
+      })
+      await Promise.resolve()
+      const abort = new AbortController()
+      const peer = { signal: abort.signal } as unknown as NonNullable<Extract<WebAdmission, { kind: 'allow' }>['peer']>
+      let mode: 'deny' | 'no-peer' | 'allow' = 'deny'
+      ctx.on('webserver/authorize', (incoming, policy) => {
+        const headers = incoming.headers as Record<string, string | undefined>
+        seen.push({
+          policy,
+          path: incoming.url.pathname,
+          method: incoming.method,
+          origin: headers.origin,
+        })
+        if (mode === 'deny') return { kind: 'deny', status: 403 }
+        if (mode === 'no-peer') return { kind: 'allow' }
+        return { kind: 'allow', peer }
+      })
+
+      const port = ctx.webServer.port
+      const denied = await httpCall(port, '/api/codebuddy-credits/remove-key', {
+        method: 'POST',
+        headers: {
+          host: `127.0.0.1:${String(port)}`,
+          origin: 'http://evil.example:3080',
+          'sec-fetch-site': 'cross-site',
+        },
+      })
+      assert.equal(denied.status, 403)
+      assert.equal(removed, 0, '被官方准入拒绝的跨站请求不得触发 remove-key 副作用')
+      assert.equal(seen.at(-1)?.policy, 'required')
+      assert.equal(seen.at(-1)?.path, '/api/codebuddy-credits/remove-key')
+      assert.equal(seen.at(-1)?.method, 'POST')
+      assert.equal(seen.at(-1)?.origin, 'http://evil.example:3080')
+
+      mode = 'no-peer'
+      const noPeer = await httpCall(port, '/api/codebuddy-credits/remove-key', { method: 'POST' })
+      assert.equal(noPeer.status, 503, 'required 策略下没有活 Peer 的 allow 必须拒绝')
+      assert.equal(removed, 0)
+
+      mode = 'allow'
+      const allowed = await httpCall(port, '/api/codebuddy-credits/remove-key', { method: 'POST' })
+      assert.equal(allowed.status, 200)
+      assert.deepEqual(JSON.parse(allowed.body), { ok: true })
+      assert.equal(removed, 1)
+      assert.equal(seen.at(-1)?.policy, 'required')
+    })
+  })
+
+  it('注册的 route 不覆写 auth，默认交给官方 required 策略', () => {
     const h = buildHarness()
-    const result = await request(h.handler, '/api/codebuddy-credits/status', {
-      method: 'GET',
-      headers: { host: 'evil.example:3080', origin: 'http://evil.example:3080' },
-    })
-    assert.equal(result.statusCode, 403)
-    assert.equal(result.body.error, '拒绝跨站来源的请求')
-  })
-
-  it('⛔ rebinding：无 Origin 只有攻击者 Host（浏览器图片式读取）应该 403', async () => {
-    const h = buildHarness()
-    const result = await request(h.handler, '/api/codebuddy-credits/status', {
-      method: 'GET',
-      headers: { host: 'evil.example:3080' },
-    })
-    assert.equal(result.statusCode, 403)
-  })
-
-  it('⛔ 跨站 Origin 应该 403（Host 是回环也拒）', async () => {
-    const h = buildHarness()
-    const result = await request(h.handler, '/api/codebuddy-credits/status', {
-      method: 'GET',
-      headers: { host: '127.0.0.1:3080', origin: 'http://evil.example' },
-    })
-    assert.equal(result.statusCode, 403)
-  })
-
-  it('⛔ sec-fetch-site: cross-site 应该 403（即使无 Origin，且 Host 是回环）', async () => {
-    const h = buildHarness()
-    const result = await request(h.handler, '/api/codebuddy-credits/status', {
-      method: 'GET',
-      headers: { host: '127.0.0.1:3080', 'sec-fetch-site': 'cross-site' },
-    })
-    assert.equal(result.statusCode, 403)
-  })
-
-  it('⛔ 缺 Host 头 应该 403', async () => {
-    const h = buildHarness()
-    const result = await request(h.handler, '/api/codebuddy-credits/status', { method: 'GET', headers: {} })
-    assert.equal(result.statusCode, 403)
-  })
-
-  it('⛔ 变更类路由（POST /remove-key）同样先过栅栏：跨站请求不得触达 removeKey', async () => {
-    let removed = 0
-    const h = buildHarness({ removeKey: async () => { removed += 1 } })
-    const result = await request(h.handler, '/api/codebuddy-credits/remove-key', {
-      headers: { host: 'evil.example:3080', origin: 'http://evil.example:3080' },
-    })
-    assert.equal(result.statusCode, 403)
-    assert.equal(removed, 0, '被栅栏拒绝的请求不得执行任何副作用')
-  })
-
-  it('同源浏览器请求（DSH 页面自身）应该 照常 200 —— 修复不得打断自家 UI', async () => {
-    const h = buildHarness()
-    const result = await request(h.handler, '/api/codebuddy-credits/status', {
-      method: 'GET',
-      headers: { host: '127.0.0.1:3080', origin: 'http://127.0.0.1:3080', 'sec-fetch-site': 'same-origin' },
-    })
-    assert.equal(result.statusCode, 200)
-    assert.equal(result.body.active, true)
-  })
-
-  it('无浏览器标记的本机客户端（curl / 脚本）应该 照常放行', async () => {
-    const h = buildHarness()
-    const result = await request(h.handler, '/api/codebuddy-credits/status', { method: 'GET', headers: { host: 'localhost:3080' } })
-    assert.equal(result.statusCode, 200)
-  })
-
-  it('官方 webStartup 列出的 LAN authority：同源 LAN 请求放行，未列的仍 403', async () => {
-    const allowed = buildHarness({}, { trustedHosts: ['192.168.1.5'] })
-    const ok = await request(allowed.handler, '/api/codebuddy-credits/status', {
-      method: 'GET',
-      headers: { host: '192.168.1.5:3080', origin: 'http://192.168.1.5:3080' },
-    })
-    assert.equal(ok.statusCode, 200)
-
-
-    const other = buildHarness()
-    const denied = await request(other.handler, '/api/codebuddy-credits/status', {
-      method: 'GET',
-      headers: { host: '192.168.1.5:3080', origin: 'http://192.168.1.5:3080' },
-    })
-    assert.equal(denied.statusCode, 403, '官方信任面缺席时未列的 LAN authority 必须拒')
+    assert.equal(h.route.kind, 'prefix')
+    assert.equal(h.route.path, '/api/codebuddy-credits')
+    assert.equal('auth' in h.route, false, '不得声明 anonymous / deny；留空走官方默认 required')
   })
 })
 
