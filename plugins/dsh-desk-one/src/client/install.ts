@@ -172,11 +172,11 @@ export function installDeskClient(ctx: ClientContext, deps: DeskClientDeps): voi
   }
   const archiveKeepingPanel = (panelId: MainPanelId): SessionsArchiveApi => ({
     ...deps.api.sessionsArchive,
-    archive: (sessionId) => {
+    archive: (sessionId, options) => {
       const useOfficial = deps.api.sessionLink.list().enabled
       return keepPanelDuring(panelId, selection, () => useOfficial
-        ? deps.api.sessionLink.archive(sessionId)
-        : deps.api.sessionsArchive.archive(sessionId))
+        ? deps.api.sessionLink.archive(sessionId, options)
+        : deps.api.sessionsArchive.archive(sessionId, options))
     },
   })
   const labelFor = (tab: Tab): string => {

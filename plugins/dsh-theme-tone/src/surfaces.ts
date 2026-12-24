@@ -12,11 +12,7 @@ const DOCK_QUEUE_TO_TIMELINE = '[data-composer-seat] [data-slot-item]:has([data-
 const TRIGGER_MENU = '[data-trigger-menu]'
 const TRIGGER_MENU_VIEWPORT = '[role="listbox"]'
 const TRIGGER_MENU_FADE = `${TRIGGER_MENU}::after`
-const fadeEdges = (top: string, bottom: string): string => {
-  const mask = `linear-gradient(to bottom, ${top}, #000 26px, #000 calc(100% - 26px), ${bottom})`
-  return `  -webkit-mask-image: ${mask};
-  mask-image: ${mask};`
-}
+const BOTTOM_FADE_MASK = 'linear-gradient(to bottom, black, #000 26px, #000 calc(100% - 26px), transparent)'
 
 export function buildSurfaceCss(): string {
   return `
@@ -53,13 +49,8 @@ ${TRIGGER_MENU_FADE} {
   content: none !important;
 }
 ${TRIGGER_MENU}[data-overflow-below] ${TRIGGER_MENU_VIEWPORT} {
-${fadeEdges('black', 'transparent')}
-}
-${TRIGGER_MENU}[data-overflow-above] ${TRIGGER_MENU_VIEWPORT} {
-${fadeEdges('transparent', 'black')}
-}
-${TRIGGER_MENU}[data-overflow-below][data-overflow-above] ${TRIGGER_MENU_VIEWPORT} {
-${fadeEdges('transparent', 'transparent')}
+  -webkit-mask-image: ${BOTTOM_FADE_MASK};
+  mask-image: ${BOTTOM_FADE_MASK};
 }
 `
 }

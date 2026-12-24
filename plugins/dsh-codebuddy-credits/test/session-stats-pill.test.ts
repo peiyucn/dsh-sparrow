@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { describe, it } from 'node:test'
 import { buildStatsCss } from '../lib/client/styles.js'
+import { sessionUsageSignal } from '../lib/client/session-usage-signal.js'
 
 
 const SOURCE = new URL('../src/client/CodeBuddyCreditsStats.tsx', import.meta.url)
@@ -113,5 +114,25 @@ describe('会话积分胶囊：落点契约（rc.2 槽位 list entry，不再 DO
       /document\.body/u.test(source),
       '弹层挂到 document.body，避免被输入区裁切',
     )
+  })
+})
+
+describe('会话积分胶囊：0.4 会话节点刷新信号', () => {
+  it('读取 ChatSnapshot.nodes.values()，不再读取已删除的 legacy.nodes', () => {
+    const nodes = [{ key: 'assistant-1', kind: 'assistant' }]
+    let reads = 0
+    const snapshot = {
+      nodes: {
+        values: () => {
+          reads += 1
+          return nodes
+        },
+      },
+    }
+    assert.equal(sessionUsageSignal(snapshot), nodes)
+    assert.equal(reads, 1)
+    assert.ok(!/\blegacy\b/u.test(code), '组件不得再依赖新版已删除的 ChatSnapshot.legacy')
+    assert.match(code, /const nodes = useChat\(sessionUsageSignal\)/u)
+    assert.match(code, /\}, \[nodes, load\]\)/u, '节点数组身份变化后要重新触发额度加载')
   })
 })

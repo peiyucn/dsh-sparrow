@@ -1,28 +1,47 @@
 
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import type { ModelDirectory, ModelDirectoryState } from '@deepseek-ai/dsh-client-ui-model-selection/client'
 import { createLazyDirectoryStore } from '../lib/client/lazy-directory-store.js'
-import type { LazyDirectorySource } from '../src/client/lazy-directory-store.ts'
 
-type Directory = { provider: string; model: string }
-type DirectoryStore = LazyDirectorySource<Directory> & {
+type Directory = NonNullable<ModelDirectoryState['current']>
+type DirectoryStore = ModelDirectory['store'] & {
   setCurrent(next: Directory | null): void
   listenerCount(): number
 }
 
 
 function makeStore(initial: Directory | null): DirectoryStore {
-  let current = initial
+  let state: ModelDirectoryState = {
+    current: initial,
+    routable: null,
+    groups: [],
+    failures: [],
+    status: 'idle',
+    pending: null,
+    error: null,
+  }
   const listeners = new Set<() => void>()
+  const notify = (): void => {
+    for (const listener of listeners) listener()
+  }
   return {
-    getSnapshot: () => ({ current }),
+    getSnapshot: () => state,
     subscribe: (listener) => {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
+    update: (mutator) => {
+      mutator(state)
+      notify()
+    },
+    set: (next) => {
+      state = next
+      notify()
+    },
     setCurrent: (next) => {
-      current = next
-      for (const listener of listeners) listener()
+      state = { ...state, current: next }
+      notify()
     },
     listenerCount: () => listeners.size,
   }

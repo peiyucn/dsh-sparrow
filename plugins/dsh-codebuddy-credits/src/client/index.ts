@@ -5,7 +5,7 @@ import { Context as ClientContext } from '@deepseek-ai/cordis'
 
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-api-session-controller/client'
-import type {} from '@deepseek-ai/dsh-client-ui-model-selection/client'
+import type { ModelDirectory, ModelDirectoryResolver } from '@deepseek-ai/dsh-client-ui-model-selection/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import { hasCapability, warnMissingCapabilities } from '../compat.js'
 import { LOCALE_NAMESPACE, SETTINGS_NAMESPACE } from '../constants.js'
@@ -125,11 +125,6 @@ const LOCALE_DICTS = {
   },
 } as const
 
-interface DirectoryStoreLike {
-  getSnapshot(): { current: unknown }
-  subscribe(fn: () => void): () => void
-}
-
 interface ClientProbeHost {
   readonly slots?: { readonly inject?: unknown; readonly register?: unknown }
   readonly locale?: { readonly register?: unknown; readonly bind?: unknown }
@@ -177,17 +172,11 @@ export function apply(ctx: ClientContext): void {
   }, CodeBuddyModelLabel as unknown as (props: object) => ReactNode))
 
 
-  const directoryFor = (sessionId: string): DirectoryStoreLike | undefined => {
+  const directoryFor = (sessionId: string): ModelDirectory['store'] | undefined => {
     try {
-
-      const root = (ctx as unknown as Record<symbol, unknown>)[ClientContext.root] as {
-        get(name: string): unknown
-      } | undefined
-      const resolver = root?.get('modelDirectories') as unknown as {
-        directoryFor(id: string): { store: DirectoryStoreLike } | undefined
-      } | undefined
-
-      return resolver?.directoryFor(sessionId)?.store
+      return ctx.get('modelDirectories')?.directoryFor(
+        sessionId as Parameters<ModelDirectoryResolver['directoryFor']>[0],
+      )?.store
     } catch {
       return undefined
     }

@@ -1,8 +1,3 @@
-
-
-import { CCB_CLASS } from './styles.js'
-
-
 function rowHead(root: HTMLElement): Element | null {
   const li = root.closest('li')
   return li?.querySelector(':scope > div:first-child') ?? null
@@ -26,21 +21,4 @@ export function shouldAutoExpandSetup(root: HTMLElement | null): boolean {
   const head = rowHead(root)
   if (head === null) return false
   return head.querySelector(':scope > span:last-child') === null
-}
-
-
-export function insertSavedNotice(root: HTMLElement | null, text: string): (() => void) | undefined {
-  if (root === null) return undefined
-  const li = root.closest('li')
-  if (li === null) return undefined
-  const rows = li.parentElement
-  const section = rows?.parentElement
-  if (rows === null || rows === undefined || section === null || section === undefined) return undefined
-  const notice = document.createElement('p')
-  notice.textContent = text
-  notice.setAttribute('role', 'status')
-  notice.setAttribute('aria-live', 'polite')
-  notice.className = CCB_CLASS.cardNotice
-  section.insertBefore(notice, rows)
-  return () => { notice.remove() }
 }

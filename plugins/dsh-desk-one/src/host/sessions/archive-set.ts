@@ -18,6 +18,7 @@ import type {} from './events.js'
 import { SessionsError } from './errors.js'
 import { cachedSnapshotOf, readStrayBlankness, summaryBlockOf, type ProjectionBlock } from './projection.js'
 import { PACKAGE_NAME } from './constants.js'
+import { archiveActivityKindsText, parseArchiveActivity } from '../../archive-activity.js'
 
 
 export function workspaceIndexFor(workspaces: readonly Workspace[]): Map<string, readonly string[]> {
@@ -40,14 +41,19 @@ function isWorkspaceError(error: unknown, name: string): boolean {
 }
 
 
-function archiveFailureOf(error: unknown): SessionsError {
+function archiveFailureOf(error: unknown, requestedSessionId?: SessionId): SessionsError {
   if (isWorkspaceError(error, 'WorkspaceActiveSessionError')) {
-    const activity = (error as { activity?: readonly { kind?: unknown }[] }).activity ?? []
-    const kinds = activity.map(entry => typeof entry.kind === 'string' ? entry.kind : 'activity').join('、')
+    const failure = error as { readonly sessionId?: unknown; readonly activity?: unknown }
+    const activity = parseArchiveActivity(failure.activity)
+    const kinds = archiveActivityKindsText(activity)
+    const sessionId = typeof failure.sessionId === 'string' && failure.sessionId !== ''
+      ? failure.sessionId
+      : requestedSessionId === undefined ? undefined : String(requestedSessionId)
     return new SessionsError(
       'SESSION_ACTIVE',
       `会话有进行中的活动${kinds === '' ? '' : `（${kinds}）`}，请先停止后再归档`,
       409,
+      { ...sessionId === undefined ? {} : { sessionId }, activity },
     )
   }
   if (isWorkspaceError(error, 'WorkspaceUnknownSessionError')) {
@@ -58,11 +64,16 @@ function archiveFailureOf(error: unknown): SessionsError {
 }
 
 
-export async function archiveSession(ctx: Context, sessionId: SessionId): Promise<ArchiveResponse> {
+export async function archiveSession(
+  ctx: Context,
+  sessionId: SessionId,
+  options?: { readonly stopActivity?: boolean },
+): Promise<ArchiveResponse> {
   try {
-    await ctx.workspaceRegistry.archiveSession(sessionId)
+    if (options?.stopActivity === true) await ctx.workspaceRegistry.archiveSession(sessionId, { stopActivity: true })
+    else await ctx.workspaceRegistry.archiveSession(sessionId)
   } catch (error) {
-    throw archiveFailureOf(error)
+    throw archiveFailureOf(error, sessionId)
   }
   return { ok: true, archivedIds: ctx.workspaceRegistry.archivedSessionIds.map(String) }
 }

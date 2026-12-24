@@ -138,7 +138,7 @@ const PANEL_HEADERS = [
 
 const LIFTED_SCROLLS = [
   `${P} ${RP} [data-files-page] [data-files-body]`,
-  `${P} ${RP} [data-textpreview-state='text'] [data-textpreview-body]:not(:has([data-code-preview]))`,
+  `${P} ${RP} [data-textpreview-state='text'] [data-textpreview-body]:not(:has([data-code-viewer]))`,
   `${P} ${RP} [data-textpreview-state='unsupported'] [data-textpreview-body]`,
 ].join(',\n')
 

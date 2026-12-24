@@ -197,4 +197,38 @@ export const SESSIONS_CSS = `
   color: var(--dsw-alias-state-error-primary, #c0503f);
   border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #c0503f) 45%, transparent);
 }
+
+.dsh-desk-archive-stop {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: min(360px, 70vw);
+  font-size: 13px;
+  line-height: 20px;
+}
+.dsh-desk-archive-stop-heading {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary, #6b7280);
+  font-weight: 500;
+}
+.dsh-desk-archive-stop-list {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--dsw-alias-label-primary, #1f2329);
+  overflow-wrap: anywhere;
+}
+.dsh-desk-archive-stop-list li + li {
+  margin-top: 4px;
+}
+.dsh-desk-archive-stop-status {
+  color: var(--dsw-alias-label-secondary, #6b7280);
+}
+.dsh-desk-archive-stop-error {
+  color: var(--dsw-alias-state-error-primary, #c0503f);
+  overflow-wrap: anywhere;
+}
+.dsh-desk-archive-stop-confirm:not(:disabled) {
+  color: var(--dsw-alias-state-error-primary, #c0503f);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #c0503f) 45%, transparent);
+}
 `

@@ -56,7 +56,7 @@
    `margin-top: -76px` 上提、`padding-top: 76px` 把内容视觉位置留在带下，滚动条轨道从 `78px` 起；
    范围 = 文件页的 `[data-files-page] [data-files-body]` 与文本预览的 `[data-textpreview-body]`
    （预览里的常驻目录树也带 `[data-files-body]`，故文件树选择器必须限定在文件页根下；
-   `:has([data-code-preview])` 的预览体官方不滚动，排除）。
+   `:has([data-code-viewer])` 的预览体官方不滚动，排除）。
 6. **右栏内容区同款打光**：pane 用视口对齐（`100vw 100vh` + `right/top`）的「底色 + 三道光」重画。
    时间线详情页底栏 `.timeline-detail-actions` 与操作按钮 `.timeline-task-action` 官方用 `bg-base` 与
    官方 pane 同色铺底；pane 叠上打光后要交还底色（`background: transparent`），保留官方边框与
@@ -75,9 +75,9 @@
    ② 菜单分组标题（模型选择列表等）：官方 sticky 却没有背景，滚动时条目从标题下穿过 ⇒ 用
    「主题底色 + 菜单色」合成不透明底。
    ③ 输入框触发菜单（@ / 斜杠 候选列表）：官方用 `::after` 画一条 16px 的色块渐隐条当「下面还有内容」
-   提示，在深色玻璃上会读成一条多余的长方形 ⇒ 隐藏该色块，改为**淡出列表内容本身**（`mask-image`，
-   底部 / 顶部各 26px），由官方 `data-overflow-below` / `data-overflow-above` 属性驱动；滚到底时官方移除
-   属性、渐隐自动消失，提示语义保留且更直观。
+    提示，在深色玻璃上会读成一条多余的长方形 ⇒ 隐藏该色块，改为**淡出列表内容底部**（`mask-image`，
+    底部 26px），由官方 `data-overflow-below` 属性驱动；滚到底时官方移除属性、渐隐自动消失，提示语义保留
+    且更直观。官方不提供顶部溢出属性，本插件不再维护对应的死分支。
    注：MenuSurface 菜单材质 / 相位动画**交回官方**（不改填充、模糊、动画），保持官方半透明磨砂观感。
 10. **对话宽度拖拽条**：官方两条拖拽条 z-index 很低，被本插件抬到 81 的内容层盖掉 ⇒ 抬到 82；
     `[data-side]` 还挂在 Tooltip 的 placement 上，排除 `role=tooltip`。
@@ -160,14 +160,14 @@
   玻璃上会叠出嵌套 backdrop（与上面的闪块同源），本版不再为菜单单独改材质（实心 / 去 blur 均被否）。
 * **停靠卡材质被改成不透明**（与官方半透明菜单玻璃不同）：原因是多张卡叠放时只有最上一张看得出磨砂。
   官方若改卡面材质位置，`surfaces.ts` 的选择器会静默不命中，降级回官方半透明材质（不崩、不影响布局）。
-* **触发菜单提示改为内容渐隐**：依赖 `[data-trigger-menu]` + `data-overflow-below` / `-above` 属性 +
+* **触发菜单提示改为内容渐隐**：依赖 `[data-trigger-menu]` + `data-overflow-below` 属性 +
   `[role='listbox']`；官方改属性名会静默退回官方色块提示条（即那条「长方形」可能回来）。
 * **菜单分组标题**不透明底依赖 `[data-menu-group-heading]`；官方改锚点则回到标题透明、条目穿过。
 * **时间线详情底栏 / 操作按钮透明底色依赖实验插件 timeline 的全局类名**：`glass.ts` 命中
   `.timeline-detail-actions` 与 `.timeline-task-action`；官方改名或改结构即静默退回官方 `bg-base`
   平底（底栏方框回归），不崩、不影响布局。hover / 按下态让回官方规则同样依赖 `aria-pressed` 与
   `:hover` 约定。
-* 悬浮卡修复是唯一私有 seam（见 `docs/private-seams.md`），官方改类名后缀即静默失效（回退官方配色，不崩）。
+* 悬浮卡修复走公开的 `ctx.theme.overrideTokens` token 通道，不依赖官方类名，不再属于私有 seam。
 
 ## 验证
 

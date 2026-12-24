@@ -1,15 +1,14 @@
 
 
-import { Context } from '@deepseek-ai/cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 
 
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-api-session-controller/client'
-import type {} from '@deepseek-ai/dsh-client-ui-model-selection/client'
+import type { ModelDirectory } from '@deepseek-ai/dsh-client-ui-model-selection/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
-import type { TokenSpan } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 import {
   COMPLETE_ROUTE_PATH, DOCK_SLOT_ID, LOCALE_NAMESPACE, MENU_SLOT_ID, PACKAGE_NAME, SLOT_INPUT_DOCK, SLOT_INPUT_LEFT,
   SLOT_INPUT_OVERLAY, SLOT_ORDER, SUPPORT_CHECK_TIMEOUT_MS, SWITCH_SLOT_ID, name,
@@ -19,11 +18,11 @@ import { clientCapabilities, type ClientCapabilityHost } from './capabilities.js
 import { ChatFimDock } from './ChatFimDock.js'
 import { ChatFimMenu } from './ChatFimMenu.js'
 import { ChatFimSwitch } from './ChatFimSwitch.js'
-import type { FimDirectoryStore } from './contracts.js'
+import { resolveDirectoryStore } from './directory.js'
 import { parseJsonOrNull } from './parse.js'
 import { ensureChatFimStyles } from './styles.js'
 
-export const inject = ['slots', 'sessions', 'locale']
+export const inject = ['slots', 'locale']
 
 export interface ChatFimResponse {
   readonly suggestions?: readonly string[]
@@ -74,50 +73,20 @@ const LOCALE_DICTS = {
 } as const
 
 
-interface ClientSessionScope {
-  scope(sessionId: SessionId): ClientAgentScope | undefined
-}
-
-interface ClientAgentScope extends Context {
-  bail(subject: Context, event: string, payload: unknown): unknown
-}
-
-
 export function apply(ctx: Context): void {
 
   const c = ctx as unknown as ClientCapabilityHost & { logger?: { warn(message: string): void } }
   if (!warnMissingCapabilities(c, PACKAGE_NAME, clientCapabilities(c))) return
-  const sessions = ctx.sessions as unknown as ClientSessionScope
   const styles = ensureChatFimStyles()
   ctx.effect(() => () => { styles.remove() }, `${name}: styles`)
   const disposeDictionaries = ctx.locale.register(LOCALE_NAMESPACE, { zh: LOCALE_DICTS.zh, en: LOCALE_DICTS.en })
   ctx.effect(() => disposeDictionaries, `${name}: locale dictionaries`)
 
   const injectedFace = (rawSessionId: string) => {
-
-
     const sessionId = rawSessionId as unknown as SessionId
-    const scope = sessions.scope(sessionId)
-    if (scope === undefined) {
-      throw new Error(`dsh-chat-fim: session "${String(sessionId)}" 没有浏览器 scope`)
-    }
     return {
       sessionId,
-
-
-      directoryFor: (id: SessionId): FimDirectoryStore | undefined => {
-        try {
-          const root = (ctx as unknown as Record<symbol, unknown>)[Context.root] as {
-            get(name: string): unknown
-          } | undefined
-          const resolver = root?.get('modelDirectories') as unknown as {
-            directoryFor(sessionId: SessionId): { store: FimDirectoryStore } | undefined
-          } | undefined
-          return resolver?.directoryFor(id)?.store
-        } catch {
-          return undefined
-        }
-      },
+      directoryFor: (id: SessionId): ModelDirectory['store'] | undefined => resolveDirectoryStore(ctx, id),
 
       checkSupport: async (id: SessionId): Promise<boolean | null> => {
         let response: Response
@@ -163,10 +132,6 @@ export function apply(ctx: Context): void {
           },
         }
       },
-
-
-      adopt: (_sessionId: SessionId, text: string, span: TokenSpan): boolean =>
-        scope.bail(scope, 'slash/input-insert-text', { text, span }) === true,
     }
   }
 

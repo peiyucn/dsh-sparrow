@@ -4,6 +4,22 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 All notable changes to `dsh-desk-one` are documented here. The format follows Keep a Changelog and the version numbers mirror the official DSH release line.
 
+## [0.4.0-alpha.1] - 2026-12-24
+
+### Added
+
+- Multi-folder workspaces: notebook browsing, annotations and the revision tab now recognise every folder in a workspace, not only its main folder. Files in secondary folders match the workspace and open from the folder that contains them. Workspace and folder changes refresh notebook matching right away. The workspace menu adds **Edit workspace…**, which opens DSH's workspace name and folder editor. If you remove the current notebook folder from a workspace, the notebook keeps its saved path but stops matching until you choose or edit a workspace again.
+- Archiving an active session can now stop its work after confirmation. If DSH reports the session is busy, Desk One lists the turns, subagents, background jobs and scheduled tasks that will be stopped (other kinds show their raw type). Only **Stop and archive** requests the stop and archive; cancelling or closing keeps work running, and a failure keeps the dialog open with its error. Unarchiving restores the session only; stopped work does not resume automatically.
+- The session activity popover's background-job summary now uses the job description or label as its heading and shows kind, progress, detail, state, elapsed time for running jobs or final duration, and exit code. It remains a read-only summary: clicking opens the owning session, and there is no live output, kill control or attached/detached switch.
+
+### Fixed
+
+- Fixed annotation drafts missing from the notebook list count when the notebook is rooted in a workspace subfolder and a file is opened from the workspace-root preview: both entry points now refer to the same file and count the same drafts. Duplicate records or orphaned drafts created by earlier versions are not migrated.
+
+### Improved
+
+- Adapted to official DSH 0.4.0-alpha.1 (web and desktop); DSH 0.3.x is no longer supported.
+
 ## [0.3.0-rc.4.1] - 2026-12-22
 
 ### Added

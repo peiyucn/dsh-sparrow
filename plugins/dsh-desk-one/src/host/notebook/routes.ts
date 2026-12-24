@@ -5,11 +5,11 @@ import { isAbsolute } from 'node:path'
 import { ROUTES, NOTEBOOK_WRITE_BODY_BYTES } from '../../constants.js'
 import type {
   DeleteReviewRequest, MarkReviewSessionRequest, NoteBaselineRequest, NoteDraftRequest, NotebookRootRequest,
-  RecordReviewRequest,
+  NotebookOpenRequest, RecordReviewRequest,
 } from '../../notebook-contract.js'
 import { DeskError, bodyObject, readJsonBody, sendJson } from '../http.js'
 import type { DeskRouteContext, DeskRouteEntry } from '../router.js'
-import { workspaceRootOf } from './workspace-root.js'
+import { resolveWorkspaceRoot } from './workspace-root.js'
 
 
 function notebookOf(route: DeskRouteContext) {
@@ -66,12 +66,18 @@ async function fileRoute(route: DeskRouteContext, req: IncomingMessage, res: Ser
 
 
 async function openRoute(route: DeskRouteContext, req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const body = bodyObject<{ workspaceId?: string; path?: string }>(await readJsonBody(req), '请求体必须是对象')
+  const body = bodyObject<Partial<NotebookOpenRequest>>(await readJsonBody(req), '请求体必须是对象')
   const workspaceId = typeof body.workspaceId === 'string' ? body.workspaceId.trim() : ''
   const path = typeof body.path === 'string' ? body.path : ''
   if (workspaceId === '') throw new DeskError('BAD_BODY', '缺少 workspaceId')
   if (path === '') throw new DeskError('BAD_BODY', '缺少 path')
-  sendJson(res, 200, await notebookOf(route).openAt(workspaceRootOf(route.ctx.workspaceRegistry, workspaceId), path))
+  if (body.rootPath !== undefined && typeof body.rootPath !== 'string') throw new DeskError('BAD_BODY', 'rootPath 必须是字符串')
+  const rootPath = resolveWorkspaceRoot(
+    route.ctx.workspaceRegistry,
+    workspaceId,
+    body.rootPath,
+  )
+  sendJson(res, 200, await notebookOf(route).openAt(rootPath, path))
 }
 
 

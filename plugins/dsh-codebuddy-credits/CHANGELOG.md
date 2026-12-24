@@ -3,6 +3,18 @@
 All notable user-facing changes are documented here.
 See [简体中文](./CHANGELOG.zh-CN.md).
 
+## [0.4.0-alpha.1] - 2026-12-24
+
+### Fixed
+
+- Fixed session credits not refreshing automatically when a conversation produced new output under DSH 0.4.0-alpha.1.
+- The save confirmation in CodeBuddy settings now stays with the settings card and is announced by screen readers.
+
+### Improved
+
+- Requests to the plugin API now follow DSH's standard access control: trusted hosts, local-network access and sign-in follow your DSH host settings and sign-in policy.
+- Adapted to official dsh 0.4.0-alpha.1 (web and desktop); DSH 0.3.x is no longer supported.
+
 ## [0.3.0-rc.4] - 2026-12-18
 
 ### Improved

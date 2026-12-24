@@ -1,22 +1,19 @@
 
 
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { ModelDirectory } from '@deepseek-ai/dsh-client-ui-model-selection/client'
 
+type DirectoryStore = Pick<ModelDirectory['store'], 'getSnapshot' | 'subscribe'>
+type DirectoryState = ReturnType<DirectoryStore['getSnapshot']>
 
-export interface LazyDirectorySource<S> {
-  getSnapshot(): { current: S | null }
-  subscribe(listener: () => void): () => void
-}
-
-
-export function createLazyDirectoryStore<S>(
-  directoryFor: (sessionId: SessionId) => LazyDirectorySource<S> | undefined,
+export function createLazyDirectoryStore(
+  directoryFor: (sessionId: SessionId) => DirectoryStore | undefined,
   sessionId: SessionId | undefined,
-): { getSnapshot: () => S | null; subscribe: (listener: () => void) => () => void } {
-  let resolved: LazyDirectorySource<S> | undefined
+): { getSnapshot: () => DirectoryState['current']; subscribe: (listener: () => void) => () => void } {
+  let resolved: DirectoryStore | undefined
 
   const pending = new Map<() => void, (() => void) | undefined>()
-  const ensure = (): LazyDirectorySource<S> | undefined => {
+  const ensure = (): DirectoryStore | undefined => {
     if (resolved !== undefined) return resolved
     if (sessionId === undefined) return undefined
     try {

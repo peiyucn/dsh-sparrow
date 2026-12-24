@@ -14,7 +14,12 @@ type SessionsErrorCode =
   | 'IO_ERROR'
 
 export class SessionsError extends Error {
-  constructor(readonly code: SessionsErrorCode, message: string, readonly status = 400) {
+  constructor(
+    readonly code: SessionsErrorCode,
+    message: string,
+    readonly status = 400,
+    readonly details?: unknown,
+  ) {
     super(message)
     this.name = 'SessionsError'
   }

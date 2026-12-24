@@ -57,6 +57,7 @@ export interface NotebookPageController {
   readonly openFolder: () => Promise<void>
   readonly chooseRoot: (path: string) => Promise<void>
   readonly pickNewWorkspace: () => Promise<void>
+  readonly editWorkspace: () => Promise<void>
 
   readonly switchTo: (workspace: WorkspacePathView) => Promise<void>
   readonly setMode: (mode: NotebookMode) => void

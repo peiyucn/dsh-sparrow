@@ -5,6 +5,9 @@ import type { ReactElement } from 'react'
 import type { DeskTranslator } from '../app/types.js'
 import type { SessionChipInfo, SessionLinkSnapshot } from './contract.js'
 import type { SessionsArchiveApi } from './archiveApi.js'
+import { ArchiveStopDialog } from './ArchiveStopDialog.js'
+import type { ArchiveStopRequest } from './archiveActivity.js'
+import { SessionArchiveActiveError } from './archiveError.js'
 import { activeSessionGroups } from './catalog.js'
 import { excludeKnownSessions, pruneKnownHidden, type KnownSessions } from './known.js'
 import { ArchiveSections } from './ArchiveSections.js'
@@ -81,6 +84,7 @@ export function SessionsView({ snapshot, t, onOpen, archive, sessionStatuses }: 
   const [hidden, setHidden] = useState<Set<string>>(new Set())
 
   const [archiveRefresh, setArchiveRefresh] = useState(0)
+  const [stopRequest, setStopRequest] = useState<ArchiveStopRequest | null>(null)
 
   const [known, setKnown] = useState<KnownSessions>({ archived: new Set(), trashed: new Set() })
   const activeSessions = excludeKnownSessions(snapshot.sessions, known)
@@ -90,15 +94,34 @@ export function SessionsView({ snapshot, t, onOpen, archive, sessionStatuses }: 
   }, [])
   const groups = activeSessionGroups(activeSessions, snapshot.workspaces)
   const activeCount = groups.reduce((sum, group) => sum + group.sessions.length, 0)
-  const act = async (sessionId: string, task: () => Promise<unknown>): Promise<void> => {
+  const finished = (sessionId: string): void => {
+    setHidden(previous => new Set(previous).add(sessionId))
+    setArchiveRefresh(previous => previous + 1)
+  }
+  const archiveSession = async (sessionId: string): Promise<void> => {
     setBusy(true)
     setError(null)
     try {
-      await task()
-      setHidden(previous => new Set(previous).add(sessionId))
-      setArchiveRefresh(previous => previous + 1)
+      await archive.archive(sessionId)
+      finished(sessionId)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason))
+      if (reason instanceof SessionArchiveActiveError) {
+        const title = snapshot.sessions.find(session => session.id === sessionId)?.title ?? sessionId
+        setStopRequest({ sessionId, title, activity: reason.activity })
+      } else {
+        setError(reason instanceof Error ? reason.message : String(reason))
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+  const stopAndArchive = async (sessionId: string): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      await archive.archive(sessionId, { stopActivity: true })
+      finished(sessionId)
+      setStopRequest(null)
     } finally {
       setBusy(false)
     }
@@ -152,7 +175,7 @@ export function SessionsView({ snapshot, t, onOpen, archive, sessionStatuses }: 
                   kind="archive"
                   label={t('sessions.archive.archive')}
                   disabled={busy}
-                  onClick={() => { void act(node.session.id, () => archive.archive(node.session.id)) }}
+                  onClick={() => { void archiveSession(node.session.id) }}
                 />
               ) : null}
             </>
@@ -193,6 +216,17 @@ export function SessionsView({ snapshot, t, onOpen, archive, sessionStatuses }: 
         </section>
       ) : <p className="dsh-desk-page-hint">{t('sessions.disabled')}</p>}
       <ArchiveSections t={t} api={archive} onOpen={onOpen} onKnownChange={onKnownChange} refreshToken={archiveRefresh} />
+      {stopRequest === null
+        ? null
+        : (
+            <ArchiveStopDialog
+              key={stopRequest.sessionId}
+              request={stopRequest}
+              t={t}
+              onCancel={() => { setStopRequest(null) }}
+              onConfirm={stopAndArchive}
+            />
+          )}
     </div>
   )
 }

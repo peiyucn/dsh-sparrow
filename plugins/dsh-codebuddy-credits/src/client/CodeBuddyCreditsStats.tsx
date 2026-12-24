@@ -10,6 +10,7 @@ import { fetchLocal } from './fetch-timeout.js'
 import { formatCredits } from './format.js'
 import { API_PREFIX } from '../constants.js'
 import { CCB_CLASS } from './styles.js'
+import { sessionUsageSignal, type SessionUsageChatSnapshot } from './session-usage-signal.js'
 
 const SESSION_USAGE_URL = `${API_PREFIX}/session-usage`
 
@@ -31,7 +32,7 @@ export interface CodeBuddyCreditsStatsProps {
 
   sessionId: string
 
-  useChat: <T>(selector: (snapshot: { legacy?: { nodes?: readonly unknown[] } | null }) => T) => T
+  useChat: <T>(selector: (snapshot: SessionUsageChatSnapshot) => T) => T
 }
 
 export function CodeBuddyCreditsStats({ t, sessionId, useChat }: CodeBuddyCreditsStatsProps) {
@@ -64,7 +65,7 @@ export function CodeBuddyCreditsStats({ t, sessionId, useChat }: CodeBuddyCredit
   }, [load])
 
 
-  const nodes = useChat(snapshot => snapshot.legacy?.nodes ?? null)
+  const nodes = useChat(sessionUsageSignal)
   useEffect(() => {
     const timer = setTimeout(() => { load() }, REFRESH_DEBOUNCE_MS)
     return () => { clearTimeout(timer) }

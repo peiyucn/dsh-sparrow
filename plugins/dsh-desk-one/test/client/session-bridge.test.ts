@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { createSessionLinkBridge } from '../../lib/client/sessions/bridge.js'
+import { SessionArchiveActiveError } from '../../lib/client/sessions/archiveError.js'
 
 type BridgeSession = { id: string; title: string; parentId?: string; availability: string }
 
@@ -11,6 +12,7 @@ function fakeServices(initial: { archived: string[] } = { archived: [] }) {
   const workspaceListeners = new Set<() => void>()
   let archived = [...initial.archived]
   const archiveCalls: string[] = []
+  const archiveOptions: Array<{ readonly stopActivity?: boolean } | undefined> = []
   let archiveError: unknown
   const rows = {
     titled: { id: 'titled', title: '标题会话', displayTitle: 'display 标题会话', running: true, updatedAt: 3 },
@@ -33,13 +35,15 @@ function fakeServices(initial: { archived: string[] } = { archived: [] }) {
       },
       uiWorkspace: {
         openSession: () => {},
-        archiveSession: async (sessionId: string) => {
+        archiveSession: async (sessionId: string, options?: { readonly stopActivity?: boolean }) => {
           archiveCalls.push(sessionId)
+          archiveOptions.push(options)
           if (archiveError !== undefined) throw archiveError
         },
       },
     },
     archiveCalls,
+    archiveOptions,
     setArchiveError(error: unknown) { archiveError = error },
     setArchived(ids: string[]) {
       archived = [...ids]
@@ -77,23 +81,48 @@ describe('desk-one 会话桥接', () => {
     assert.equal(bridge.api.list().sessions.find(session => session.id === 'titled')?.availability, 'available')
   })
 
-  it('归档走官方 uiWorkspace.archiveSession，并把活动拒绝转回中文提示', async () => {
+  it('归档走官方 uiWorkspace.archiveSession，并把活动拒绝转成保留明细的结构化错误', async () => {
     const fake = fakeServices()
     const bridge = createSessionLinkBridge()
     bridge.attach(fake.services)
     await bridge.api.archive('titled')
     assert.deepEqual(fake.archiveCalls, ['titled'])
+    assert.deepEqual(fake.archiveOptions, [undefined])
 
+    const activity = [
+      { kind: 'turn' },
+      { kind: 'job', items: [{ id: 'job-1', label: '构建' }] },
+      { kind: 'future-kind' },
+    ]
     fake.setArchiveError({
       name: 'WorkspaceArchiveError',
       rpcError: {
         code: 'workspace/session-active',
-        message: 'cannot archive session: the session is active (agent)',
-        details: { activity: [{ kind: 'agent' }] },
+        message: 'cannot archive session: the session is active (turn, job, future-kind)',
+        details: { activity: [{ kind: 'turn' }, { kind: 'job', items: [{ id: 'job-1', label: '构建' }] }, { kind: 'future-kind', extra: 'ignored' }] },
       },
     })
-    await assert.rejects(bridge.api.archive('titled'), (error: Error) =>
-      error.message === '会话有进行中的活动（agent），请先停止后再归档')
+    await assert.rejects(bridge.api.archive('titled'), (error: unknown) => {
+      assert.ok(error instanceof SessionArchiveActiveError)
+      assert.equal(error.sessionId, 'titled')
+      assert.deepEqual(error.activity, activity)
+      assert.equal(error.message, '会话有进行中的活动（turn、job、future-kind），请先停止后再归档')
+      return true
+    })
+    assert.deepEqual(fake.archiveOptions, [undefined, undefined])
+
+    fake.setArchiveError(undefined)
+    await bridge.api.archive('titled', { stopActivity: true })
+    assert.deepEqual(fake.archiveOptions, [undefined, undefined, { stopActivity: true }])
+  })
+
+  it('归档的其他官方失败仍保留消息，不冒充活动拒绝', async () => {
+    const fake = fakeServices()
+    const bridge = createSessionLinkBridge()
+    bridge.attach(fake.services)
+    fake.setArchiveError({ rpcError: { code: 'session/not-found', message: 'gone' } })
+    await assert.rejects(bridge.api.archive('cold'), (error: unknown) =>
+      error instanceof Error && !(error instanceof SessionArchiveActiveError) && error.message === '会话持久化中没有这个会话')
   })
 
   it('detach 后取消两个订阅并回到禁用态', () => {

@@ -5,7 +5,7 @@ import type { DeskTranslator } from '../../app/types.js'
 import { messageOf } from '../../app/utils.js'
 import type { NotebookApi } from '../api.js'
 import type { ReviewOpenInput, ReviewOpenResult } from '../review-bridge.js'
-import type { WorkspaceAccess, WorkspacePathView } from '../workspaces.js'
+import { joinUnderRoot, relativeToWorkspace, type WorkspaceAccess, type WorkspacePathView } from '../workspaces.js'
 import type { NotebookLibrary } from './useNotebookLibrary.js'
 
 
@@ -16,6 +16,7 @@ export interface NotebookActions {
 
   readonly switchTo: (workspace: WorkspacePathView) => Promise<void>
   readonly pickNewWorkspace: () => Promise<void>
+  readonly editWorkspace: () => Promise<void>
   readonly openPage: (path: string) => Promise<void>
   readonly deleteHistory: (id: string) => Promise<void>
 }
@@ -32,7 +33,7 @@ export function useNotebookActions(input: {
   readonly resetView: () => void
 }): NotebookActions {
   const { t, notebook, workspaceAccess, library, onOpenReview, onOpenBrowser, resetView } = input
-  const { workspace, reload, setState, setHistory, setError, setNotice, setBusy } = library
+  const { workspace, workspaceRootPath, rootPath, reload, setState, setHistory, setError, setNotice, setBusy } = library
 
 
   const openFolder = useCallback(async (): Promise<void> => {
@@ -86,6 +87,15 @@ export function useNotebookActions(input: {
     await chooseRoot(next.path)
   }, [chooseRoot])
 
+  const editWorkspace = useCallback(async (): Promise<void> => {
+    if (workspace === undefined) return
+    try {
+      if (!workspaceAccess.editWorkspace(workspace.workspaceId)) setNotice(t('notebook.editWorkspaceUnavailable'))
+    } catch (cause) {
+      setNotice(messageOf(cause))
+    }
+  }, [setNotice, t, workspace, workspaceAccess])
+
 
   const openingRef = useRef(false)
   const openPage = useCallback(async (path: string): Promise<void> => {
@@ -98,7 +108,18 @@ export function useNotebookActions(input: {
     setBusy(true)
     try {
       const { file } = await notebook.ensureFile(path)
-      const result = await onOpenReview({ path, fileId: file.id, workspaceId: workspace.workspaceId })
+      const absolutePath = rootPath === undefined || workspaceRootPath === undefined
+        ? undefined
+        : joinUnderRoot(rootPath, path)
+      const reviewPath = absolutePath === undefined || workspaceRootPath === undefined
+        ? path
+        : relativeToWorkspace(absolutePath, workspaceRootPath)
+      const result = await onOpenReview({
+        path: reviewPath,
+        fileId: file.id,
+        workspaceId: workspace.workspaceId,
+        ...absolutePath === undefined ? {} : { absolutePath },
+      })
       if (!result.ok) setNotice(result.message ?? t('review.openFailed'))
     } catch (cause) {
       setNotice(messageOf(cause))
@@ -106,7 +127,7 @@ export function useNotebookActions(input: {
       openingRef.current = false
       setBusy(false)
     }
-  }, [notebook, onOpenReview, setBusy, setNotice, t, workspace])
+  }, [notebook, onOpenReview, rootPath, setBusy, setNotice, t, workspace, workspaceRootPath])
 
   const deleteHistory = useCallback(async (id: string): Promise<void> => {
     setBusy(true)
@@ -126,6 +147,7 @@ export function useNotebookActions(input: {
     chooseRoot,
     switchTo,
     pickNewWorkspace,
+    editWorkspace,
     openPage,
     deleteHistory,
   }

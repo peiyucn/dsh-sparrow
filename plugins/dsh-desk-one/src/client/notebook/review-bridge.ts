@@ -10,6 +10,7 @@ import type {
 } from './faces.js'
 import { FILE_EDIT_TAB_KIND, fileEditAddress } from '../file-edit/address.js'
 import type { RevisionNavigationParams } from '../file-edit/revision-types.js'
+import { workspaceViewsFrom } from './workspaces.js'
 
 
 export const REVIEW_TAB_ID = 'dsh-desk-one-note-review'
@@ -138,7 +139,11 @@ async function openReviewTab(
 
 function absolutePathFor(input: ReviewOpenInput, workspaces: WorkspacesLike | undefined): string {
   if (input.absolutePath !== undefined && input.absolutePath !== '') return input.absolutePath
-  const root = workspaces?.list?.getSnapshot().items?.find(item => item.workspaceId === input.workspaceId)?.path
+  const views = workspaceViewsFrom(
+    workspaces?.list?.getSnapshot().items ?? [],
+    workspaces?.environments?.getSnapshot() ?? [],
+  )
+  const root = views.find(item => item.workspaceId === input.workspaceId)?.path
   if (root !== undefined && root !== '' && !/^(?:[A-Za-z]:[\\/]|[\\/])/u.test(input.path)) {
     return `${root.replace(/[\\/]+$/u, '')}/${input.path.replace(/^[\\/]+/u, '')}`
   }

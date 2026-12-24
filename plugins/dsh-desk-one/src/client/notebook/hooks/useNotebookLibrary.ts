@@ -6,7 +6,7 @@ import type { NotebookStateResponse, ReviewHistoryEntry } from '../../../noteboo
 import { messageOf } from '../../app/utils.js'
 import type { NotebookApi } from '../api.js'
 import type { WorkspaceAccess, WorkspacePathView } from '../workspaces.js'
-import { findWorkspaceForPath } from '../workspaces.js'
+import { findWorkspaceRootForPath } from '../workspaces.js'
 
 
 export interface NotebookLibrary {
@@ -18,6 +18,7 @@ export interface NotebookLibrary {
   readonly ready: boolean
   readonly rootPath: string | undefined
   readonly workspace: WorkspacePathView | undefined
+  readonly workspaceRootPath: string | undefined
   readonly workspaces: readonly WorkspacePathView[]
   readonly reload: () => Promise<void>
   readonly setState: Dispatch<SetStateAction<NotebookStateResponse | null>>
@@ -40,6 +41,7 @@ export function useNotebookLibrary(input: {
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [ready, setReady] = useState(false)
+  const [, setWorkspaceTick] = useState(0)
 
   const reload = useCallback(async (): Promise<void> => {
     setError(null)
@@ -59,9 +61,15 @@ export function useNotebookLibrary(input: {
     if (active) void reload()
   }, [active, reload])
 
+  useEffect(() => workspaceAccess.subscribe(() => {
+    setWorkspaceTick(value => value + 1)
+  }), [workspaceAccess])
+
   const rootPath = state?.config?.rootPath
   const workspaces = workspaceAccess.list()
-  const workspace = rootPath === undefined ? undefined : findWorkspaceForPath(workspaces, rootPath)
+  const workspaceMatch = rootPath === undefined ? undefined : findWorkspaceRootForPath(workspaces, rootPath)
+  const workspace = workspaceMatch?.workspace
+  const workspaceRootPath = workspaceMatch?.rootPath
 
   return {
     state,
@@ -72,6 +80,7 @@ export function useNotebookLibrary(input: {
     ready,
     rootPath,
     workspace,
+    workspaceRootPath,
     workspaces,
     reload,
     setState,

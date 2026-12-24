@@ -1,14 +1,9 @@
+import type { IJobs, JobView } from '@deepseek-ai/dsh-api-job-controller/client'
 
-
-export interface JobRowInfo {
-  readonly id: string
-  readonly label: string
-  readonly status: string
-  readonly progress?: string
-  readonly detail?: string
-  readonly owner?: string
-}
-
+export type JobRowInfo = Pick<
+  JobView,
+  'id' | 'kind' | 'label' | 'description' | 'status' | 'progress' | 'detail' | 'owner' | 'startedAt' | 'finishedAt' | 'exitCode'
+>
 
 export interface JobsLinkApi {
   readonly enabled: boolean
@@ -17,43 +12,52 @@ export interface JobsLinkApi {
   watch(sessionId: string): () => void
 }
 
+export type JobsServiceLike = Pick<IJobs, 'state' | 'watchRows'>
 
-interface JobViewLike {
-  readonly id: string
-  readonly label: string
-  readonly status: string
-  readonly progress?: string
-  readonly detail?: string
-  readonly owner?: string
-}
-
-
-interface JobsSourceLike {
-  getSnapshot(): { readonly rows: Readonly<Record<string, readonly JobViewLike[]>> }
-  subscribe(listener: () => void): () => void
-}
-
-
-export interface JobsServiceLike {
-  readonly state: JobsSourceLike
-  watchRows(sessionId: string): () => void
-}
-
-
-interface JobsLinkBridge {
+export interface JobsLinkBridge {
   readonly api: JobsLinkApi
   attach(service: JobsServiceLike): () => void
 }
 
+export function jobDisplayName(row: Pick<JobRowInfo, 'id' | 'label' | 'description'>): string {
+  const description = row.description?.trim() ?? ''
+  if (description !== '') return description
+  const label = row.label.trim()
+  return label === '' ? String(row.id) : label
+}
 
-function toRow(job: JobViewLike): JobRowInfo {
+export function jobElapsedMs(
+  row: Pick<JobRowInfo, 'status' | 'startedAt' | 'finishedAt'>,
+  now: number = Date.now(),
+): number | undefined {
+  const start = row.startedAt
+  if (!Number.isFinite(start) || start < 0) return undefined
+  let end: number
+  if (row.finishedAt !== undefined) {
+    if (!Number.isFinite(row.finishedAt) || row.finishedAt < start) return undefined
+    end = row.finishedAt
+  } else if (row.status === 'running' || row.status === 'stopping') {
+    if (!Number.isFinite(now) || now < start) return undefined
+    end = now
+  } else {
+    return undefined
+  }
+  return Math.max(0, end - start)
+}
+
+function toRow(job: JobView): JobRowInfo {
   return {
     id: job.id,
+    kind: job.kind,
     label: job.label,
     status: job.status,
+    startedAt: job.startedAt,
+    ...job.description === undefined ? {} : { description: job.description },
     ...job.progress === undefined ? {} : { progress: job.progress },
     ...job.detail === undefined ? {} : { detail: job.detail },
     ...job.owner === undefined ? {} : { owner: job.owner },
+    ...job.finishedAt === undefined ? {} : { finishedAt: job.finishedAt },
+    ...job.exitCode === undefined ? {} : { exitCode: job.exitCode },
   }
 }
 
@@ -68,7 +72,7 @@ export function createJobsLink(): JobsLinkBridge {
     emit()
     return () => {
       unsubscribe()
-      service = null
+      if (service === next) service = null
       emit()
     }
   }
@@ -91,7 +95,7 @@ export function createJobsLink(): JobsLinkBridge {
       return out
     },
     watch(sessionId) {
-      return service === null ? () => {} : service.watchRows(sessionId)
+      return service === null ? () => {} : service.watchRows(sessionId as Parameters<IJobs['watchRows']>[0])
     },
   }
 

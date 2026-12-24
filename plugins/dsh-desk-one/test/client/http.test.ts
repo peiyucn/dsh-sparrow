@@ -112,6 +112,19 @@ describe('共享客户端传输', () => {
     assert.equal(error.message, '版本冲突，请刷新后重试')
   })
 
+  it('非 2xx 原样透传 error.details（活动拒绝的会话与条目不被压成字符串）', async () => {
+    const details = { sessionId: 'busy-a', activity: [{ kind: 'turn' }, { kind: 'job', items: [{ id: 'job-1', label: '构建' }] }] }
+    const stub = stubFetch(() => Promise.resolve(new Response(
+      JSON.stringify({ error: { code: 'SESSION_ACTIVE', message: '会话有进行中的活动', details } }),
+      { status: 409, headers: { 'content-type': 'application/json' } },
+    )))
+    restores.push(stub.restore)
+    const error = await rejectionOf(() => requestJson('/api/desk-one/sessions/archive', { method: 'POST' }))
+    assert.ok(error instanceof HttpError)
+    assert.equal(error.code, 'SESSION_ACTIVE')
+    assert.deepEqual(error.details, details)
+  })
+
   it('非 JSON 响应说明 HTTP 状态与正文片段', async () => {
     const stub = stubFetch(() => Promise.resolve(new Response('<html>bad gateway</html>', { status: 502 })))
     restores.push(stub.restore)

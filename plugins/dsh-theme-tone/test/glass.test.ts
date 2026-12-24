@@ -241,6 +241,14 @@ describe('glass: 右栏', () => {
     }
   })
 
+  it('文本预览的滚动上提排除代码查看器时使用 0.4 的 data-code-viewer', () => {
+    const lifted = '[data-textpreview-state=\'text\'] [data-textpreview-body]:not(:has([data-code-viewer]))'
+    assert.ok(code.includes(lifted), '代码预览必须被排除在文本滚区的 -76px 上提之外')
+    assert.ok(code.includes(`${lifted}::-webkit-scrollbar-track`),
+      '滚动条轨道也必须沿用同一排除条件')
+    assert.ok(!code.includes('data-code-preview'), '不得再匹配 0.4 已改名的旧属性')
+  })
+
   it('时间线详情底栏与操作按钮让出底色，不把右栏打光切成方框', () => {
     const prefix = `body:not([${PLAIN_ATTR}]) [${RIGHT_PANEL_ATTR}][data-sidebar-right-open] [data-dockkit-pane]`
     assert.match(code, new RegExp(`${prefix.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')} \\.timeline-detail-actions \\{[^}]*background: transparent`, 'u'),

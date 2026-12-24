@@ -28,9 +28,6 @@ function fakeClientHost(omit: string = '', calls: string[] = []) {
       register: () => { calls.push('locale.register'); return () => {} },
       bind: () => { calls.push('locale.bind'); return () => '' },
     },
-    sessions: {
-      scope: () => { calls.push('sessions.scope'); return undefined },
-    },
   }
   if (omit !== '') {
     const [group, method] = omit.split('.')
@@ -140,7 +137,7 @@ describe('client half 能力门（不抛错的惰性停用）', () => {
   })
 
   it('缺任一能力 应该 只告警并返回 false —— 不抛错、不注册任何槽位 / 样式', () => {
-    for (const missing of ['slots.inject', 'slots.register', 'locale.register', 'locale.bind', 'sessions.scope']) {
+    for (const missing of ['slots.inject', 'slots.register', 'locale.register', 'locale.bind']) {
       const restore = silenceConsoleWarn()
       try {
         const { ctx, warns } = fakeHostCtx()
@@ -159,9 +156,9 @@ describe('client half 能力门（不抛错的惰性停用）', () => {
     }
   })
 
-  it('能力表 应该 覆盖本插件实际用到的五项服务面', () => {
+  it('能力表 应该 覆盖本插件实际用到的四项服务面', () => {
     assert.deepEqual(clientCapabilities(fakeClientHost()).map(capability => capability.name), [
-      'ctx.slots.inject', 'ctx.slots.register', 'ctx.locale.register', 'ctx.locale.bind', 'ctx.sessions.scope',
+      'ctx.slots.inject', 'ctx.slots.register', 'ctx.locale.register', 'ctx.locale.bind',
     ])
   })
 

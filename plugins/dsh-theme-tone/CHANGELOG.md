@@ -2,6 +2,16 @@
 
 English | [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.4.0-alpha.1] - 2026-12-24
+
+### Fixed
+
+- Fixed code previews under a tone picking up the text-preview layout after DSH 0.4.0-alpha.1, which could shift the preview and misalign its scrollbar.
+
+### Improved
+
+- Adapted to official dsh 0.4.0-alpha.1 (web and desktop); DSH 0.3.x is no longer supported.
+
 ## [0.3.0-rc.4] - 2026-12-18
 
 No user-perceivable changes.

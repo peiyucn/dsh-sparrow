@@ -2,7 +2,7 @@
 
 import { createHash } from 'node:crypto'
 import { readFile, realpath, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { NOTEBOOK_MAX_BYTES } from '../../constants.js'
 import { DeskError } from '../http.js'
 import type { DeskStore } from '../store.js'
@@ -36,4 +36,22 @@ export async function ensureNoteFile(store: DeskStore, rootPath: string, relativ
   const absolute = await resolveContainedFile(rootPath, path)
   const hash = await fileHash(absolute)
   return await store.ensureNoteFile({ rootPath, path, hash })
+}
+
+
+export async function resolveNoteFileTarget(
+  rootPath: string,
+  relativePath: string,
+  notebookRoot: string | undefined,
+): Promise<{ readonly rootPath: string; readonly path: string }> {
+  const path = normalizeRelativePath(relativePath)
+  if (notebookRoot === undefined) return { rootPath, path }
+  try {
+    const notebookReal = await realpath(notebookRoot)
+    const fileReal = await realpath(join(rootPath, ...path.split('/')))
+    if (fileReal === notebookReal || !isWithin(notebookReal, fileReal)) return { rootPath, path }
+    return { rootPath: notebookRoot, path: relative(notebookReal, fileReal).split(sep).join('/') }
+  } catch {
+    return { rootPath, path }
+  }
 }

@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { MenuSurface, useAnchoredMaxHeight } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { TokenSpan } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 import { MENU_MAX_HEIGHT } from '../constants.js'
 import { formatTokenCount } from '../suggest.js'
+import { adoptSuggestion, isAdoptSuggestionKey } from './adoption.js'
 import type { ChatFimMenuProps } from './contracts.js'
 import {
   clearSuggestAdoption, clearSuggestBusy, markSuggestAdoption, setSuggestion, useSuggestion,
@@ -17,7 +17,7 @@ const cls = CHAT_FIM_CLASS
 
 
 export function ChatFimMenu(props: ChatFimMenuProps) {
-  const { adopt, sessionId, t } = props
+  const { inputActions, sessionId, t } = props
   const suggestion = useSuggestion()
   const enabled = useSuggestEnabled()
   const supported = useSuggestSupported()
@@ -40,39 +40,30 @@ export function ChatFimMenu(props: ChatFimMenuProps) {
 
   const visible = suggestion !== null && enabled && supported && !triggerOpen && suggestion.sessionId === sessionId
 
-  const adoptSuggestion = useCallback((): void => {
+  const handleAdoptSuggestion = useCallback((): void => {
     if (suggestion === null || suggestion.sessionId !== sessionId) return
 
     if (document.querySelector('[data-trigger-menu]') !== null) return
 
-
-
-    const span: TokenSpan = {
-      start: suggestion.detectEnd,
-      end: suggestion.detectEnd,
-      draftRev: suggestion.draftRev,
-    }
-
-    markSuggestAdoption({ sessionId: suggestion.sessionId, draft: suggestion.draft, text: suggestion.text })
-    if (adopt(suggestion.sessionId, suggestion.text, span)) {
-      setSuggestion(null)
-      clearSuggestBusy(suggestion.sessionId)
-    } else {
-      clearSuggestAdoption()
-    }
-  }, [adopt, sessionId, suggestion])
+    adoptSuggestion(suggestion, inputActions.insertText, {
+      markAdoption: markSuggestAdoption,
+      clearAdoption: clearSuggestAdoption,
+      clearSuggestion: () => { setSuggestion(null) },
+      clearBusy: clearSuggestBusy,
+    })
+  }, [inputActions, sessionId, suggestion])
 
 
 
   useEffect(() => {
     if (!visible) return
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      if (isAdoptSuggestionKey(event)) {
 
         const active = document.activeElement
         if (active instanceof HTMLElement && active.closest('[data-composer-card]') === null) return
         event.preventDefault()
-        adoptSuggestion()
+        handleAdoptSuggestion()
       } else if (event.key === 'Escape') {
         setSuggestion(null)
       }
@@ -101,7 +92,7 @@ export function ChatFimMenu(props: ChatFimMenuProps) {
       document.removeEventListener('keydown', onKeyDown, true)
       document.removeEventListener('pointerdown', onPointerDown, true)
     }
-  }, [visible, adoptSuggestion])
+  }, [visible, handleAdoptSuggestion])
 
   const maxHeight = useAnchoredMaxHeight(cardRef, MENU_MAX_HEIGHT, visible ? suggestion : null)
 
@@ -124,7 +115,7 @@ export function ChatFimMenu(props: ChatFimMenuProps) {
 
             onMouseDown={(event) => {
               event.preventDefault()
-              adoptSuggestion()
+              handleAdoptSuggestion()
             }}
           >
             <span className={cls.menuText}>{suggestion.text}</span>

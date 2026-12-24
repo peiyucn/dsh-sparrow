@@ -44,6 +44,7 @@ export interface DeskHttpFailure {
   readonly code: string
   readonly message: string
   readonly status: number
+  readonly details?: unknown
 }
 
 
@@ -79,7 +80,13 @@ export function sendError(ctx: Context, res: ServerResponse, error: unknown): vo
 
 
   if (isHttpFailure(error)) {
-    sendJson(res, error.status, { error: { code: error.code, message: error.message } })
+    sendJson(res, error.status, {
+      error: {
+        code: error.code,
+        message: error.message,
+        ...error.details === undefined ? {} : { details: error.details },
+      },
+    })
     return
   }
   const message = error instanceof Error ? error.message : String(error)

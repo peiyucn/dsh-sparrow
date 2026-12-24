@@ -2,9 +2,9 @@
 
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { TokenSpan } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-locale/client'
+import type { ModelDirectory } from '@deepseek-ai/dsh-client-ui-model-selection/client'
 
 export interface SuggestCompleteResult {
   readonly suggestions: readonly string[]
@@ -14,16 +14,11 @@ export interface SuggestCompleteResult {
 }
 
 
-export interface FimDirectoryStore {
-  getSnapshot(): { current: { provider: string; model: string } | null }
-  subscribe(listener: () => void): () => void
-}
-
 export interface ChatFimDockInjected {
 
   readonly sessionId: SessionId
 
-  readonly directoryFor: (sessionId: SessionId) => FimDirectoryStore | undefined
+  readonly directoryFor: (sessionId: SessionId) => ModelDirectory['store'] | undefined
 
   checkSupport: (sessionId: SessionId) => Promise<boolean | null>
 
@@ -32,8 +27,6 @@ export interface ChatFimDockInjected {
     prompt: string,
     signal: AbortSignal,
   ) => Promise<SuggestCompleteResult>
-
-  adopt: (sessionId: SessionId, text: string, span: TokenSpan) => boolean
 }
 
 export type ChatFimDockProps = PropsRuntime<'conversation.input.dock'> & ChatFimDockInjected & {

@@ -5,7 +5,12 @@ import type { ApiErrorPayload } from '../contract.js'
 
 
 export class HttpError extends Error {
-  constructor(readonly status: number, message: string, readonly code?: string) {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly code?: string,
+    readonly details?: unknown,
+  ) {
     super(message)
     this.name = 'HttpError'
   }
@@ -52,6 +57,7 @@ export async function fetchJson<T>(path: string, init?: RequestInit, options?: J
       response.status,
       payload.error?.message ?? `请求失败（HTTP ${response.status}）`,
       payload.error?.code,
+      payload.error?.details,
     )
   }
   return payload

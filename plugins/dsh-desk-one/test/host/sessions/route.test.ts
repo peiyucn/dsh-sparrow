@@ -55,6 +55,7 @@ type Harness = {
   readonly archivedIds: string[],
   readonly pinnedIds: string[],
   registryCalls: { archive: string[], unarchive: string[] },
+  archiveOptions: Array<{ readonly stopActivity?: boolean } | undefined>,
   readonly route: Route,
   dispose: () => void,
 }
@@ -177,6 +178,7 @@ async function buildHarness({
   const pinned = [...pinnedIds]
   const busy = new Set(busyIds.map(String))
   const registryCalls: { archive: string[], unarchive: string[] } = { archive: [], unarchive: [] }
+  const archiveOptions: Array<{ readonly stopActivity?: boolean } | undefined> = []
 
   const sessionQuery = {
 
@@ -218,12 +220,13 @@ async function buildHarness({
       list: () => [],
       get: () => undefined,
       enqueueOperation: async (operation) => operation(),
-      archiveSession: async (sessionId) => {
+      archiveSession: async (sessionId, options) => {
         const id = String(sessionId)
-        if (busy.has(id)) {
-          const error: ArchiveError = new Error(`cannot archive session '${id}': the session is active (agent)`)
+        archiveOptions.push(options)
+        if (busy.has(id) && options?.stopActivity !== true) {
+          const error: ArchiveError = new Error(`cannot archive session '${id}': the session is active (turn, subagent)`)
           error.name = 'WorkspaceActiveSessionError'
-          error.activity = [{ kind: 'agent' }]
+          error.activity = [{ kind: 'turn' }, { kind: 'subagent', items: [{ id: 'sub-1', label: '调研' }] }]
           throw error
         }
         if (!headerById.has(id)) {
@@ -328,6 +331,7 @@ async function buildHarness({
     get archivedIds() { return [...archived] },
     get pinnedIds() { return [...pinned] },
     registryCalls,
+    archiveOptions,
     get route() { return route as Route },
     dispose() { for (const dispose of disposers.splice(0)) { try { dispose() } catch {  } } },
   }
@@ -819,7 +823,38 @@ describe('归档 / 取消归档：委托官方 registry 正路', () => {
     assert.equal(result.statusCode, 409)
     assert.equal(result.body.error.code, 'SESSION_ACTIVE')
     assert.match(result.body.error.message, /停止/u)
+    assert.deepEqual(result.body.error.details, {
+      sessionId: 'busy-a',
+      activity: [{ kind: 'turn' }, { kind: 'subagent', items: [{ id: 'sub-1', label: '调研' }] }],
+    }, '拒绝响应必须保留活动种类与条目，供界面确认时展示')
+    assert.deepEqual(h.archiveOptions, [undefined], '普通归档不得自动带 stopActivity')
     assert.deepEqual(h.archivedIds, [], '被官方拒绝时归档集不得变化')
+  })
+
+  it('只有 stopActivity 明确为 true 才让官方停止活动并归档；false / 字符串不得绕过活动门', async () => {
+    const layout = await makeLayout()
+    const h = await buildHarness({
+      headers: [header('busy-a')],
+      dirs: new Map(),
+      archivedIds: [],
+      busyIds: ['busy-a'],
+      titles: new Map(),
+      trashRoot: layout.trash,
+    })
+    for (const stopActivity of [false, 'true', 1]) {
+      const rejected = await post(h.route.handler, `${PREFIX}/archive`, { sessionId: 'busy-a', stopActivity })
+      assert.equal(rejected.statusCode, 409, `stopActivity=${JSON.stringify(stopActivity)} 必须保持活动门`)
+      assert.equal(rejected.body.error.code, 'SESSION_ACTIVE')
+    }
+    assert.deepEqual(h.archiveOptions, [undefined, undefined, undefined])
+    assert.deepEqual(h.archivedIds, [])
+
+    const result = await post(h.route.handler, `${PREFIX}/archive`, { sessionId: 'busy-a', stopActivity: true })
+    assert.equal(result.statusCode, 200)
+    assert.deepEqual(h.archiveOptions, [undefined, undefined, undefined, { stopActivity: true }])
+    assert.deepEqual(h.registryCalls.archive, ['busy-a'])
+    assert.deepEqual(h.archivedIds, ['busy-a'])
+    assert.deepEqual(h.parallelEvents, [{ event: 'workspace/session-archived', payload: { sessionId: 'busy-a' } }])
   })
 
   it('归档不存在的会话 应该 映射成 404 UNKNOWN_SESSION（官方会话存在性检查）', async () => {
