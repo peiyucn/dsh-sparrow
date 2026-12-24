@@ -14,6 +14,9 @@ describe('Desk One 操作指南 skill', () => {
     assert.match(DESK_ONE_SKILL.description, /笔记批注/u)
     assert.match(DESK_ONE_SKILL.description, /task capture/u)
     assert.match(DESK_ONE_SKILL.whenToUse, /annotations|link(ed)? notebook/u)
+    assert.match(DESK_ONE_SKILL.content, /关联任务状态维护/u)
+    assert.match(DESK_ONE_SKILL.content, /最终答复前/u)
+    assert.match(DESK_ONE_SKILL.content, /linked_to_current_session=true/u)
   })
 
   it('通过可选 skills 服务注册，并随插件销毁', () => {

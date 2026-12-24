@@ -1,6 +1,6 @@
 # 12 · 会话识别任务：常驻 system prompt + 已有任务补挂
 
-> 状态：**已实现（2026-11-19）；2026-11-22 放宽触发语义；2026-12-17 增加引用会话自动补挂，待 owner 真机验收。**目标版本：下一次插件版本（rc.5 已发布，不再改动）。
+> 状态：**已实现（2026-11-19）；2026-11-22 放宽触发语义；2026-12-17 增加引用会话自动补挂；2026-12-24 补任务状态维护要求与自动刷新，见 `22-task-status-sync.md`。**
 > 前置：`10-task-capture.md`（Phase 1：skill + 工具）、PR #9（`desk_task_update` 可给已有任务补挂当前会话）。
 
 ## 背景与问题
@@ -55,7 +55,7 @@ On the first substantive user request that has task nature, ask once before writ
 
 Before asking:
 - Do not trigger for pure Q&A, explanations or read-only lookups with no follow-up; do not trigger for subagent sessions or when this session is already linked to a task.
-- Call desk_task_list with linked_to_current_session=true. If it returns a task, this session is already linked: do nothing.
+- Call desk_task_list with linked_to_current_session=true. If it returns a task, this session is already linked: do not ask again; follow task status upkeep below.
 - If this conversation already created a matching task that is not linked, or the user names an existing task, ask whether to link this session to that task. On consent call desk_task_update with the task's current revision; do not create a duplicate.
 - When the user references another session that is linked to exactly one existing task and this session has no task yet, Desk One links this session to that task automatically; do not create a duplicate for that task.
 - If several existing tasks could match, ask the user which one; never guess.
@@ -63,7 +63,13 @@ Before asking:
 - When the user consents to link this session to an existing task that is still "todo" and the work has already started, pass status "doing" in the same desk_task_update call.
 - Desk One links tasks you create or update from this conversation to this session automatically; you do not need to pass link_current_session. Pass link_current_session=false only to opt out.
 Never create a task or change a link without the user's explicit consent. If the user declines, do not ask again in this session.
+
+Task status upkeep:
+- Keeping a linked task accurate does not need new consent. Set it to "doing" when work actually starts or resumes. Keep it "doing" while work remains or is blocked, and set it to "done" only when the requested outcome is delivered and its required verification has passed.
+- Before your final response, call desk_task_list with linked_to_current_session=true and check the linked task's status, title, and description against what you actually delivered. If they are stale, update the task with its current revision using desk_task_update or desk_task_complete. Leave an accurate linked task unchanged.
 ```
+
+`Task status upkeep` 是 2026-12-24 对 owner 重复反馈的处理：只捕获不问状态会留下长期 `doing`；现要求模型按实际进展更新，并在最终答复前核对。提示本身不自动推断状态，仍需由模型基于实际结果调用工具；UI 自动刷新见 `22-task-status-sync.md`。
 
 ## 工具改动
 
@@ -96,7 +102,7 @@ Never create a task or change a link without the user's explicit consent. If the
 ## 数据与边界
 
 - 不新增存储字段；复用任务 `sessionIds`。
-- 不因会话 running / idle 自动改任务状态；仅用户同意建卡 / 补挂时按实际进度选择 `doing` / `todo`。不自动改截止日期、分组、颜色。
+- 不因会话 running / idle 自动改任务状态；建卡 / 补挂时按实际进度选择 `doing` / `todo`，之后由模型按实际进展手动维护（见 `22-task-status-sync.md`）。不自动改截止日期、分组、颜色。
 - 不按正文语义跨会话自动搜索 / 猜测任务；只按本轮消息的正式会话引用与已有关联自动补挂唯一候选。
 - 不静默创建任务；宿主只在「引用会话唯一候选自动补挂」与「会话中调用 `desk_task_add` / `desk_task_update` 自动关联当前会话」两种确定性场景改关联（后者见 17）；读 `desk_task_list` 可以发生在询问之前。
 - 与 `10-task-capture.md` 的触发语义保持一致；本次放宽只改触发边界，不改变先问后建。

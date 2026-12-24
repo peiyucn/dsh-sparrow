@@ -32,6 +32,12 @@ Desk One 是用户的「一张办公桌」，同一份对象存在面板里，�
 - 任务挂错 / 挂了不可用会话：先 desk_task_list 读 sessionIds 和 revision，再用 desk_task_update 传 unlink_session_ids（指定 id）或 unlink_current_session（本会话）解绑；不要重建任务，也不要直接改存储。
 - 常驻 system prompt 会给出同一套触发规则；工具结果与用户的明确要求优先。
 
+## 关联任务状态维护
+
+- 已有本会话关联的任务后不再询问是否建卡，但继续维护它的状态：开始或恢复实际工作时设为 \`doing\`；工作仍需继续或受阻时保持 \`doing\`；只有结果已交付且必要验证完成才设为 \`done\`。状态维护不需要用户重新同意。
+- 在最终答复前调用 \`desk_task_list\`（\`linked_to_current_session=true\`）核对本会话关联任务；状态、标题或描述过时，用当前 revision 调用 \`desk_task_update\` / \`desk_task_complete\`，未变化的任务不重写。
+- 状态只按实际进展更新，不因会话 running / idle 自动改写；不代表用户同意新的关联或新建任务。
+
 ## 工具
 
 - 便签：desk_note_list → desk_note_add（新建）/ desk_note_update（改）/ desk_note_delete（不可恢复）。

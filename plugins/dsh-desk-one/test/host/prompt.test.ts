@@ -54,6 +54,11 @@ describe('任务捕获 system prompt', () => {
     assert.match(sections[0].text, /Never create a task or change a link without the user's explicit consent/u)
     assert.match(sections[0].text, /Choose status by actual progress: "doing" when the work has already started, "todo" only when it has not started/u)
     assert.match(sections[0].text, /pass status "doing" in the same desk_task_update call/u)
+    assert.match(sections[0].text, /Task status upkeep:/u)
+    assert.match(sections[0].text, /Before your final response/u)
+    assert.match(sections[0].text, /call desk_task_list with linked_to_current_session=true/u)
+    assert.match(sections[0].text, /set it to "done" only when the requested outcome is delivered and its required verification has passed/u)
+    assert.doesNotMatch(sections[0].text, /already linked: do nothing/u)
   })
 
   it('宿主没有 systemPrompt 服务时静默跳过', () => {
