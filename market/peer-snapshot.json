@@ -94,6 +94,11 @@
       "@deepseek-ai/dsh-session": ">=0.3.0-alpha.1 <0.3.1-0",
       "@deepseek-ai/dsh-credentials": ">=0.3.0-alpha.1 <0.3.1-0",
       "@deepseek-ai/dsh-host-webserver": ">=0.3.0-alpha.1 <0.3.1-0"
+    },
+    "0.4.0-alpha.1": {
+      "@deepseek-ai/dsh-session": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-credentials": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-host-webserver": ">=0.4.0-alpha.1 <0.4.1-0"
     }
   },
   "@dsh-sparrow/dsh-codebuddy-credits": {
@@ -303,6 +308,17 @@
       "@deepseek-ai/dsh-launch-environment": ">=0.3.0-alpha.1 <0.3.1-0",
       "@deepseek-ai/dsh-session-projection": ">=0.3.0-alpha.1 <0.3.1-0",
       "@deepseek-ai/dsh-session-persistence": ">=0.3.0-alpha.1 <0.3.1-0"
+    },
+    "0.4.0-alpha.1": {
+      "@deepseek-ai/dsh-llm": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-session": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-settings": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-attachment": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-credentials": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-host-webserver": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-launch-environment": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-session-projection": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-session-persistence": ">=0.4.0-alpha.1 <0.4.1-0"
     }
   },
   "@dsh-sparrow/dsh-desk-one": {
@@ -407,6 +423,19 @@
       "@deepseek-ai/dsh-sandbox-policy": ">=0.3.0-alpha.1 <0.3.1-0",
       "@deepseek-ai/dsh-storage-domain": ">=0.3.0-alpha.1 <0.3.1-0",
       "@deepseek-ai/dsh-session-persistence": ">=0.3.0-alpha.1 <0.3.1-0"
+    },
+    "0.4.0-alpha.1": {
+      "@deepseek-ai/dsh-fs": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-agent": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-tools": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-session": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-workspace": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-session-query": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-system-prompt": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-host-webserver": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-sandbox-policy": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-storage-domain": ">=0.4.0-alpha.1 <0.4.1-0",
+      "@deepseek-ai/dsh-session-persistence": ">=0.4.0-alpha.1 <0.4.1-0"
     }
   },
   "@dsh-sparrow/dsh-theme-tone": {
@@ -451,6 +480,9 @@
     },
     "0.3.0-rc.4": {
       "@deepseek-ai/dsh-settings": ">=0.3.0-alpha.1 <0.3.1-0"
+    },
+    "0.4.0-alpha.1": {
+      "@deepseek-ai/dsh-settings": ">=0.4.0-alpha.1 <0.4.1-0"
     }
   }
 }
