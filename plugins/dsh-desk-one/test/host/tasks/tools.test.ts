@@ -407,3 +407,22 @@ describe('desk_task_delete 删除任务卡', () => {
     )
   })
 })
+
+describe('desk_task_update 回退已完成任务', () => {
+  it('可按当前 revision 把 done 任务重新打开为 doing，不新建重复任务', async () => {
+    const store = fakeStore([{
+      id: 'task_1', title: '已完成任务', revision: 5, sessionIds: ['session-1'], status: 'done',
+    }])
+    const tool = updateTool(store)
+    const output = JSON.parse(String(await tool.execute(
+      { id: 'task_1', expected_revision: 5, status: 'doing' },
+      {},
+    ))) as { task: FakeTask, summary: string }
+    assert.equal(store.updates.length, 1)
+    assert.equal(store.updates[0]?.expectedRevision, 5)
+    assert.equal(store.updates[0]?.patch.status, 'doing')
+    assert.equal(output.task.status, 'doing')
+    assert.equal(output.task.revision, 6)
+    assert.match(output.summary, /已更新任务/u)
+  })
+})

@@ -7,6 +7,13 @@ import type {
   TaskListResponse, TaskMutationResponse, TaskPatchRequest,
 } from '../../contract.js'
 import { fetchJson, postJson } from '../http.js'
+import { notifyTasksChanged } from './events.js'
+
+
+function changed<T>(value: T): T {
+  notifyTasksChanged()
+  return value
+}
 
 
 export function listTasks(): Promise<readonly DeskTask[]> {
@@ -14,7 +21,7 @@ export function listTasks(): Promise<readonly DeskTask[]> {
 }
 
 export function createTask(input: CreateTaskRequest): Promise<DeskTask> {
-  return postJson<TaskMutationResponse>(ROUTES.tasks, input).then(payload => payload.task)
+  return postJson<TaskMutationResponse>(ROUTES.tasks, input).then(payload => changed(payload.task))
 }
 
 export function updateTask(input: {
@@ -22,11 +29,11 @@ export function updateTask(input: {
   readonly expectedRevision: number
   readonly patch: TaskPatchRequest
 }): Promise<DeskTask> {
-  return postJson<TaskMutationResponse>(ROUTES.taskUpdate, input).then(payload => payload.task)
+  return postJson<TaskMutationResponse>(ROUTES.taskUpdate, input).then(payload => changed(payload.task))
 }
 
 export function deleteTask(id: string): Promise<void> {
-  return postJson<TaskDeleteResponse>(ROUTES.taskDelete, { id }).then(() => undefined)
+  return postJson<TaskDeleteResponse>(ROUTES.taskDelete, { id }).then(() => { notifyTasksChanged() })
 }
 
 export function listGroups(): Promise<readonly DeskTaskGroup[]> {
@@ -34,7 +41,7 @@ export function listGroups(): Promise<readonly DeskTaskGroup[]> {
 }
 
 export function createGroup(input: CreateTaskGroupRequest): Promise<DeskTaskGroup> {
-  return postJson<TaskGroupMutationResponse>(ROUTES.groups, input).then(payload => payload.group)
+  return postJson<TaskGroupMutationResponse>(ROUTES.groups, input).then(payload => changed(payload.group))
 }
 
 export function updateGroup(input: {
@@ -42,7 +49,7 @@ export function updateGroup(input: {
   readonly expectedRevision: number
   readonly patch: TaskGroupPatchRequest
 }): Promise<DeskTaskGroup> {
-  return postJson<TaskGroupMutationResponse>(ROUTES.groupUpdate, input).then(payload => payload.group)
+  return postJson<TaskGroupMutationResponse>(ROUTES.groupUpdate, input).then(payload => changed(payload.group))
 }
 
 export function moveGroup(input: {
@@ -51,14 +58,14 @@ export function moveGroup(input: {
   readonly status: string
   readonly order?: number
 }): Promise<{ group: DeskTaskGroup; tasks: readonly DeskTask[] }> {
-  return postJson<TaskGroupMoveResponse>(ROUTES.groupMove, input).then(payload => ({
+  return postJson<TaskGroupMoveResponse>(ROUTES.groupMove, input).then(payload => changed({
     group: payload.group,
     tasks: payload.tasks,
   }))
 }
 
 export function deleteGroup(id: string): Promise<void> {
-  return postJson<TaskGroupDeleteResponse>(ROUTES.groupDelete, { id }).then(() => undefined)
+  return postJson<TaskGroupDeleteResponse>(ROUTES.groupDelete, { id }).then(() => { notifyTasksChanged() })
 }
 
 
@@ -67,7 +74,7 @@ export function archiveGroup(input: {
   readonly expectedRevision: number
   readonly archived: boolean
 }): Promise<{ group: DeskTaskGroup; tasks: readonly DeskTask[] }> {
-  return postJson<TaskGroupMoveResponse>(ROUTES.groupArchive, input).then(payload => ({
+  return postJson<TaskGroupMoveResponse>(ROUTES.groupArchive, input).then(payload => changed({
     group: payload.group,
     tasks: payload.tasks,
   }))
