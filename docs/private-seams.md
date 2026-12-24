@@ -2,11 +2,13 @@
 
 > 只登记**当前仍欠官方的债**。公开服务 / 槽位 / 事件 / data 属性的正常使用不记；历史查 git log。
 > 新增条目须 owner 认可，官方补齐公开能力后删条目。
-> 跟版复核：dsh `0.3.0-alpha.1`（2026-12-12，tag `741a7ae1`）。明细见 [`0.2.3-alpha.3.md`](upstream/0.2.3-alpha.3.md)、[`0.2.3-alpha.4.md`](upstream/0.2.3-alpha.4.md) 与 [`0.3.0-alpha.1.md`](upstream/0.3.0-alpha.1.md)。
+> 跟版复核：dsh `0.4.0-alpha.1`（2026-12-24，tag `e018ed8b`）。明细见 [`0.2.3-alpha.3.md`](upstream/0.2.3-alpha.3.md)、[`0.2.3-alpha.4.md`](upstream/0.2.3-alpha.4.md)、[`0.3.0-alpha.1.md`](upstream/0.3.0-alpha.1.md) 与 [`0.4.0-alpha.1.md`](upstream/0.4.0-alpha.1.md)。
 
 ## A. 私有 seam（官方无公开能力）
 
 2026-12-12 0.3.0-alpha.1 复核：`session_projcache` 域版本仍为 7、表 `sessions` 与 `{ identity, rows: { key: { ver, seq, val } } }` 记录形状未变；官方删除了 `cachedSnapshot` / `coldSnapshot`，新增 `sessionProjections.getProjectionsFromCache` / `getProjections` 与 `checkpointRowsForHeader`。`WorkspaceRegistry` 的 `enqueueOperation` / `requireState` / `setState` 与归档方法均未变。
+
+2026-12-24 0.4.0-alpha.1 复核：`session_projcache` 域版本仍为 7，`sessions` 表与 `checkpointRecord` 的 `{ identity, rows: { key: { ver, seq, val } } }` 形状未变（`packages/session/session-projection-cache/src/spec.ts`）。`WorkspaceRegistry` 的 `enqueueOperation` / `requireState` / `setState` 与归档方法仍在，`WorkspaceDomainState` 升到版本 3（`environments` 表；v2 可迁移），`archivedSessionIds` / `pinnedSessionIds` 仍保留；普通读取不再用已删除的 `workspace.path`，改走公开的 `environments.mainDirectory(defaultEnvironmentId)`。设置行、插件卡、菜单分组、`[data-queue-dock]` 与 `.timeline-dock*` 的 DOM/CSS 锚点仍能在新源码找到；本轮隔离宿主实际加载了四个客户端入口与样式，但未在真实菜单 / 时间线状态复验全部视觉效果。
 
 1. **`dsh-desk-one` — WorkspaceRegistry 私有写通道**
    `src/host/sessions/archive-set.ts` 的 `mutateArchivedSet`（`enqueueOperation` + `requireState` +
@@ -34,9 +36,9 @@
 ## C. 静默失效风险（官方改名 / 改结构即失效，没有门能拦）
 
 1. **`dsh-codebuddy-credits` 设置行 DOM seam**：`src/client/settings-row.ts` + `CodeBuddyProviderCard.tsx`
-   在捕获阶段拦截官方行头的「编辑」按钮（阻断官方编辑器、展开本插件编辑器），并把保存提示插到 section 顶部。
-   官方改行头结构即静默降级：拦截不到 → 本卡不再展开（官方编辑器按原行为打开）；提示插不进 → 只是不显示
-   「已保存」，Key 的保存 / 清空不受影响。
+   在捕获阶段拦截官方行头的「编辑」按钮（阻断官方编辑器、展开本插件编辑器）。官方改行头结构即静默降级：
+   拦截不到 → 本卡不再展开（官方编辑器按原行为打开），Key 的保存 / 清空不受影响。保存成功提示已由
+   `CodeBuddyProviderCard.tsx` 在自己的 `settings.models.provider-card` JSX 中渲染，不再往官方 section 插 DOM。
 2. **`dsh-theme-tone` 时间线 dock 材质与衔接 seam**：`src/surfaces.ts` 按实验插件 timeline 的全局类名
    `.timeline-dock-bar` 给新停靠栏补不透明材质；`src/glass.ts` 的补缝带照 goal 的层级挂在父层
    `.timeline-dock`（挂在条本身会盖住下半截，实测双层观感）。队列卡上接时间线 dock 时，官方队列卡靠
