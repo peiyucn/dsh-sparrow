@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
 import { HoverCard, HoverCardGroup } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-session-panel/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import { LOCALE_NAMESPACE } from '../../constants.js'
 import type { DeskTask, DeskTaskGroup } from '../../contract.js'
-import { messageOf } from '../app/utils.js'
+import { createLoadTickets, messageOf } from '../app/utils.js'
 import { LANE_LABEL_KEY } from './taskLabels.js'
 import {
   taskHoverLines, taskStatusDotState, tasksForSession,
 } from './session-tasks.js'
 import { daysUntil } from './components/taskCardUtils.js'
 import { TaskStatusGlyph } from './components/TaskStatusGlyph.js'
+import { subscribeTasksChanged } from './events.js'
+import { useTaskRefresh } from './hooks/useTaskRefresh.js'
+import { sameRevisionedSnapshot } from './refresh.js'
 
 export interface SessionTasksInjected {
   readonly listTasks: () => Promise<readonly DeskTask[]>
@@ -30,19 +33,37 @@ export function SessionTasksSection(props: SessionTasksSectionProps): ReactEleme
   const [tasks, setTasks] = useState<readonly DeskTask[] | null>(null)
   const [groupNames, setGroupNames] = useState<ReadonlyMap<string, string>>(() => new Map())
   const [error, setError] = useState<string | null>(null)
+  const loadTickets = useRef(createLoadTickets())
+  const loaded = useRef(false)
+  const refreshing = useRef(false)
 
-  const load = useCallback(async (): Promise<void> => {
+  const load = useCallback(async (silent = false): Promise<void> => {
+    const ticket = loadTickets.current.take()
     try {
       const [all, groups] = await Promise.all([listTasks(), listGroups().catch(() => [])])
-      setTasks(tasksForSession(all, sessionId))
-      setGroupNames(new Map(groups.map(group => [group.id, group.name])))
+      if (!loadTickets.current.isLatest(ticket)) return
+      const linked = tasksForSession(all, sessionId)
+      setTasks(current => current !== null && sameRevisionedSnapshot(current, linked) ? current : linked)
+      setGroupNames(current => {
+        const next = new Map(groups.map(group => [group.id, group.name]))
+        return current.size === next.size && [...next].every(([id, name]) => current.get(id) === name) ? current : next
+      })
       setError(null)
+      loaded.current = true
     } catch (reason) {
+      if (!loadTickets.current.isLatest(ticket) || (silent && loaded.current)) return
       setError(messageOf(reason))
     }
   }, [listGroups, listTasks, sessionId])
 
   useEffect(() => { void load() }, [load])
+  const refresh = useCallback((): void => {
+    if (refreshing.current) return
+    refreshing.current = true
+    void load(true).finally(() => { refreshing.current = false })
+  }, [load])
+  useTaskRefresh(refresh)
+  useEffect(() => subscribeTasksChanged(refresh), [refresh])
 
   if (error !== null) {
     return (
