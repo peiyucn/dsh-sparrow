@@ -10,8 +10,8 @@ After a short typing pause, a suggestion card appears above the input — **Tab*
 
 ## Requirements
 
-- DSH >=0.3.0-alpha.1 <0.3.1-0
-- Node.js ^24.22.3 || >=26.13.1, matching DSH 0.3
+- DSH >=0.4.0-alpha.1 <0.4.1-0
+- Node.js ^24.22.3 || >=26.13.1, matching DSH 0.4
 
 ## Install
 
@@ -21,6 +21,8 @@ After a short typing pause, a suggestion card appears above the input — **Tab*
 ## Usage
 
 Enable **✦ FIM** in the input tool row (off by default), pause while typing, then press **Tab** to adopt a suggestion or **Esc** to dismiss it. Use the adjacent menu for High / Medium / Low sensitivity; suggestions use the DeepSeek API key already configured in DSH.
+
+Adopted text is inserted as an independent undo step. If the draft has changed or the input is locked for submission, Tab leaves the suggestion unapplied; while an IME composition is active, Tab is left to the input method.
 
 ## Uninstall & Residue
 

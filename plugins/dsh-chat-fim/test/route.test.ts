@@ -20,7 +20,6 @@ interface HarnessOptions {
   session?: FakeSession
   config?: Readonly<Partial<ChatFimConfig>>
   credential?: { value: string }
-  services?: Record<string, { readonly trustedHosts: unknown }>
 }
 
 interface FetchInit {
@@ -100,8 +99,6 @@ async function buildHarness(options: HarnessOptions = {}) {
     },
     logger: { warn: (message) => { warnings.push(message) }, error: () => {}, info: () => {} },
     effect: (fn) => { const dispose = fn(); return typeof dispose === 'function' ? dispose : () => {} },
-
-    get: (name) => options.services?.[name],
   }
   await apply(ctx, config)
   return {
@@ -196,85 +193,9 @@ async function dispatch(handler: RouteHandler, init: RequestInitLike = {}, fetch
 
 async function readDiagnostics(harness: Awaited<ReturnType<typeof buildHarness>>) {
   const result = await dispatch(harness.handler, { method: 'GET', url: `${ROUTE}?diagnostics=1` })
-  assert.equal(result.statusCode, 200, '诊断路由必须放行同源请求')
+  assert.equal(result.statusCode, 200, '已通过宿主准入的诊断请求应当返回诊断视图')
   return result.body
 }
-
-describe('chat-fim host 路由：信任栅栏（DNS rebinding / CSRF）', () => {
-  it('⛔ rebinding：Host 与 Origin 同为攻击者域名 应该 403（且不读 body、不调上游、不取凭据）', async () => {
-    const h = await buildHarness()
-    const result = await dispatch(h.handler, {
-      body: JSON.stringify({ sessionId: h.sessionId, prompt: '帮我看看这个' }),
-      headers: { host: 'evil.example:3080', origin: 'http://evil.example:3080' },
-    }, () => completionResponse('不该被调用'))
-    assert.equal(result.statusCode, 403)
-    assert.equal(result.body.error.code, 'FORBIDDEN')
-    assert.equal(result.bodyReads, 0, '栅栏必须排在读请求体之前')
-    assert.equal(result.calls.length, 0, '被拒的请求不得触达上游（POST 会以服务端 key 计费）')
-    assert.deepEqual(h.credentialsResolved, [], '被拒的请求不得去解析凭据')
-  })
-
-  it('⛔ rebinding：只有攻击者 Host、无 Origin（浏览器图片式读取）应该 403', async () => {
-    const h = await buildHarness()
-    const result = await dispatch(h.handler, { method: 'GET', url: `${ROUTE}?diagnostics=1`, headers: { host: 'evil.example:3080' } })
-    assert.equal(result.statusCode, 403)
-    assert.equal(result.body.error.code, 'FORBIDDEN')
-  })
-
-  it('⛔ 跨站 Origin 应该 403（Host 是回环也拒）', async () => {
-    const h = await buildHarness()
-    const result = await dispatch(h.handler, { method: 'GET', url: `${ROUTE}?diagnostics=1`, headers: { host: '127.0.0.1:3080', origin: 'http://evil.example' } })
-    assert.equal(result.statusCode, 403)
-  })
-
-  it('⛔ sec-fetch-site: cross-site 应该 403（即使带同源 Origin）', async () => {
-    const h = await buildHarness()
-    const result = await dispatch(h.handler, { method: 'GET', url: `${ROUTE}?diagnostics=1`, headers: { ...LOOPBACK_HEADERS, 'sec-fetch-site': 'cross-site' } })
-    assert.equal(result.statusCode, 403)
-  })
-
-  it('⛔ 缺 Host 头 应该 403', async () => {
-    const h = await buildHarness()
-    const result = await dispatch(h.handler, { method: 'GET', url: `${ROUTE}?diagnostics=1`, headers: {} })
-    assert.equal(result.statusCode, 403)
-  })
-
-  it('⛔ GET 与 POST 都被同一道栅栏挡住（栅栏排在方法分发之前）', async () => {
-    const h = await buildHarness()
-    for (const method of ['GET', 'POST']) {
-      const result = await dispatch(h.handler, { method, headers: { host: 'evil.example:3080' } })
-      assert.equal(result.statusCode, 403, `${method} 必须被拒`)
-      assert.equal(result.body.error.code, 'FORBIDDEN')
-    }
-  })
-
-  it('官方 webStartup 列出 LAN authority：列了的放行，没列的仍 403', async () => {
-    const lanHeaders = { host: '192.168.1.5:3080', origin: 'http://192.168.1.5:3080' }
-    const allowed = await buildHarness({ services: { webStartup: { trustedHosts: ['192.168.1.5'] } } })
-    const ok = await dispatch(allowed.handler, { method: 'GET', url: `${ROUTE}?diagnostics=1`, headers: lanHeaders })
-    assert.equal(ok.statusCode, 200, '官方信任面列出的 LAN authority 必须放行')
-
-    const denied = await buildHarness()
-    const bad = await dispatch(denied.handler, { method: 'GET', url: `${ROUTE}?diagnostics=1`, headers: lanHeaders })
-    assert.equal(bad.statusCode, 403, '官方信任面缺席时未列的 LAN authority 必须拒')
-  })
-
-  it('老宿主只有 webRuntime 时：旧名回退仍列出 LAN authority（兼容）', async () => {
-    const h = await buildHarness({ services: { webRuntime: { trustedHosts: ['192.168.1.5'] } } })
-    const result = await dispatch(h.handler, {
-      method: 'GET',
-      url: `${ROUTE}?diagnostics=1`,
-      headers: { host: '192.168.1.5:3080', origin: 'http://192.168.1.5:3080' },
-    })
-    assert.equal(result.statusCode, 200)
-  })
-
-  it('官方信任面形状畸形（trustedHosts 非数组）应该 保守回退为只信回环，不抛穿', async () => {
-    const h = await buildHarness({ services: { webStartup: { trustedHosts: 'not-an-array' } } })
-    const result = await dispatch(h.handler, { method: 'GET', url: `${ROUTE}?diagnostics=1`, headers: { host: '192.168.1.5:3080', origin: 'http://192.168.1.5:3080' } })
-    assert.equal(result.statusCode, 403)
-  })
-})
 
 describe('chat-fim host 路由：GET 状态查询', () => {
   it('?diagnostics=1 应该 200 并给出护栏计数字段（不含用户内容）', async () => {

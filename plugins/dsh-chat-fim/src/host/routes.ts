@@ -5,7 +5,6 @@ import type { Context } from '@deepseek-ai/cordis'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { COMPLETE_ROUTE_PATH } from '../constants.js'
-import { isTrustedBrowserRequest, officialTrustedHosts } from '../trust.js'
 import {
   buildFimPrompt, detectDraftLanguage, isDeepseekMainRoute, recentHistoryTurns, resolveSuggestModel,
   speakerStopSequences,
@@ -42,15 +41,6 @@ export function createCompleteHandler(
   settings: ChatFimConfig,
 ): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   return async (req, res) => {
-
-
-
-
-    if (!isTrustedBrowserRequest(req.headers, officialTrustedHosts(ctx))) {
-      sendError(res, 403, { code: 'FORBIDDEN', message: '拒绝非本机同源的请求' })
-      return
-    }
-
     if (req.method === 'GET') {
       handleStatusQuery(ctx, req, res)
       return

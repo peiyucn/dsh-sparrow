@@ -159,7 +159,7 @@ describe('dsh-chat-fim 第二阶段拆分：组合根与关注点模块', () => 
     const modules = [
       'src/host/http.ts', 'src/host/routes.ts', 'src/host/upstream.ts', 'src/host/diagnostics.ts', 'src/host/session.ts',
       'src/config.ts', 'src/prompt.ts', 'src/guards.ts', 'src/upstream.ts', 'src/trigger.ts', 'src/format.ts',
-      'src/client/contracts.ts', 'src/client/store.ts', 'src/client/ring.ts',
+      'src/client/contracts.ts', 'src/client/store.ts', 'src/client/ring.ts', 'src/client/adoption.ts', 'src/client/directory.ts',
       'src/client/ChatFimSwitch.tsx', 'src/client/ChatFimMenu.tsx',
     ]
     for (const file of modules) {
