@@ -8,6 +8,7 @@ import { formatShortDateTime, formatTokens } from '../app/utils.js'
 import { SessionCopyActions } from './SessionCopyActions.js'
 import { SessionRowAction } from './SessionRowAction.js'
 import { SessionTreeRow } from './SessionTreeRow.js'
+import { archiveFileActionAvailability } from './archive-action-state.js'
 
 export function countTree(nodes: readonly ArchiveTreeNode[]): number {
   return nodes.reduce((sum, node) => sum + 1 + countTree(node.children), 0)
@@ -35,6 +36,11 @@ export function ArchiveTreeNodeRow(props: {
   const { node, depth, t, readOnly, expanded, armedTrash, deleteArmed, busy } = props
   const hasChildren = node.children.length > 0
   const open = expanded.has(node.sessionId)
+  const fileAction = archiveFileActionAvailability(node)
+  const fileActionDisabled = busy || fileAction.disabled
+  const fileActionDisabledReason = fileAction.reason === 'live'
+    ? t('sessions.archive.liveFileHint')
+    : fileAction.reason === 'backend' ? t('sessions.archive.unsupported') : undefined
   const badges = (
     <>
       {hasChildren ? <span className="dsh-desk-archive-badge">{t('sessions.childCount', { count: node.children.length })}</span> : null}
@@ -61,7 +67,8 @@ export function ArchiveTreeNodeRow(props: {
             label={t('sessions.archive.toTrash')}
             confirmLabel={t('sessions.archive.toTrashConfirm')}
             armed={armedTrash.has(node.sessionId)}
-            disabled={busy || !node.backendSupported}
+            disabled={fileActionDisabled}
+            disabledReason={fileActionDisabledReason}
             onClick={() => {
               if (armedTrash.has(node.sessionId)) props.onConfirmTrash(node.sessionId)
               else props.onArmTrash(node.sessionId)
@@ -73,7 +80,8 @@ export function ArchiveTreeNodeRow(props: {
             confirmLabel={t('sessions.archive.deleteConfirm')}
             armed={deleteArmed}
             danger
-            disabled={busy || !node.backendSupported}
+            disabled={fileActionDisabled}
+            disabledReason={fileActionDisabledReason}
             onClick={() => {
               if (deleteArmed) props.onConfirmDelete(node)
               else props.onArmDelete(node.sessionId)

@@ -1,5 +1,5 @@
 
-import type { ReactElement } from 'react'
+import { useId, type ReactElement } from 'react'
 import { ActionTooltip } from '../app/ActionTooltip.js'
 
 type SessionActionKind = 'archive' | 'unarchive' | 'trash' | 'restore' | 'delete'
@@ -20,29 +20,38 @@ export function SessionRowAction(props: {
   readonly armed?: boolean
   readonly danger?: boolean
   readonly disabled?: boolean
+  readonly disabledReason?: string
   readonly onClick: () => void
 }): ReactElement {
   const text = props.armed === true && props.confirmLabel !== undefined ? props.confirmLabel : props.label
+  const reasonId = useId()
+  const disabledReason = props.disabled === true ? props.disabledReason : undefined
+  const explained = disabledReason !== undefined
   return (
-    <ActionTooltip label={text}>
-      <button
-        type="button"
-        className="dsh-desk-row-action"
-        data-danger={props.danger === true ? 'true' : undefined}
-        data-armed={props.armed === true ? 'true' : undefined}
-        disabled={props.disabled === true}
-        aria-label={text}
-        onClick={props.onClick}
-      >
-        {props.armed === true
-          ? (
-              <>
-                <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                <span className="dsh-desk-row-action-label">{text}</span>
-              </>
-            )
-          : <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{PATHS[props.kind]}</svg>}
-      </button>
-    </ActionTooltip>
+    <>
+      <ActionTooltip label={explained ? disabledReason : text}>
+        <button
+          type="button"
+          className="dsh-desk-row-action"
+          data-danger={props.danger === true ? 'true' : undefined}
+          data-armed={props.armed === true ? 'true' : undefined}
+          disabled={props.disabled === true && !explained}
+          aria-disabled={explained ? true : undefined}
+          aria-describedby={explained ? reasonId : undefined}
+          aria-label={text}
+          onClick={explained ? undefined : props.onClick}
+        >
+          {props.armed === true
+            ? (
+                <>
+                  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 13l4 4L19 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  <span className="dsh-desk-row-action-label">{text}</span>
+                </>
+              )
+            : <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{PATHS[props.kind]}</svg>}
+        </button>
+      </ActionTooltip>
+      {explained ? <span id={reasonId} hidden>{disabledReason}</span> : null}
+    </>
   )
 }

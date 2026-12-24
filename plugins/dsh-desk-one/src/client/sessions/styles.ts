@@ -173,8 +173,9 @@ export const SESSIONS_CSS = `
   width: 16px;
   height: 16px;
 }
-.dsh-desk-row-action:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(0,0,0,.05)); color: inherit; }
-.dsh-desk-row-action:disabled { opacity: .4; cursor: default; }
+.dsh-desk-row-action:not([aria-disabled='true']):hover { background: var(--dsw-alias-interactive-bg-hover, rgba(0,0,0,.05)); color: inherit; }
+.dsh-desk-row-action:disabled,
+.dsh-desk-row-action[aria-disabled='true'] { opacity: .4; cursor: default; }
 .dsh-desk-row-action[data-armed='true'] { border-color: var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6); color: var(--dsw-alias-brand-primary-new-colorprimary-new-color, #4176e6); }
 .dsh-desk-row-action[data-armed='true'] {
 
