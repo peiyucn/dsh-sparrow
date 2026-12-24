@@ -8,17 +8,17 @@ All notable changes to `dsh-desk-one` are documented here. The format follows Ke
 
 ### Added
 
-- Workspaces with multiple folders: notebook browsing, annotations and the revision tab now recognise every folder in a workspace's default environment, not only its main folder. Files in secondary folders open against the folder that actually contains them, and workspace or folder changes refresh notebook matching immediately. The workspace menu adds **Edit workspace…**, which opens the official workspace editor; removing a folder from a workspace leaves the saved notebook path in place but no longer matched until you choose or edit a workspace again.
-- Archiving an active session can now stop its work after confirmation. If DSH reports that the session is busy, Desk One lists the turns, subagents, background jobs and scheduled tasks that will be stopped (other kinds show their raw type). Only **Stop and archive** requests the stop and the archive; cancelling or closing keeps work running, and a failure keeps the dialog and its error visible. Restoring an archived session does not resume stopped work.
-- The session activity popover's background-job summary now shows the job description or label as its heading, along with kind, progress, detail, state, elapsed or final time and exit code. It reads the official jobs snapshot and remains read-only: clicking opens the owning session; there is no live output, kill control or attached/detached switch.
+- Multi-folder workspaces: notebook browsing, annotations and the revision tab now recognise every folder in a workspace, not only its main folder. Files in secondary folders match the workspace and open from the folder that contains them. Workspace and folder changes refresh notebook matching right away. The workspace menu adds **Edit workspace…**, which opens DSH's workspace name and folder editor. If you remove the current notebook folder from a workspace, the notebook keeps its saved path but stops matching until you choose or edit a workspace again.
+- Archiving an active session can now stop its work after confirmation. If DSH reports the session is busy, Desk One lists the turns, subagents, background jobs and scheduled tasks that will be stopped (other kinds show their raw type). Only **Stop and archive** requests the stop and archive; cancelling or closing keeps work running, and a failure keeps the dialog open with its error. Unarchiving restores the session only; stopped work does not resume automatically.
+- The session activity popover's background-job summary now uses the job description or label as its heading and shows kind, progress, detail, state, elapsed time for running jobs or final duration, and exit code. It remains a read-only summary: clicking opens the owning session, and there is no live output, kill control or attached/detached switch.
 
 ### Fixed
 
-- Fixed annotation drafts in a notebook rooted at a workspace subfolder being missing from the list count when a file was opened from the workspace-root preview: both entry points now resolve to the same file record and count the same drafts. Existing duplicate records or orphaned drafts created by earlier versions are not migrated.
+- Fixed annotation drafts missing from the notebook list count when the notebook is rooted in a workspace subfolder and a file is opened from the workspace-root preview: both entry points now refer to the same file and count the same drafts. Duplicate records or orphaned drafts created by earlier versions are not migrated.
 
 ### Improved
 
-- Adapted to official DSH 0.4.0-alpha.1 (web and desktop); requires DSH `>=0.4.0-alpha.1 <0.4.1-0`. Notebook and file-annotation roots now resolve through the official workspace environment API.
+- Adapted to official DSH 0.4.0-alpha.1 (web and desktop); DSH 0.3.x is no longer supported.
 
 ## [0.3.0-rc.4.1] - 2026-12-22
 

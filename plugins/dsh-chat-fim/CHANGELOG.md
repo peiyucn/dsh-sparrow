@@ -6,9 +6,9 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 ### Improved
 
-- Adapted to official dsh 0.4.0-alpha.1 (web and desktop); requires DSH `>=0.4.0-alpha.1 <0.4.1-0`.
-- Adopting a suggestion now goes through DSH's official input action: the adopted text becomes a separate undo step without replacing later edits or reference chips, and Tab leaves the suggestion unapplied when the draft has changed or the input is locked for submission. During IME composition, Tab is left to the input method.
-- Plugin API requests now use the host's standard access control instead of a separate plugin gate; whether a trusted-host or LAN request is allowed follows the host configuration and sign-in policy.
+- Adapted to official dsh 0.4.0-alpha.1 (web and desktop); DSH 0.3.x is no longer supported.
+- Accepting a suggestion with Tab now inserts the text as its own undo step without overwriting later edits or reference chips. Tab leaves the suggestion unapplied if the draft has changed or the input is locked for submission, and during IME composition it is left to the input method.
+- Requests to the plugin API now follow DSH's standard access control: trusted hosts, local-network access and sign-in follow your DSH host settings and sign-in policy.
 
 ## [0.3.0-rc.4] - 2026-12-18
 

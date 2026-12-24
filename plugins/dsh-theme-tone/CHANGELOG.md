@@ -6,12 +6,11 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 ### Fixed
 
-- Fixed code previews being treated as text previews under a tone after the official code viewer changed its DOM marker: code previews no longer receive the text-preview lift or a mismatched scrollbar track.
-- The trigger-menu fade now covers only the bottom edge, matching the only overflow state the official menu exposes; removed the unreachable top-fade rules.
+- Fixed code previews under a tone picking up the text-preview layout after DSH 0.4.0-alpha.1, which could shift the preview and misalign its scrollbar.
 
 ### Improved
 
-- Adapted to official dsh 0.4.0-alpha.1 (web and desktop); requires DSH `>=0.4.0-alpha.1 <0.4.1-0`.
+- Adapted to official dsh 0.4.0-alpha.1 (web and desktop); DSH 0.3.x is no longer supported.
 
 ## [0.3.0-rc.4] - 2026-12-18
 
