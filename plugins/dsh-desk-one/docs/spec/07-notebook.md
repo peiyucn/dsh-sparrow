@@ -165,3 +165,17 @@
 * 功能与视图叫「**笔记批注 / Annotations**」：笔记批注（右栏 tab）、官方预览头部的「批注」入口、批注视图。
 * 页面与库仍叫「**笔记页 / 笔记库**」：链接工作区、文件列表、搜索、四档视图；库根是 `notebook-config`。
 * 单条意见与它的产物叫「**批注**」：批注、批注草稿、批注记录、交给 AI 处理、N 批注。
+
+## 多目录工作区接入（2026-12-24）
+
+- 工作区匹配改用官方 `IWorkspaces.list` 与 `environments` 双快照：按工作区的 `defaultEnvironmentId` 关联对应 `EnvironmentView`，收集其全部目录资源，不再把 `WorkspaceView.path`（仅主目录）当成唯一根。
+- 笔记库根或修订文件路径跨所有工作区的根做最长前缀匹配；副目录文件用实际命中的根作为 `rootPath` 打开，避免相对路径错挂到主目录。Host 公开 `workspaceRootsOf` / `resolveWorkspaceRoot` 校验 `rootPath` 确属该工作区的默认环境；未传 `rootPath` 保持官方 `mainDirectory` 行为。
+- 工作区菜单新增「编辑工作区…」，调用官方 `UiWorkspace.editProject` 打开名称 / 文件夹编辑器；`list` 与 `environments` 变化会刷新笔记页匹配。若原笔记库目录被移除，笔记库配置不会自动迁移，只是不再匹配到工作区。
+- 其余接口、兼容降级与验证边界见 `21-public-api-integration.md`。
+
+## 子目录笔记库文件身份归一（2026-12-24）
+
+- 当配置的 notebook root 是工作区副目录时，笔记列表以 notebook root 为基准扫描（如 `guide.md`），而官方文件预览 / 审阅从工作区根相对路径（如 `notes/guide.md`）进入 `openAt()`。修复前 `ensureNoteFile` 直接按传入的 `(rootPath, path)` 查找，同一实体文件会得到两个 `note_file` 身份；挂在预览侧 id 上的批注草稿回到列表后不被 `state()` 计数。
+- 新增 `resolveNoteFileTarget(rootPath, relativePath, notebookRoot)`（`src/host/notebook/files.ts`）：归一相对路径后，用 realpath 确认目标严格位于配置的 notebook root 内（不等于根），返回 notebook root 与相对它的 POSIX 路径；`NotebookHost.openAt()` 用该结果取得统一 `note_file` 身份。目标不在 notebook root 内、等于根、notebook root 未配置或路径解析失败时保留传入的 `rootPath` 与归一后的路径；列表扫描、`readPage` 与原有文件 containment 校验均未改变。
+- 结果：从笔记列表进入审阅与从工作区根打开审阅共享同一个 `noteFile` id，草稿按同一 id 统计，`state().drafts[].path` 相对 notebook root。`test/host/notebook/subdirectory-root.test.ts` 覆盖列表→审阅和审阅→列表两个方向的同一 id、`draftCount=1` 与列表身份一致；两项回归修复前失败、修复后通过，`test/host/notebook/*.test.ts` 共 37 项通过。真实隔离宿主 + 无头 Edge 中，从子目录笔记列表打开 `Fixed Flow Guide.md`、选中文字并保存批注后，接口 `draftCount=1`，列表显示“批注草稿 1”，使用同一个 `note_file` 身份。
+- **未迁移旧数据**：修复只阻止今后 `openAt()` 再产生重复身份，不会自动合并旧版本已写入的重复 `note_file`，也不会把挂在旧 id 或旧 `rootPath` 下的草稿迁移、合并或重新计数；这些历史记录需另行设计迁移。本轮未做数据迁移。

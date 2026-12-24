@@ -99,6 +99,7 @@ export function useNotebookPage(input: {
     openFolder: actions.openFolder,
     chooseRoot: actions.chooseRoot,
     pickNewWorkspace: actions.pickNewWorkspace,
+    editWorkspace: actions.editWorkspace,
     switchTo: actions.switchTo,
     setMode,
     setQuery,

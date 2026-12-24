@@ -16,7 +16,7 @@ import { parseFileEditAddress } from './address.js'
 import { NoteReviewTab, type ReviewEmbeddedHeaderProps } from '../notebook/review/ReviewTab.js'
 import type { NotebookApi } from '../notebook/api.js'
 import type { NoteReviewParams, ReviewBridge } from '../notebook/review-bridge.js'
-import { findWorkspaceForPath, relativeToWorkspace, type WorkspaceAccess } from '../notebook/workspaces.js'
+import { findWorkspaceRootForPath, relativeToWorkspace, type WorkspaceAccess } from '../notebook/workspaces.js'
 import { DeskGlyph } from '../brand.js'
 import {
   clearEditDraft, readEditDraft, registerEditDraftFlusher, setEditTabDirty, writeEditDraft,
@@ -446,13 +446,14 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     annotatingRef.current = true
     void (async () => {
       try {
-        const workspace = findWorkspaceForPath(workspaceAccess.list(), current.absolutePath)
-        if (workspace === undefined) {
+        const match = findWorkspaceRootForPath(workspaceAccess.list(), current.absolutePath)
+        if (match === undefined) {
           setState(previous => ({ ...previous, notice: tRef.current('edit.annotateUnavailable') }))
           return
         }
-        const relativePath = relativeToWorkspace(current.absolutePath, workspace.path)
-        const { file } = await notebook.open({ workspaceId: workspace.workspaceId, path: relativePath })
+        const workspace = match.workspace
+        const relativePath = relativeToWorkspace(current.absolutePath, match.rootPath)
+        const { file } = await notebook.open({ workspaceId: workspace.workspaceId, path: relativePath, rootPath: match.rootPath })
         const nextTarget = { path: relativePath, fileId: file.id, workspaceId: workspace.workspaceId }
         setReviewTarget(nextTarget)
         const result = await review.open({
@@ -484,17 +485,18 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
 
   useEffect(() => {
     if (view !== 'annotate' || state.phase !== 'ready' || state.absolutePath === '' || reviewTarget !== null) return
-    const workspace = findWorkspaceForPath(workspaceAccess.list(), state.absolutePath)
-    if (workspace === undefined) {
+    const match = findWorkspaceRootForPath(workspaceAccess.list(), state.absolutePath)
+    if (match === undefined) {
       if (workspaceAccess.isSettled()) {
         notify(tRef.current('edit.annotateUnavailable'))
         commitView('edit')
       }
       return
     }
-    const relativePath = relativeToWorkspace(state.absolutePath, workspace.path)
+    const workspace = match.workspace
+    const relativePath = relativeToWorkspace(state.absolutePath, match.rootPath)
     let cancelled = false
-    void notebook.open({ workspaceId: workspace.workspaceId, path: relativePath }).then(({ file }) => {
+    void notebook.open({ workspaceId: workspace.workspaceId, path: relativePath, rootPath: match.rootPath }).then(({ file }) => {
       if (cancelled) return
       setReviewTarget({ path: relativePath, fileId: file.id, workspaceId: workspace.workspaceId })
     }).catch((error: unknown) => {
@@ -569,10 +571,11 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     void (async () => {
       try {
         const current = stateRef.current
-        const workspace = findWorkspaceForPath(workspaceAccess.list(), current.absolutePath)
-        if (workspace === undefined) return
-        const relativePath = relativeToWorkspace(current.absolutePath, workspace.path)
-        const { file } = await notebook.open({ workspaceId: workspace.workspaceId, path: relativePath })
+        const match = findWorkspaceRootForPath(workspaceAccess.list(), current.absolutePath)
+        if (match === undefined) return
+        const workspace = match.workspace
+        const relativePath = relativeToWorkspace(current.absolutePath, match.rootPath)
+        const { file } = await notebook.open({ workspaceId: workspace.workspaceId, path: relativePath, rootPath: match.rootPath })
         const draft = await notebook.draft(file.id)
         if ((draft?.drafts ?? []).length === 0) return
         notify(tRef.current('edit.pendingBeforeEdit'))

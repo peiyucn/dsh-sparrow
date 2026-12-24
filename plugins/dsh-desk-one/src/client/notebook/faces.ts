@@ -1,6 +1,9 @@
 
 
 
+import type { EnvironmentView, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
+
+
 export interface SnapshotLike<T> {
   getSnapshot(): T
 }
@@ -37,8 +40,9 @@ export interface SessionsLike {
 export interface WorkspacesLike {
   readonly list?: SnapshotLike<{
     readonly archivedSessionIds?: readonly string[]
-    readonly items?: readonly { readonly workspaceId: string; readonly path: string }[]
+    readonly items?: readonly WorkspaceView[]
   }>
+  readonly environments?: SnapshotLike<readonly EnvironmentView[]>
 }
 
 

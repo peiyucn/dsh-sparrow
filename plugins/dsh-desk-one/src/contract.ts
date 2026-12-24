@@ -437,5 +437,6 @@ export interface ApiErrorPayload {
   readonly error: {
     readonly code: string
     readonly message: string
+    readonly details?: unknown
   }
 }

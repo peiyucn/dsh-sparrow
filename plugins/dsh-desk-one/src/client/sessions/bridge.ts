@@ -1,6 +1,7 @@
 
 
 import type { SessionChipInfo, SessionLinkApi, SessionLinkSnapshot } from './contract.js'
+import { activeArchiveErrorOf } from './archiveError.js'
 
 interface TokenUsageLike {
   readonly uncachedInputTokens?: number
@@ -76,7 +77,7 @@ interface WorkspacesServiceLike {
 
 interface UiWorkspaceLike {
   openSession: (sessionId: string) => void
-  archiveSession: (sessionId: string) => Promise<void>
+  archiveSession: (sessionId: string, options?: { readonly stopActivity?: boolean }) => Promise<void>
 }
 
 
@@ -182,11 +183,16 @@ export function createSessionLinkBridge(): SessionLinkBridge {
       const info = resolveSnapshot(services).sessions.find(session => session.id === sessionId)
       if (info !== undefined && info.availability === 'available') services.uiWorkspace.openSession(sessionId)
     },
-    archive: async (sessionId) => {
+    archive: async (sessionId, options) => {
       if (services === null) throw new Error('会话服务不可用')
       try {
-        await services.uiWorkspace.archiveSession(sessionId)
+        await services.uiWorkspace.archiveSession(
+          sessionId,
+          options?.stopActivity === true ? { stopActivity: true } : undefined,
+        )
       } catch (reason) {
+        const active = activeArchiveErrorOf(reason, sessionId)
+        if (active !== undefined) throw active
         throw new Error(archiveFailureMessage(reason), { cause: reason })
       }
     },
@@ -216,12 +222,6 @@ function archiveFailureMessage(reason: unknown): string {
   const failure = typeof reason === 'object' && reason !== null
     ? (reason as ArchiveFailureLike).rpcError
     : undefined
-  if (failure?.code === 'workspace/session-active') {
-    const kinds = (failure.details?.activity ?? [])
-      .map(entry => typeof entry.kind === 'string' ? entry.kind : 'activity')
-      .join('、')
-    return `会话有进行中的活动${kinds === '' ? '' : `（${kinds}）`}，请先停止后再归档`
-  }
   if (failure?.code === 'session/not-found') return '会话持久化中没有这个会话'
   if (typeof failure?.message === 'string' && failure.message !== '') return failure.message
   return reason instanceof Error ? reason.message : String(reason)

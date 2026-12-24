@@ -76,6 +76,21 @@ export function NotebookHeaderActions(props: {
                     </button>
                   ))}
               <div className="dsh-desk-notebook-workspacesep" aria-hidden="true" />
+              {page.workspace === undefined
+                ? null
+                : (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dsh-desk-notebook-workspaceaction"
+                      onClick={() => {
+                        setOpen(false)
+                        void page.editWorkspace()
+                      }}
+                    >
+                      {t('notebook.editWorkspace')}
+                    </button>
+                  )}
               <button
                 type="button"
                 role="menuitem"

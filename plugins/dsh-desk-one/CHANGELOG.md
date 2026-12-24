@@ -4,6 +4,22 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 All notable changes to `dsh-desk-one` are documented here. The format follows Keep a Changelog and the version numbers mirror the official DSH release line.
 
+## [0.4.0-alpha.1] - 2026-12-24
+
+### Added
+
+- Workspaces with multiple folders: notebook browsing, annotations and the revision tab now recognise every folder in a workspace's default environment, not only its main folder. Files in secondary folders open against the folder that actually contains them, and workspace or folder changes refresh notebook matching immediately. The workspace menu adds **Edit workspace…**, which opens the official workspace editor; removing a folder from a workspace leaves the saved notebook path in place but no longer matched until you choose or edit a workspace again.
+- Archiving an active session can now stop its work after confirmation. If DSH reports that the session is busy, Desk One lists the turns, subagents, background jobs and scheduled tasks that will be stopped (other kinds show their raw type). Only **Stop and archive** requests the stop and the archive; cancelling or closing keeps work running, and a failure keeps the dialog and its error visible. Restoring an archived session does not resume stopped work.
+- The session activity popover's background-job summary now shows the job description or label as its heading, along with kind, progress, detail, state, elapsed or final time and exit code. It reads the official jobs snapshot and remains read-only: clicking opens the owning session; there is no live output, kill control or attached/detached switch.
+
+### Fixed
+
+- Fixed annotation drafts in a notebook rooted at a workspace subfolder being missing from the list count when a file was opened from the workspace-root preview: both entry points now resolve to the same file record and count the same drafts. Existing duplicate records or orphaned drafts created by earlier versions are not migrated.
+
+### Improved
+
+- Adapted to official DSH 0.4.0-alpha.1 (web and desktop); requires DSH `>=0.4.0-alpha.1 <0.4.1-0`. Notebook and file-annotation roots now resolve through the official workspace environment API.
+
 ## [0.3.0-rc.4.1] - 2026-12-22
 
 ### Added

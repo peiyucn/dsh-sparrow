@@ -122,6 +122,7 @@ export function deleteReviewRecord(id: string): Promise<void> {
 export function openNotebookFile(input: {
   readonly workspaceId: string
   readonly path: string
+  readonly rootPath?: string
 }): Promise<NotebookFileResponse & { readonly page: NotebookPageResponse }> {
   return postJson<NotebookFileResponse & { page: NotebookPageResponse }>(ROUTES.notebookOpen, input)
 }

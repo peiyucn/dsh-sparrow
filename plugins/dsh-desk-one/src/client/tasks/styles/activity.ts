@@ -149,13 +149,60 @@ export const TASK_ACTIVITY_CSS = `
   opacity: 0.45;
   cursor: not-allowed;
 }
-.dsh-task-activity-node-title,
+.dsh-task-activity-node-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dsh-task-activity-job {
+  align-items: flex-start;
+}
+.dsh-task-activity-job-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dsh-task-activity-job-main,
+.dsh-task-activity-job-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
 .dsh-task-activity-job-label {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.dsh-task-activity-job-kind {
+  flex: none;
+  max-width: 96px;
+  overflow: hidden;
+  padding: 0 5px;
+  border: 1px solid var(--dsw-alias-border-l1, #e2e5ea);
+  border-radius: 4px;
+  color: var(--dsw-alias-label-secondary, #6b7280);
+  font-size: 10px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dsh-task-activity-job-meta {
+  flex-wrap: wrap;
+  gap: 2px 7px;
+  color: var(--dsw-alias-label-tertiary, #8a919f);
+  font-size: 11px;
+  line-height: 16px;
+}
+.dsh-task-activity-job-detail {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .dsh-task-activity-node-state,
 .dsh-task-activity-job-state {
@@ -179,6 +226,7 @@ export const TASK_ACTIVITY_CSS = `
   flex: none;
   width: 6px;
   height: 6px;
+  margin-top: 6px;
   border-radius: 50%;
   background: var(--dsw-alias-label-tertiary, #8a919f);
 }

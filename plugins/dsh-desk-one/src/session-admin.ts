@@ -76,6 +76,7 @@ export interface UnarchiveRequest {
 
 export interface ArchiveRequest {
   readonly sessionId: string
+  readonly stopActivity?: boolean
 }
 
 export interface TrashRequest {

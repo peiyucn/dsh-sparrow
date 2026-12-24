@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import { sessionsArchiveApi } from '../../lib/client/sessions/archiveApi.js'
+import { SessionArchiveActiveError } from '../../lib/client/sessions/archiveError.js'
 
 
 function stubFetch(body: unknown, init: { status?: number } = {}) {
@@ -58,6 +59,37 @@ describe('sessions archive client API', () => {
       ['trash-delete', { trashId: 't-2', confirm: true }],
       ['trash-delete-all', { confirm: true }],
     ])
+  })
+
+  it('只有明确的 stopActivity:true 才写入请求体，false/缺省保持普通归档', async () => {
+    const stub = stubFetch({ ok: true })
+    restores.push(stub.restore)
+    await sessionsArchiveApi.archive('s-1')
+    await sessionsArchiveApi.archive('s-2', { stopActivity: false })
+    await sessionsArchiveApi.archive('s-3', { stopActivity: true })
+    assert.deepEqual(stub.calls.map(call => JSON.parse(call.body)), [
+      { sessionId: 's-1' },
+      { sessionId: 's-2' },
+      { sessionId: 's-3', stopActivity: true },
+    ])
+  })
+
+  it('409 SESSION_ACTIVE 转成结构化错误并保留 sessionId 与活动条目', async () => {
+    const activity = [
+      { kind: 'turn' },
+      { kind: 'job', items: [{ id: 'job-1', label: '构建' }, { id: 'job-2' }] },
+    ]
+    const stub = stubFetch({
+      error: { code: 'SESSION_ACTIVE', message: '服务端摘要', details: { sessionId: 'busy-a', activity } },
+    }, { status: 409 })
+    restores.push(stub.restore)
+    await assert.rejects(sessionsArchiveApi.archive('busy-a'), (error: unknown) => {
+      assert.ok(error instanceof SessionArchiveActiveError)
+      assert.equal(error.sessionId, 'busy-a')
+      assert.deepEqual(error.activity, activity)
+      assert.match(error.message, /停止/u)
+      return true
+    })
   })
 
   it('非 2xx 时抛出服务端 message，便于界面显示', async () => {

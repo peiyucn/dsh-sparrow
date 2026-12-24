@@ -189,6 +189,13 @@ export interface NotebookRootRequest {
   readonly rootPath: string
 }
 
+
+export interface NotebookOpenRequest {
+  readonly workspaceId: string
+  readonly path: string
+  readonly rootPath?: string
+}
+
 export interface NotebookSearchResponse {
   readonly entries: readonly NotebookEntry[]
   readonly truncated: boolean

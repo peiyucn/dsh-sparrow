@@ -18,8 +18,8 @@ English | [简体中文](README.zh-CN.md)
 
 ## Requirements
 
-* DSH >=0.3.0-alpha.1 <0.3.1-0 (plugin version 0.3.0-rc.4.1)
-* Node.js ^24.22.3 || >=26.13.1, matching DSH 0.3
+* DSH >=0.4.0-alpha.1 <0.4.1-0 (plugin version 0.4.0-alpha.1)
+* Node.js ^24.22.3 || >=26.13.1, matching DSH 0.4
 * Notes, tasks and session management need no network or account setup. **Schedule aggregation** needs at least one source configured in the panel (WeCom CalDAV sync password, iCloud app-specific password, or personal Outlook via Microsoft Graph); public ICS subscriptions are added from the same settings page.
 
 ## Install
@@ -40,6 +40,12 @@ English | [简体中文](README.zh-CN.md)
 * **Saving and conflicts:** saving checks the file version on disk (CAS). If the file changed on disk, saving opens a conflict dialog that offers **Load disk version**, **Overwrite with mine** or **Cancel**; Cancel keeps your edited text and draft. Background changes on disk no longer raise a "saving will confirm" toast. In a read-only session the editor is read-only and says it cannot save to disk; if the path is outside what the session's sandbox allows, the host's rejection message is shown. Nothing is written in either case.
 * **Notebook annotation records:** In Desk One's notebook annotations, opening a record and choosing **Open original** switches back to the current conversation and opens the revision tab in annotate mode — even while Desk One's own main panel is showing and the right sidebar is not mounted. Notebook notices now use a floating official Toast instead of an inline line.
 * **Continuing work in a new session:** when a new session references (@ mentions) another session that is linked to exactly one unarchived task, the current session is automatically linked to that same task (no new task is created; already-linked sessions, multiple candidates and subagent sessions are not auto-linked).
+
+## Workspaces, archiving and background jobs
+
+* **Workspaces with multiple folders:** notebook annotations and the revision tab resolve every directory resource in the workspace's official default environment, not just its main folder. Markdown and text files in secondary folders match their workspace and open with the directory that actually contains them as the root. The workspace menu now offers **Edit workspace…**, which opens the official workspace name / folder editor; workspace-list and environment-folder changes immediately refresh notebook matching. If the current directory is removed from a workspace, the notebook still points at its saved path but no longer matches a workspace until you choose or edit one again.
+* **Stop activity and archive:** **Archive** on an active session row still goes through the official activity gate first and never stops work on its own. If the session is running work, Desk One opens a confirmation listing the turns, subagents, background jobs and scheduled tasks that will be stopped (other kinds show their raw type). Only **Stop and archive** asks DSH to stop the work and archive; cancelling or closing the dialog leaves running work untouched. On success the row moves to the archived section; on failure the dialog stays open and shows the error. Unarchiving restores the session only — stopped turns, subagents, background jobs and scheduled tasks do not resume automatically.
+* **Background-job summary:** background jobs in the session activity popover read the official jobs snapshot directly: the description is preferred as the heading, and rows show the job kind, progress, detail, state, elapsed time so far for running jobs or final duration, and exit code. Elapsed time is calculated when the snapshot renders, not by a per-second timer. It remains a read-only summary where clicking opens the owning session; there is no live-output viewer, kill action or attached/detached switch. The official row list excludes attached jobs (foreground work still awaited by its caller), so the summary contains only the background jobs the official roster exposes.
 
 ## In the conversation
 

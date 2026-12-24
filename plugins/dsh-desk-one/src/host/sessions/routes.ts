@@ -108,7 +108,12 @@ async function archiveRoute(route: ArchiveRouteContext, req: IncomingMessage, re
 
   const parsed = bodyObject<ArchiveRequest>(await readJsonBody(req), '请求体必须是 JSON 对象')
   const rootId = requireNonEmptyString(parsed.sessionId, 'sessionId 必须是非空字符串').trim()
-  const body = await archiveSession(route.ctx, SessionId(rootId))
+  const stopActivity = parsed.stopActivity === true
+  const body = await archiveSession(
+    route.ctx,
+    SessionId(rootId),
+    ...stopActivity ? [{ stopActivity: true }] : [],
+  )
   sendJson(res, 200, body satisfies ArchiveResponse)
 }
 

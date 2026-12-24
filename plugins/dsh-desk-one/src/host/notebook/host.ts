@@ -11,8 +11,8 @@ import { NOTEBOOK_MAX_BYTES, NOTEBOOK_SCAN_TIMEOUT_MS } from '../../constants.js
 import { DeskError } from '../http.js'
 import type { DeskStore } from '../store.js'
 import { createLibraryCache } from './cache.js'
-import { ensureNoteFile } from './files.js'
-import { readPage, searchEntries, summarize } from './library.js'
+import { ensureNoteFile, resolveNoteFileTarget } from './files.js'
+import { normalizeRelativePath, readPage, searchEntries, summarize } from './library.js'
 import { scanLibrary } from './scan.js'
 
 
@@ -143,8 +143,10 @@ export class NotebookHost {
 
 
   async openAt(rootPath: string, relativePath: string): Promise<{ file: NotebookFileResponse['file']; page: NotebookPageResponse }> {
-    const file = await ensureNoteFile(this.store, rootPath, relativePath)
-    return { file, page: await readPage(rootPath, relativePath) }
+    const path = normalizeRelativePath(relativePath)
+    const target = await resolveNoteFileTarget(rootPath, path, this.root())
+    const file = await ensureNoteFile(this.store, target.rootPath, target.path)
+    return { file, page: await readPage(rootPath, path) }
   }
 
 

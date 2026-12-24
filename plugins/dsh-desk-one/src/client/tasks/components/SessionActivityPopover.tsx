@@ -6,7 +6,7 @@ import { formatDuration, formatTokenCount, relativeTimeOf } from '../../app/util
 import type { DeskTranslator } from '../../app/types.js'
 import type { SessionChipInfo } from '../../sessions/contract.js'
 import { deskSessionPresentation, type DeskSessionStatusMap } from '../../sessions/status.js'
-import type { JobRowInfo, JobsLinkApi } from '../../sessions/jobs.js'
+import { jobDisplayName, jobElapsedMs, type JobRowInfo, type JobsLinkApi } from '../../sessions/jobs.js'
 import { sessionStatusText } from './TaskSessionChip.js'
 
 const MAX_CHILDREN_PER_LEVEL = 8
@@ -216,22 +216,55 @@ export function SessionActivityPopover({
         ? null
         : (
             <ul className="dsh-task-activity-jobs">
-              {jobsRows.map(({ owner, row }) => (
-                <li key={`${owner}:${row.id}`}>
-                  <button
-                    type="button"
-                    className="dsh-task-activity-job"
-                    data-status={row.status}
-                    onClick={() => onOpenSession(owner)}
-                  >
-                    <span className="dsh-task-activity-job-dot" aria-hidden="true" />
-                    <span className="dsh-task-activity-job-label" title={row.label}>{row.label === '' ? row.id : row.label}</span>
-                    {owner === chip.id ? null : <span className="dsh-task-activity-job-owner">{titleOf(owner)}</span>}
-                    {row.progress === undefined ? null : <span className="dsh-task-activity-job-progress">{row.progress}</span>}
-                    <span className="dsh-task-activity-job-state">{jobStateText(t, row.status)}</span>
-                  </button>
-                </li>
-              ))}
+              {jobsRows.map(({ owner, row }) => {
+                const label = row.label.trim() === '' ? String(row.id) : row.label
+                const name = jobDisplayName(row)
+                const kind = row.kind.trim()
+                const detail = row.detail?.trim() ?? ''
+                const elapsed = jobElapsedMs(row)
+                const duration = elapsed === undefined ? undefined : formatDuration(elapsed)
+                const state = [
+                  jobStateText(t, row.status),
+                  duration === undefined
+                    ? undefined
+                    : isLiveJob(row.status)
+                      ? t('task.activity.job.elapsed', { duration })
+                      : t('task.activity.job.duration', { duration }),
+                  row.exitCode === undefined ? undefined : t('task.activity.job.exit', { code: row.exitCode }),
+                ].filter((part): part is string => part !== undefined).join(' · ')
+                const tooltip = [
+                  name,
+                  name !== label ? label : undefined,
+                  detail === '' ? undefined : detail,
+                ].filter((part): part is string => part !== undefined).join('\n')
+                return (
+                  <li key={`${owner}:${row.id}`}>
+                    <button
+                      type="button"
+                      className="dsh-task-activity-job"
+                      data-status={row.status}
+                      title={tooltip}
+                      onClick={() => onOpenSession(owner)}
+                    >
+                      <span className="dsh-task-activity-job-dot" aria-hidden="true" />
+                      <span className="dsh-task-activity-job-body">
+                        <span className="dsh-task-activity-job-main">
+                          {kind === '' ? null : <span className="dsh-task-activity-job-kind">{kind}</span>}
+                          <span className="dsh-task-activity-job-label">{name}</span>
+                          {owner === chip.id ? null : <span className="dsh-task-activity-job-owner">{titleOf(owner)}</span>}
+                        </span>
+                        <span className="dsh-task-activity-job-meta">
+                          {row.progress === undefined || row.progress === ''
+                            ? null
+                            : <span className="dsh-task-activity-job-progress">{row.progress}</span>}
+                          {detail === '' ? null : <span className="dsh-task-activity-job-detail">{detail}</span>}
+                          <span className="dsh-task-activity-job-state">{state}</span>
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
             </ul>
           )}
       {tree.nodes.length === 0 && jobsRows.length === 0
