@@ -17,6 +17,8 @@ describe('Desk One 操作指南 skill', () => {
     assert.match(DESK_ONE_SKILL.content, /关联任务状态维护/u)
     assert.match(DESK_ONE_SKILL.content, /最终答复前/u)
     assert.match(DESK_ONE_SKILL.content, /linked_to_current_session=true/u)
+    assert.match(DESK_ONE_SKILL.content, /已完成任务若又发现新问题/u)
+    assert.match(DESK_ONE_SKILL.content, /新建重复卡/u)
   })
 
   it('通过可选 skills 服务注册，并随插件销毁', () => {

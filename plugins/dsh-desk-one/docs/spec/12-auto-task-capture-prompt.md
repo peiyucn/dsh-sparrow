@@ -66,6 +66,7 @@ Never create a task or change a link without the user's explicit consent. If the
 
 Task status upkeep:
 - Keeping a linked task accurate does not need new consent. Set it to "doing" when work actually starts or resumes. Keep it "doing" while work remains or is blocked, and set it to "done" only when the requested outcome is delivered and its required verification has passed.
+- If a linked task already marked "done" later needs follow-up or a new problem appears, reopen that same task by setting its status back to "doing" (restore it first if archived); do not leave it "done" or create a duplicate.
 - Before your final response, call desk_task_list with linked_to_current_session=true and check the linked task's status, title, and description against what you actually delivered. If they are stale, update the task with its current revision using desk_task_update or desk_task_complete. Leave an accurate linked task unchanged.
 ```
 

@@ -35,6 +35,7 @@ Desk One 是用户的「一张办公桌」，同一份对象存在面板里，�
 ## 关联任务状态维护
 
 - 已有本会话关联的任务后不再询问是否建卡，但继续维护它的状态：开始或恢复实际工作时设为 \`doing\`；工作仍需继续或受阻时保持 \`doing\`；只有结果已交付且必要验证完成才设为 \`done\`。状态维护不需要用户重新同意。
+- 已完成任务若又发现新问题或需要继续修改，应复用原任务并把状态改回 \`doing\`（未存档用 \`desk_task_update\`；已存档先用 \`desk_task_archive\` 的 \`archived:false\` 恢复），不要让它留在 \`done\`，也不要新建重复卡。后续再次完成并验证后，再标为 \`done\`。
 - 在最终答复前调用 \`desk_task_list\`（\`linked_to_current_session=true\`）核对本会话关联任务；状态、标题或描述过时，用当前 revision 调用 \`desk_task_update\` / \`desk_task_complete\`，未变化的任务不重写。
 - 状态只按实际进展更新，不因会话 running / idle 自动改写；不代表用户同意新的关联或新建任务。
 

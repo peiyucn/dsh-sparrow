@@ -58,6 +58,8 @@ describe('任务捕获 system prompt', () => {
     assert.match(sections[0].text, /Before your final response/u)
     assert.match(sections[0].text, /call desk_task_list with linked_to_current_session=true/u)
     assert.match(sections[0].text, /set it to "done" only when the requested outcome is delivered and its required verification has passed/u)
+    assert.match(sections[0].text, /already marked "done" later needs follow-up or a new problem appears, reopen that same task by setting its status back to "doing"/u)
+    assert.match(sections[0].text, /do not leave it "done" or create a duplicate/u)
     assert.doesNotMatch(sections[0].text, /already linked: do nothing/u)
   })
 
