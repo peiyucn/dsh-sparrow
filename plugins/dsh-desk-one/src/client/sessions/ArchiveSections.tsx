@@ -17,6 +17,7 @@ import { knownSessionIds, type KnownSessions } from './known.js'
 import { SessionCopyActions } from './SessionCopyActions.js'
 import { SessionRowAction } from './SessionRowAction.js'
 import { SessionTreeRow } from './SessionTreeRow.js'
+import { archiveFileActionAvailability } from './archive-action-state.js'
 
 
 const TRASH_DIR_COPY_FEEDBACK_MS = 2_000
@@ -183,7 +184,13 @@ export function ArchiveSections({ t, api, onOpen, onKnownChange, refreshToken }:
           <p className="dsh-desk-session-section-note">{t('sessions.archive.straysHint')}</p>
           <div className="dsh-desk-session-group">
             <ul className="dsh-desk-archive-list">
-              {strays.slice(0, visible.strays).map(item => (
+              {strays.slice(0, visible.strays).map(item => {
+                const fileAction = archiveFileActionAvailability(item)
+                const fileActionDisabled = busy || fileAction.disabled
+                const fileActionDisabledReason = fileAction.reason === 'live'
+                  ? t('sessions.archive.liveFileHint')
+                  : fileAction.reason === 'backend' ? t('sessions.archive.unsupported') : undefined
+                return (
                 <li key={item.sessionId}>
                   <SessionTreeRow
                     variant="archive"
@@ -214,7 +221,8 @@ export function ArchiveSections({ t, api, onOpen, onKnownChange, refreshToken }:
                           label={t('sessions.archive.toTrash')}
                           confirmLabel={t('sessions.archive.toTrashConfirm')}
                           armed={armedTrash.has(item.sessionId)}
-                          disabled={busy || !item.backendSupported}
+                          disabled={fileActionDisabled}
+                          disabledReason={fileActionDisabledReason}
                           onClick={() => {
                             if (armedTrash.has(item.sessionId)) { void run(() => api.moveToTrash(item.sessionId), current => ({ ...current, strays: current.strays.filter(row => row.sessionId !== item.sessionId) })) }
                             else setArmedTrash(new Set([item.sessionId]))
@@ -226,7 +234,8 @@ export function ArchiveSections({ t, api, onOpen, onKnownChange, refreshToken }:
                           confirmLabel={t('sessions.archive.deleteConfirm')}
                           armed={armedDelete === item.sessionId}
                           danger
-                          disabled={busy || !item.backendSupported}
+                          disabled={fileActionDisabled}
+                          disabledReason={fileActionDisabledReason}
                           onClick={() => {
                             if (armedDelete !== item.sessionId) { setArmedDelete(item.sessionId); return }
                             void run(
@@ -243,7 +252,8 @@ export function ArchiveSections({ t, api, onOpen, onKnownChange, refreshToken }:
                     )}
                   />
                 </li>
-              ))}
+                )
+              })}
             </ul>
             <LoadMore
               more={strays.length > visible.strays}

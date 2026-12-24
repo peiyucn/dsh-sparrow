@@ -21,7 +21,7 @@
 - **Host**：`WorkspaceRegistry.archiveSession(sessionId)` 无选项调用保持原样；只有请求体 `stopActivity === true` 才转成官方 `{ stopActivity: true }`，`false`、字符串等其它值不绕活动门。官方 `WorkspaceActiveSessionError` 映射为 409 `SESSION_ACTIVE`，`details` 为 `{ sessionId, activity }`；活动由共享纯函数 `parseArchiveActivity` 清洗，只保留非空 `kind` 与条目的字符串 `id` / 可选 `label`，未知 kind 保留。`SessionsError.details` 经 `sendError` 原样输出；官方说明：停止请求发生在归档写之后，恢复会话不会自动继续已停止工作。
 - **客户端传输**：`ApiErrorPayload.error.details` 与 `HttpError.details` 透传结构化详情；`sessionsArchiveApi.archive(sessionId, options?)` 仅对 `stopActivity: true` 写入请求体。官方 `workspace/session-active`（`rpcError.code` + `rpcError.details.activity`）与 HTTP `SESSION_ACTIVE`（`code` + `details`）都由 `activeArchiveErrorOf` 转成 `SessionArchiveActiveError`，保留 `sessionId` 与 `activity`；其它错误按原路径处理。`SessionLinkApi.archive`、归档 API、安装层 `archiveKeepingPanel` 均转发同一选项，两条归档路径行为一致。
 - **界面**：`SessionsView` 的普通归档捕获 `SessionArchiveActiveError` 后打开官方 `Modal`（`ArchiveStopDialog`），说明会话标题与后果，按 kind 列出将停止的工作（`archiveActivityLines`：`turn`、`subagent`、`job`、`schedule` 有本地化分组文案，未知 kind 显示原始类型与条目）。仅「停止并归档」调用 `archive(id, { stopActivity: true })`；取消 / Esc / 遮罩仅关闭。等待中禁用按钮与关闭，失败会保留确认框并显示错误；成功后把行加入隐藏集合并递增归档区刷新令牌，与普通归档共用收尾。
-- **限制**：没有自动确认、批量停止或对所有活跃会话一键停止；Host 返回的未知活动种类用通用文案，不猜测具体生产者语义。
+- **限制**：没有自动确认、批量停止或对所有活跃会话一键停止；Host 返回的未知活动种类用通用文案，不猜测具体生产者语义。`stopActivity` 归档不会释放已加载会话；归档区中仍为 `live` 的行会禁用移入回收站 / 彻底删除并给出 tooltip，需重启 dsh 释放后再做文件级操作。
 
 ## 3. 官方后台任务摘要
 
