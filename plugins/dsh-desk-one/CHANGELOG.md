@@ -8,15 +8,18 @@ All notable changes to `dsh-desk-one` are documented here. The format follows Ke
 
 ### Added
 
-- The session activity popover now lists the DSH Timeline task trees owned by the selected session, between subagents and background jobs. Rows show status, weighted progress and blocked-leaf count; the active tree comes first with a **Current** badge, up to 8 trees are shown with the remaining count underneath, and clicking opens the owning session's Timeline tab. Task cards still store only session links — there is no manual task-tree attachment, cross-session roll-up or automatic status change. Task trees stay read-only: Timeline off hides the section, while loading, read failure with **Retry**, unavailable sessions and empty results have separate states.
+- The session activity popover now lists the Timeline task trees that belong to the selected session, between subagents and background jobs. Each row shows the tree's status, progress and number of blocked tasks; the current tree comes first, up to 8 are shown with a remaining count, and selecting a row opens the session's Timeline tab. Task cards do not need any manual tree attachment, trees are not combined across sessions, and tree progress never changes a task's status. When Timeline is off, the section is hidden; loading, read failure with **Retry**, unavailable sessions and empty results each have their own state.
 
 ### Fixed
 
-- Selecting text inside the session activity popover or session picker no longer starts a task-card drag or clears the selection. Popover content rows are selectable and a selection no longer triggers navigation on release. Clicking a card or moving within the new 8px drag threshold no longer creates a ghost card or locks document text selection; selection is locked only once dragging actually starts and is restored when it ends.
+- The task board and the Task board section in the session panel now refresh automatically while visible, so changes made by the assistant appear without reopening. A drag or edit in progress is not overwritten by an older refresh.
+- Linked tasks now track actual progress: the assistant updates the same task as work starts, is blocked, resumes or finishes, and can reopen a completed task to Doing when follow-up work appears instead of leaving it stale or creating a duplicate. Status still changes only through real work updates and user edits, not from a session merely being active.
+- In the Sessions archive, **Move to trash** and **Delete forever** are now disabled with an explanation while DSH still holds the archived session; restart DSH to release it, then try again.
+- Selecting text in the session activity popover or session picker no longer starts a task-card drag or clears the selection, and releasing a text selection no longer opens the item. Clicking or slightly moving a task card no longer starts a drag or locks page text selection; normal dragging still works.
 
 ### Improved
 
-- Refreshed the task board and its popovers: lanes now have status accents, count pills and clearer boundaries; cards have stronger surfaces and hover depth; the activity, session-picker and colour popovers use elevated surfaces, borders and shadows with visible focus rings. All colours follow the official light/dark tokens.
+- Refreshed the task board and its popovers: lanes now have distinct status accents and count badges; task cards, session pickers, colour pickers and the session activity popover have clearer borders, surfaces, shadows and keyboard focus states. All follow the official light and dark themes.
 - Adapted to official dsh 0.4.0-rc.1 (web and desktop); earlier 0.4.0 alpha releases are no longer supported.
 
 ## [0.4.0-alpha.1] - 2026-12-24
