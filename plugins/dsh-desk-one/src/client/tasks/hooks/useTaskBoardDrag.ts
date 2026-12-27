@@ -2,7 +2,9 @@ import { useCallback, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import type { DeskTask, DeskTaskGroup } from '../../../contract.js'
 import type { DropTarget, GroupDropTarget } from '../components/TaskColumn.js'
-import { createCardGhost, createGroupGhost, lockSelection, placeGhost } from '../components/taskDrag.js'
+import {
+  TASK_DRAG_BLOCKED_SELECTOR, createCardGhost, createGroupGhost, exceedsDragThreshold, lockSelection, placeGhost,
+} from '../components/taskDrag.js'
 import { resolveCardDropTarget, resolveGroupDropTarget } from '../components/taskBoardDrop.js'
 import type { TaskBoardApi } from './useTaskBoard.js'
 
@@ -21,19 +23,20 @@ export function useTaskBoardDrag(board: TaskBoardApi): {
 
   const startDrag = useCallback((task: DeskTask, event: ReactPointerEvent<HTMLElement>): void => {
     const target = event.target as HTMLElement
-    if (event.button !== 0 || target.closest('input,textarea,button,select')) return
+    if (event.button !== 0 || target.closest(TASK_DRAG_BLOCKED_SELECTOR) !== null) return
     const card = event.currentTarget
     const rect = card.getBoundingClientRect()
     const offsetX = event.clientX - rect.left
     const offsetY = event.clientY - rect.top
     const startX = event.clientX
     const startY = event.clientY
-    const releaseSelection = lockSelection()
+    let releaseSelection: (() => void) | null = null
     let ghost: HTMLElement | null = null
     let moved = false
     let latest: DropTarget | null = null
 
     const begin = (): void => {
+      releaseSelection = lockSelection()
       ghost = createCardGhost(card)
       placeGhost(ghost, rect.left, rect.top, rect.width)
       document.body.appendChild(ghost)
@@ -43,7 +46,7 @@ export function useTaskBoardDrag(board: TaskBoardApi): {
     const onMove = (moveEvent: PointerEvent): void => {
       if (moveEvent.buttons === 0) { onCancel(); return }
       if (!moved) {
-        if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 5) return
+        if (!exceedsDragThreshold(startX, startY, moveEvent.clientX, moveEvent.clientY)) return
         moved = true
         begin()
       }
@@ -58,7 +61,8 @@ export function useTaskBoardDrag(board: TaskBoardApi): {
       window.removeEventListener('pointerup', onFinish)
       window.removeEventListener('pointercancel', onCancel)
       window.removeEventListener('keydown', onKey)
-      releaseSelection()
+      releaseSelection?.()
+      releaseSelection = null
       setDraggingId(null)
       setDropTarget(null)
     }
@@ -109,7 +113,7 @@ export function useTaskBoardDrag(board: TaskBoardApi): {
 
   const startGroupDrag = useCallback((group: DeskTaskGroup, event: ReactPointerEvent<HTMLElement>): void => {
     const target = event.target as HTMLElement
-    if (event.button !== 0 || target.closest('input,textarea,button')) return
+    if (event.button !== 0 || target.closest(TASK_DRAG_BLOCKED_SELECTOR) !== null) return
     const block = event.currentTarget.closest<HTMLElement>('.dsh-task-group')
     if (block === null) return
     const rect = block.getBoundingClientRect()
@@ -117,12 +121,13 @@ export function useTaskBoardDrag(board: TaskBoardApi): {
     const offsetY = event.clientY - rect.top
     const startX = event.clientX
     const startY = event.clientY
-    const releaseSelection = lockSelection()
+    let releaseSelection: (() => void) | null = null
     let ghost: HTMLElement | null = null
     let moved = false
     let latest: GroupDropTarget | null = null
 
     const begin = (): void => {
+      releaseSelection = lockSelection()
       ghost = createGroupGhost(block)
       placeGhost(ghost, rect.left, rect.top, rect.width)
       document.body.appendChild(ghost)
@@ -131,7 +136,7 @@ export function useTaskBoardDrag(board: TaskBoardApi): {
     const onMove = (moveEvent: PointerEvent): void => {
       if (moveEvent.buttons === 0) { onCancel(); return }
       if (!moved) {
-        if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 5) return
+        if (!exceedsDragThreshold(startX, startY, moveEvent.clientX, moveEvent.clientY)) return
         moved = true
         begin()
       }
@@ -146,7 +151,8 @@ export function useTaskBoardDrag(board: TaskBoardApi): {
       window.removeEventListener('pointerup', onFinish)
       window.removeEventListener('pointercancel', onCancel)
       window.removeEventListener('keydown', onKey)
-      releaseSelection()
+      releaseSelection?.()
+      releaseSelection = null
       setGroupDrag(null)
       setGroupDrop(null)
     }

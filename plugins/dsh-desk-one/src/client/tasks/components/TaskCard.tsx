@@ -9,6 +9,7 @@ import type { DeskTranslator } from '../../app/types.js'
 import type { SessionChipInfo } from '../../sessions/contract.js'
 import type { DeskSessionStatusMap } from '../../sessions/status.js'
 import type { JobsLinkApi } from '../../sessions/jobs.js'
+import type { TimelineLinkApi } from '../../sessions/timeline.js'
 import { useAnchoredPanel } from '../hooks/useAnchoredPanel.js'
 import { useDismissOnOutside } from '../hooks/useDismissOnOutside.js'
 import { readTaskCardUi, writeTaskCardUi } from '../taskCardState.js'
@@ -42,6 +43,7 @@ interface TaskCardProps {
 
   readonly onInspectSession: (sessionId: string) => Promise<void>
   readonly jobsLink: JobsLinkApi
+  readonly timelineLink: TimelineLinkApi
   readonly sessionStatuses?: DeskSessionStatusMap
 }
 
@@ -49,7 +51,7 @@ type EditableField = 'title' | 'body'
 
 export function TaskCard({
   task, dragging, t, onStartDrag, onPatch, onArchive, onDelete,
-  sessionEnabled, sessionOptions, sessionChips, onLinkSessions, onOpenSession, onInspectSession, jobsLink, sessionStatuses,
+  sessionEnabled, sessionOptions, sessionChips, onLinkSessions, onOpenSession, onInspectSession, jobsLink, timelineLink, sessionStatuses,
 }: TaskCardProps): ReactElement {
   const [editing, setEditing] = useState<EditableField | null>(null)
   const [editingDue, setEditingDue] = useState(false)
@@ -75,7 +77,7 @@ export function TaskCard({
     open: activityId !== null,
     anchorRef: activityAnchorRef,
     panelRef: activityPanelRef,
-    maxWidth: 320,
+    maxWidth: 348,
   })
   const activityChip = activityId === null
     ? undefined
@@ -254,6 +256,7 @@ export function TaskCard({
               sessions={sessionOptions}
               statuses={sessionStatuses}
               jobsLink={jobsLink}
+              timelineLink={timelineLink}
               style={activityPanelStyle ?? { visibility: 'hidden' }}
               panelRef={activityPanelRef}
               onOpenSession={(sessionId) => { onOpenSession(sessionId); setActivityId(null) }}

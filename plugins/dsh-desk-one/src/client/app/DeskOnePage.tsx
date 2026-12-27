@@ -37,7 +37,7 @@ export function DeskOnePage(props: DeskPanelProps) {
   const {
     listNotes, updateNote, deleteNote, createNote, t,
     listTasks, createTask, updateTask, deleteTask,
-    listGroups, createGroup, updateGroup, moveGroup, archiveGroup, deleteGroup, sessionLink, jobsLink, sessionsArchive, schedule,
+    listGroups, createGroup, updateGroup, moveGroup, archiveGroup, deleteGroup, sessionLink, jobsLink, timelineLink, sessionsArchive, schedule,
     notebook, workspaceAccess, openReview, openBrowser, startWithPrompt, quoteNoteToConversation, initialTab, pin, useSessionStatus,
   } = props
 
@@ -288,6 +288,7 @@ export function DeskOnePage(props: DeskPanelProps) {
               board={board}
               sessionLink={sessionLink}
               jobsLink={jobsLink}
+              timelineLink={timelineLink}
               sessionStatuses={sessionStatuses}
             />
           )}

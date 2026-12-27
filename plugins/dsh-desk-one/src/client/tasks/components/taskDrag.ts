@@ -1,6 +1,21 @@
 
 
 
+export const TASK_DRAG_THRESHOLD_PX = 8
+
+export const TASK_DRAG_BLOCKED_SELECTOR = 'input,textarea,button,select,a,[contenteditable="true"],[role="button"],[data-no-drag]'
+
+export function exceedsDragThreshold(
+  startX: number,
+  startY: number,
+  currentX: number,
+  currentY: number,
+  threshold = TASK_DRAG_THRESHOLD_PX,
+): boolean {
+  return Math.hypot(currentX - startX, currentY - startY) >= threshold
+}
+
+
 function copyFieldValues(source: HTMLElement, clone: HTMLElement): void {
   const sources = source.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input,textarea')
   const copies = clone.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input,textarea')

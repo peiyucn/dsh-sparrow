@@ -9,6 +9,7 @@ export const PREFIX = '/api/desk-one/sessions'
 
 export const ROUTES = Object.freeze({
   list: `${PREFIX}/list`,
+  timelines: `${PREFIX}/timelines`,
   strays: `${PREFIX}/strays`,
   trash: `${PREFIX}/trash`,
   trashDir: `${PREFIX}/trash-dir`,

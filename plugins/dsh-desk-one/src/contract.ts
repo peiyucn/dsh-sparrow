@@ -338,6 +338,23 @@ export interface TaskDeleteResponse {
   readonly deleted: boolean
 }
 
+export type TimelineTreeStatus = 'pending' | 'active' | 'paused' | 'blocked' | 'done'
+
+export interface TimelineTreeSummary {
+  readonly id: string
+  readonly title: string
+  readonly progress: number
+  readonly status: TimelineTreeStatus
+  readonly blocked: number
+  readonly updatedAt: number
+}
+
+export interface SessionTimelinesResponse {
+  readonly status: 'ready' | 'disabled' | 'unavailable'
+  readonly activeTreeId: string | null
+  readonly trees: readonly TimelineTreeSummary[]
+}
+
 export interface CreateTaskRequest {
   readonly title?: string
   readonly body?: string

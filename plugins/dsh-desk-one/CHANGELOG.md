@@ -6,8 +6,17 @@ All notable changes to `dsh-desk-one` are documented here. The format follows Ke
 
 ## [0.4.0-rc.1] - 2026-12-27
 
+### Added
+
+- The session activity popover now lists the DSH Timeline task trees owned by the selected session, between subagents and background jobs. Rows show status, weighted progress and blocked-leaf count; the active tree comes first with a **Current** badge, up to 8 trees are shown with the remaining count underneath, and clicking opens the owning session's Timeline tab. Task cards still store only session links — there is no manual task-tree attachment, cross-session roll-up or automatic status change. Task trees stay read-only: Timeline off hides the section, while loading, read failure with **Retry**, unavailable sessions and empty results have separate states.
+
+### Fixed
+
+- Selecting text inside the session activity popover or session picker no longer starts a task-card drag or clears the selection. Popover content rows are selectable and a selection no longer triggers navigation on release. Clicking a card or moving within the new 8px drag threshold no longer creates a ghost card or locks document text selection; selection is locked only once dragging actually starts and is restored when it ends.
+
 ### Improved
 
+- Refreshed the task board and its popovers: lanes now have status accents, count pills and clearer boundaries; cards have stronger surfaces and hover depth; the activity, session-picker and colour popovers use elevated surfaces, borders and shadows with visible focus rings. All colours follow the official light/dark tokens.
 - Adapted to official dsh 0.4.0-rc.1 (web and desktop); earlier 0.4.0 alpha releases are no longer supported.
 
 ## [0.4.0-alpha.1] - 2026-12-24

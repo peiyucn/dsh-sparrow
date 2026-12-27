@@ -5,9 +5,10 @@ export const TASK_GROUP_CSS = `
 .dsh-task-draft {
   flex: none;
   padding: 8px 10px;
-  border: 1px dashed var(--dsw-alias-border-l2, #cfd4dc);
+  border: 1px dashed color-mix(in srgb, var(--dsw-alias-border-l3, #cfd4dc) 88%, transparent);
   border-radius: var(--dsw-radius-md, 12px);
-  background: transparent;
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, #ffffff) 58%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--dsw-alias-bg-layer-1, #ffffff) 65%, transparent);
 }
 
 .dsh-task-group {
@@ -17,9 +18,12 @@ export const TASK_GROUP_CSS = `
   gap: 6px;
   margin-top: 2px;
   padding: 6px 8px 8px;
-  border: 1px solid var(--dsw-alias-border-l1, #e2e5ea);
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2, #e2e5ea) 74%, transparent);
   border-radius: var(--dsw-radius-md, 12px);
   background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, #ffffff) 82%, var(--dsw-alias-label-primary, #1f2329));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--dsw-alias-bg-layer-1, #ffffff) 68%, transparent),
+    0 4px 12px -10px rgba(15, 18, 25, 0.3);
   transition: border-color 0.12s ease, background 0.12s ease;
 }
 .dsh-task-group[data-over='true'] {
@@ -104,7 +108,7 @@ export const TASK_GROUP_CSS = `
   box-sizing: border-box;
   opacity: 0.96;
   pointer-events: none;
-  box-shadow: 0 18px 40px -20px rgba(20, 25, 40, 0.55);
+  box-shadow: 0 24px 48px -22px rgba(15, 18, 25, 0.58);
 }
 .dsh-task-group-grip svg {
   display: block;
@@ -190,7 +194,9 @@ export const TASK_GROUP_CSS = `
   gap: 8px;
   padding: 3px 6px;
   border-radius: var(--dsw-radius-xs, 4px);
-  background: var(--dsw-alias-bg-layer-1, #ffffff);
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l2, #e2e5ea) 68%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-1, #ffffff) 88%, transparent);
+  box-shadow: 0 2px 6px -5px rgba(15, 18, 25, 0.28);
   font-size: 12px;
   line-height: 18px;
   color: var(--dsw-alias-label-secondary, #6b7280);

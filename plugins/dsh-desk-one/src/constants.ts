@@ -13,6 +13,7 @@ export const ROUTES = Object.freeze({
   tasks: `${PREFIX}/tasks`,
   taskUpdate: `${PREFIX}/tasks/update`,
   taskDelete: `${PREFIX}/tasks/delete`,
+  sessionTimelines: `${PREFIX}/sessions/timelines`,
   groups: `${PREFIX}/groups`,
   groupUpdate: `${PREFIX}/groups/update`,
   groupMove: `${PREFIX}/groups/move`,

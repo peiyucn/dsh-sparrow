@@ -40,7 +40,12 @@ export function TaskColorMenu({ task, t, paletteOpen, setPaletteOpen, behindColo
       </ActionTooltip>
       {paletteOpen
         ? (
-            <div className="dsh-task-color-pop" role="listbox" aria-label={t('task.color')}>
+            <div
+              className="dsh-task-color-pop"
+              role="listbox"
+              aria-label={t('task.color')}
+              onPointerDown={(event) => event.stopPropagation()}
+            >
               {NOTE_COLORS.map(color => (
                 <ActionTooltip key={color} label={t(`color.${color}`)}>
                   <button
