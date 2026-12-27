@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.4.0-rc.1] - 2026-12-27
+
+### Improved
+
+- Adapted to official dsh 0.4.0-rc.1 (web and desktop); earlier 0.4.0 alpha releases are no longer supported.
+
 ## [0.4.0-alpha.1] - 2026-12-24
 
 ### Improved

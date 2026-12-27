@@ -107,7 +107,6 @@ const OBJECT_FIT_LIGHT = viewportLight('0 0', '100% 100%')
 
 
 export const SEAT_BAND_PX = 48
-export const OVERLAY_FADE_PX = 48
 
 
 const STACK_GAP = 'var(--dsh-composer-stack-gap, 6px)'
@@ -219,26 +218,6 @@ ${P} [data-phase='active'] [data-composer-seat]::after {
   pointer-events: none;
 ${groundRepaint()}
 }
-${P} [data-phase='active'] [data-conversation-scroll]:has([data-conversation-composer-overlay]) [data-composer-seat]::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -${OVERLAY_FADE_PX}px;
-  height: ${OVERLAY_FADE_PX}px;
-  z-index: -1;
-  pointer-events: none;
-${groundRepaint()}
-  mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 1) 100%);
-}
-
-${P} [data-phase='active'] [data-conversation-scroll]:has([data-conversation-composer-overlay]) [data-composer-seat]::after {
-  top: 0;
-  bottom: 0;
-  height: auto;
-  width: auto;
-  margin-inline: 0;
-}
 ${P} [data-phase='active'] [data-composer-seat] ${DOCK_CARDS} {
   position: relative;
   overflow: visible;
@@ -256,20 +235,6 @@ ${P} [data-phase='active'] [data-composer-seat] ${DOCK_CARDS}::after {
   pointer-events: none;
 ${groundRepaint()}
 }
-
-${P} [data-conversation-composer-overlay] {
-  background: transparent;
-}
-${P} [data-conversation-composer-overlay] :has(> [data-trajectory-scroll]) {
-  background: transparent;
-}
-${P} [data-conversation-composer-overlay] table {
-  background: transparent;
-}
-${P} [data-conversation-composer-overlay] [role='toolbar'] {
-${groundRepaint()}
-}
-
 
 ${P} ${RP} {
   background-color: var(--dsw-alias-bg-base);
