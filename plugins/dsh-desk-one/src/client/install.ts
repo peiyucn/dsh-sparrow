@@ -15,6 +15,7 @@ import type {
 } from '../contract.js'
 import type { SessionLinkApi } from './sessions/contract.js'
 import type { JobsLinkApi } from './sessions/jobs.js'
+import type { TimelineLinkApi } from './sessions/timeline.js'
 import type { SessionsArchiveApi } from './sessions/archiveApi.js'
 import type { ScheduleApi } from './schedule/api.js'
 import type { NotebookApi } from './notebook/api.js'
@@ -99,6 +100,7 @@ export interface DeskPanelInjected {
 
   readonly sessionLink: SessionLinkApi
   readonly jobsLink: JobsLinkApi
+  readonly timelineLink: TimelineLinkApi
 
   readonly sessionsArchive: SessionsArchiveApi
 

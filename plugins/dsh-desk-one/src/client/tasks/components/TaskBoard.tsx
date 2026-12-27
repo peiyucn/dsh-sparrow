@@ -8,6 +8,7 @@ import type { DeskTranslator } from '../../app/types.js'
 import type { SessionChipInfo, SessionLinkApi } from '../../sessions/contract.js'
 import type { DeskSessionStatusMap } from '../../sessions/status.js'
 import type { JobsLinkApi } from '../../sessions/jobs.js'
+import type { TimelineLinkApi } from '../../sessions/timeline.js'
 import type { GroupsData } from '../hooks/useGroupsData.js'
 import { useSessionLinks } from '../hooks/useSessionLinks.js'
 import type { TaskBoardApi } from '../hooks/useTaskBoard.js'
@@ -27,10 +28,11 @@ interface TaskBoardProps {
 
   readonly sessionLink: SessionLinkApi
   readonly jobsLink: JobsLinkApi
+  readonly timelineLink: TimelineLinkApi
   readonly sessionStatuses?: DeskSessionStatusMap
 }
 
-export function TaskBoard({ t, data, groupsData, board, sessionLink, jobsLink, sessionStatuses }: TaskBoardProps): ReactElement {
+export function TaskBoard({ t, data, groupsData, board, sessionLink, jobsLink, timelineLink, sessionStatuses }: TaskBoardProps): ReactElement {
   const [compact, setCompact] = useState(false)
   const lanesRef = useRef<HTMLDivElement | null>(null)
 
@@ -159,6 +161,7 @@ export function TaskBoard({ t, data, groupsData, board, sessionLink, jobsLink, s
                   onOpenSession={sessionLink.open}
                   onInspectSession={sessionLink.inspect}
                   jobsLink={jobsLink}
+                  timelineLink={timelineLink}
                 />
               ))}
             </div>

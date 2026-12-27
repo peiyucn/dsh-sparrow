@@ -12,6 +12,7 @@ import { mountNoteReviewTab } from './notebook/register.js'
 import { createWorkspaceAccess } from './notebook/workspaces.js'
 import { createSessionLinkBridge, type SessionServices } from './sessions/bridge.js'
 import { createJobsLink, type JobsServiceLike } from './sessions/jobs.js'
+import { createTimelineLink, type TimelineNavigationServices } from './sessions/timeline.js'
 import { scheduleApi } from './schedule/api.js'
 import { sessionsArchiveApi } from './sessions/archiveApi.js'
 import { LOCALE_DICTS } from './i18n.js'
@@ -59,6 +60,15 @@ export function apply(ctx: ClientContext): void {
   ctx.inject(['jobs'], (jobsCtx) => {
     const detach = jobsLink.attach(jobsCtx.get('jobs') as unknown as JobsServiceLike)
     jobsCtx.effect(() => detach, `${PACKAGE_NAME}: background jobs`)
+  })
+
+  const timelineLink = createTimelineLink()
+  ctx.inject(['uiWorkspace', 'sidebarRight'], (navigationCtx) => {
+    const detach = timelineLink.attachNavigation({
+      uiWorkspace: navigationCtx.get('uiWorkspace') as TimelineNavigationServices['uiWorkspace'],
+      sidebarRight: navigationCtx.get('sidebarRight') as TimelineNavigationServices['sidebarRight'],
+    })
+    navigationCtx.effect(() => detach, `${PACKAGE_NAME}: timeline navigation`)
   })
 
 
@@ -212,6 +222,7 @@ export function apply(ctx: ClientContext): void {
       deleteGroup: taskApi.deleteGroup,
       sessionLink: sessionLink.api,
       jobsLink: jobsLink.api,
+      timelineLink: timelineLink.api,
       sessionsArchive: sessionsArchiveApi,
       schedule: scheduleApi,
     },

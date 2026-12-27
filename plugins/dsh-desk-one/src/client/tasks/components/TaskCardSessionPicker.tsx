@@ -6,6 +6,7 @@ import type { DeskTranslator } from '../../app/types.js'
 import type { SessionChipInfo } from '../../sessions/contract.js'
 import { deskSessionPresentation, type DeskSessionStatusMap } from '../../sessions/status.js'
 import { sessionStatusText } from './TaskSessionChip.js'
+import { hasTextSelection } from './taskCardUtils.js'
 
 interface TaskCardSessionPickerProps {
   readonly task: DeskTask
@@ -40,6 +41,7 @@ export function TaskCardSessionPicker({
       className="dsh-task-session-pop"
       style={panelStyle ?? { visibility: 'hidden' }}
       aria-label={t('task.session.add')}
+      onPointerDown={(event) => event.stopPropagation()}
     >
       <input
         autoFocus
@@ -58,17 +60,25 @@ export function TaskCardSessionPicker({
                   && (option.availability === 'unavailable' || task.sessionIds.length >= MAX_TASK_SESSIONS)
                 return (
                   <li key={option.id}>
-                    <button
-                      type="button"
+                    <div
                       className="dsh-task-session-option"
+                      role="button"
+                      tabIndex={disabled ? -1 : 0}
                       aria-pressed={linked}
-                      disabled={disabled}
+                      aria-disabled={disabled ? 'true' : undefined}
                       data-state={deskSessionPresentation(option, sessionStatuses?.get(option.id)).state}
-                      onClick={() => toggleSession(option)}
+                      onClick={() => {
+                        if (!disabled && !hasTextSelection()) toggleSession(option)
+                      }}
+                      onKeyDown={(event) => {
+                        if (disabled || (event.key !== 'Enter' && event.key !== ' ')) return
+                        event.preventDefault()
+                        toggleSession(option)
+                      }}
                     >
                       <span className="dsh-task-session-option-title">{option.title}</span>
                       <span className="dsh-task-session-option-state">{sessionStatusText(t, option, sessionStatuses?.get(option.id))}</span>
-                    </button>
+                    </div>
                   </li>
                 )
               })}

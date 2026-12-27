@@ -24,3 +24,8 @@ export function autoGrow(element: HTMLTextAreaElement | null): void {
 export function hasRunningSession(chips: readonly SessionChipInfo[], statuses?: DeskSessionStatusMap): boolean {
   return chips.some(chip => chip.availability === 'available' && (statuses?.get(chip.id)?.running ?? chip.running))
 }
+
+export function hasTextSelection(): boolean {
+  const selection = window.getSelection()
+  return selection !== null && !selection.isCollapsed && selection.toString() !== ''
+}

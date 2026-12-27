@@ -26,6 +26,7 @@ import type { RegistryMutationSurface } from './gates.js'
 import type { HeaderFacts } from './headers.js'
 import { readStrayBlankness } from './projection.js'
 import { finalizeRestoredSessions } from './projection-seed.js'
+import { readSessionTimelines } from './timelines.js'
 import {
   assertHeaderFormatSupported, deleteSessionTree, ensureSessionNotLive, listSubagentTargets, moveSessionToTrash,
   sessionDirectoryFromFacts,
@@ -77,6 +78,12 @@ async function listRoute(route: ArchiveRouteContext, _req: IncomingMessage, res:
   await alignChildArchives(route.ctx, route.surface, route.headerFacts)
   const body = await archiveTreePayload(route.ctx, route.headerFacts)
   sendJson(res, 200, body satisfies ListResponse)
+}
+
+async function timelinesRoute(route: ArchiveRouteContext, req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const url = new URL(req.url ?? '/', 'http://localhost')
+  const sessionId = requireNonEmptyString(url.searchParams.get('sessionId'), 'sessionId 必须是非空字符串').trim()
+  sendJson(res, 200, await readSessionTimelines(route.ctx, sessionId))
 }
 
 async function straysRoute(route: ArchiveRouteContext, _req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -232,6 +239,7 @@ async function deleteAllRoute(route: ArchiveRouteContext, req: IncomingMessage, 
 
 const ROUTE_TABLE: readonly { readonly method: string; readonly path: string; readonly handle: RouteHandler }[] = [
   { method: 'GET', path: ROUTES.list, handle: listRoute },
+  { method: 'GET', path: ROUTES.timelines, handle: timelinesRoute },
   { method: 'GET', path: ROUTES.strays, handle: straysRoute },
   { method: 'GET', path: ROUTES.trash, handle: trashListRoute },
   { method: 'GET', path: ROUTES.trashDir, handle: trashDirRoute },
