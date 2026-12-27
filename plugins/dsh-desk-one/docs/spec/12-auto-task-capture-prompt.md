@@ -151,5 +151,5 @@ Task status upkeep:
 ## 证据与发布
 
 - 结构测试 + 工具单测；真实会话行为需要 owner 或 agent 在重启后的 DSH 中按验收 1–8 手工跑一遍，记录对话。
-- prompt token 成本：以实际 system prompt 增量记录（当前估算 < 200 tokens/请求）；KV cache 不因该 section 每次变化而失效。
+- 固定上下文成本（2026-12-27 按官方 token-meter 的固定密度口径实测更正）：这段 3,125 字符常驻 section 约 +782 tokens/请求，20 个 `desk_*` 工具定义（13,189 字符）约 +3,302 tokens/请求；合计约 +4,084 tokens/请求，且随每次模型请求重复携带。此前「< 200 tokens/请求」的估算错误，已更正；KV cache 不因该 section 每次变化而失效。
 - 并入 rc5；`latest` + `next` 都发；发布前仍走 E17 owner 当次确认。
