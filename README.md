@@ -14,9 +14,9 @@ English | [简体中文](README.zh-CN.md) | [GitHub](https://github.com/peiyucn/
 
 ## What it is
 
-* Annotations: Link a registered DSH workspace as the notebook library, browse its Markdown / text files, and open a page in a dedicated annotation Session — exact source lines, a per-Session round baseline. No editor, no git dependency and no new-note form.
+* Annotations and file editing: Link a registered DSH workspace as the notebook library, browse its Markdown / text files, and annotate selected text — exact source lines, a per-session round baseline, and annotations that stay in the current conversation by default. Markdown and text files (`.md`, `.markdown`, `.txt`) can also be edited in a right-pane tab with explicit save, browser-local drafts and conflict handling. No git dependency and no new-note form.
 * Notes: A free-form sticky canvas with in-place editing, drag, resize, colour, layer order and a trash; **Smash!** clears the wall into the trash after a confirmation.
-* Tasks: To do / Doing / Done lanes with colour tags, day-granular due dates, pointer dragging, one-level groups and a Done archive. Cards can link DSH sessions with **@**.
+* Tasks: To do / Doing / Done lanes with colour tags, day-granular due dates, pointer dragging, one-level groups and a Done archive. Cards can link DSH sessions with **@**; clicking a linked session shows its subagents, Timeline task trees and background jobs.
 * Schedule: WeCom, iCloud and personal Outlook (Microsoft Graph) calendars plus public ICS subscriptions, shown as Start / Today / Upcoming plus month / week / list views.
 * Sessions: Active sessions grouped by workspace, plus archived / stray / trash sections with restore and permanent delete.
 
@@ -34,15 +34,16 @@ English | [简体中文](README.zh-CN.md) | [GitHub](https://github.com/peiyucn/
 
 ## With harness
 
-Desk One is built for you and harness together. The same objects the panel writes are exposed to harness through a bundled skill and **19 agent tools**: ask in the conversation and harness edits the same objects the panel shows.
+Desk One is built for you and harness together. The same objects the panel writes are exposed to harness through a bundled skill and **20 agent tools**: ask in the conversation and harness edits the same objects the panel shows.
 
 * **The `desk-one` skill** (on by default, also listed in `/`) teaches the agent when to use a note, a task, a group, a schedule query or a notebook page, and the `list → revision → update` flow. It also keeps the notebook boundary: `desk_page_list` only searches the workspace currently linked in the panel; it never writes files.
-* **The 19 tools share the panel's storage and revision checks.** Note, task and group edits carry a revision check, so the agent and the panel cannot silently overwrite each other; a stale write fails with a conflict instead.
+* **Linked-task status upkeep:** when a conversation is linked to a task, the assistant keeps that task current as work starts, is blocked, resumes or finishes, and can reopen a completed task for follow-up instead of leaving it stale. Status is based on actual progress and your edits, never inferred from a session merely being active.
+* **The 20 tools share the panel's storage and revision checks.** Note, task and group edits carry a revision check, so the agent and the panel cannot silently overwrite each other; a stale write fails with a conflict instead.
 
 | Group | Tools | What harness can do |
 | :--- | :--- | :--- |
 | Notes (4) | `desk_note_add` · `desk_note_list` · `desk_note_update` · `desk_note_delete` | Create, list, edit (including pin / trash) and delete notes on the wall. |
-| Tasks (5) | `desk_task_add` · `desk_task_list` · `desk_task_update` · `desk_task_complete` · `desk_task_archive` | Add, list, edit, complete and archive tasks; archive is Done-only. |
+| Tasks (6) | `desk_task_add` · `desk_task_list` · `desk_task_update` · `desk_task_complete` · `desk_task_archive` · `desk_task_delete` | Add, list, edit, complete and archive tasks; archive is Done-only; delete only when you ask for it. |
 | Groups (6) | `desk_group_add` · `desk_group_list` · `desk_group_update` · `desk_group_move` · `desk_group_archive` · `desk_group_delete` | One-level task groups, including moving a whole group across lanes. |
 | Schedule (3) | `desk_schedule_list` · `desk_schedule_sync` · `desk_schedule_connections` | Read the mirror, trigger a sync and inspect connection status; the calendar itself stays read-only. |
 | Notebook (1) | `desk_page_list` | Read-only search of the linked notebook's pages. |
@@ -55,6 +56,7 @@ That is the **with harness** part: **you say it, harness does it.** Adding a car
 * Schedule credentials (sync password / OAuth refresh token / subscription link) live only in the official credential store (`ctx.credentials`); records keep only a reference name, and nothing is written to logs, HTML or exports.
 * The panel talks to the plugin's own host routes under `/api/desk-one` (sessions under `/api/desk-one/sessions/*`, schedule under `/api/desk-one/schedule/*`, annotations under `/api/desk-one/notebook/*`); the client never touches storage directly.
 * The session index stores only FK metadata, never transcripts; session links store only opaque ids.
+* When Timeline is enabled, task-tree titles, states and progress are read on demand from the owning session's Timeline projection for display only and are not stored by Desk One.
 
 ## Known limitations
 
@@ -63,7 +65,7 @@ That is the **with harness** part: **you say it, harness does it.** Adding a car
 * Task drag is pointer-only; there is no keyboard reorder.
 * Session links are display and navigation only: the board never advances a card when a session starts or ends.
 * Notes created by agent tools get an automatic wall position until you drag them yourself; saved positions are re-clamped while the window is small and return when there is room.
-* Annotations have no editor and no new-note form; the page is for browsing and line-level annotation only.
+* Annotations need a linked notebook library. File editing covers existing `.md` / `.markdown` / `.txt` files only: no creating, renaming or deleting files, no other extensions, and no autosave to disk.
 
 ## Development
 
