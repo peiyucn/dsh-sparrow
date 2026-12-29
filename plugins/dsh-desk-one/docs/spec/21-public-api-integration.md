@@ -33,7 +33,7 @@
 ## 4. 会话智能体预设（2026-12-29）
 
 - **背景**：DSH `0.4.1-alpha.1` 会话模式简化为 Agent / Chat；Chat 预设只放行 `web_search` / `web_fetch`，不含 `desk_*` 工具与文件编辑工具（官方 `web-app/presets/chat.patch.yml`）。Desk One 的预填提示词依赖 `desk_*`，批注流程依赖文件编辑，不能静默落到 Chat 预设。
-- **行为**：`coauthor.start` 的「和我说」提示、批注页 / 显式新会话的新建批注会话，以及 `openFilesBrowser` 打开工作区文件的新会话，创建时显式传 `agentPreset: 'ptc'`（`src/constants.ts` 的 `DESK_AGENT_PRESET`）；使用官方 `StartSessionOptions.agentPreset` 与 `UiWorkspace.openWorkspace(workspaceId, beforeOpen, { agentPreset })` 公开参数。`note-quote` 只是引用当前对话 / 新建会话，不依赖工具，继续不传预设、尊重用户默认。
+- **行为**：`coauthor.start` 的「和我说」提示、批注页 / 显式新会话的新建批注会话，以及 `openFilesBrowser` 打开工作区文件的新会话，创建时显式传 `agentPreset: 'ptc'`（`src/constants.ts` 的 `DESK_AGENT_PRESET`）；使用官方 `StartSessionOptions.agentPreset` 与 `UiWorkspace.openWorkspace(workspaceId, beforeOpen, { agentPreset })` 公开参数。笔记页列表点文件走 `review.open(..., { mode: 'reuse' })`，按既有语义复用已有批注会话或新建，不占用当前会话；新建时同样带 `ptc`。`note-quote` 只是引用当前对话 / 新建会话，不依赖工具，继续不传预设、尊重用户默认。
 - **复用边界**：复用已有批注会话只切过去，不改其预设；带预设新建时，官方 `startSession` 只复用列出相同预设的空白会话，不匹配时另建。`ptc` 是官方默认智能体预设 ID，后续若官方改名需同步调整 `DESK_AGENT_PRESET`。
 
 ## 验证记录与未验证边界

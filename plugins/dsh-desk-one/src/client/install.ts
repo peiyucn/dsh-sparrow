@@ -38,7 +38,10 @@ export interface DeskPanelInjected {
 
   readonly workspaceAccess: WorkspaceAccess
 
-  readonly openReview: (input: import('./notebook/review-bridge.js').ReviewOpenInput) => Promise<ReviewOpenResult>
+  readonly openReview: (
+    input: import('./notebook/review-bridge.js').ReviewOpenInput,
+    options?: import('./notebook/review-bridge.js').ReviewOpenOptions,
+  ) => Promise<ReviewOpenResult>
 
   readonly openBrowser: (workspaceId: string) => Promise<import('./notebook/review-bridge.js').ReviewOpenResult>
 
