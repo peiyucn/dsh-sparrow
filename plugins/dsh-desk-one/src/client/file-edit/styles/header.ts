@@ -187,6 +187,9 @@ export const FILE_EDIT_HEADER_CSS = `
   background: var(--dsw-alias-state-business-tertiary, #e8f0fe);
   border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 46%, transparent);
 }
+.dsh-desk-edit-head .dsh-desk-edit-act-compare {
+  margin-left: -4px;
+}
 @media (hover: hover) {
   .dsh-desk-edit-head .dsh-desk-edit-act-compare[aria-pressed='true']:hover:not(:disabled) {
     background: var(--dsw-alias-state-business-tertiary, #e8f0fe);

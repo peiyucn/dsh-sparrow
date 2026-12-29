@@ -723,6 +723,20 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
         options={modeOptions}
         onChange={changeMode}
       />
+      {view === 'edit'
+        ? (
+            <Tooltip label={t('edit.comparePreview')} side="bottom" delayMs={400}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="dsh-desk-edit-act dsh-desk-edit-act-outline dsh-desk-edit-act-compare"
+                icon={<IconCompareSplitOutlineRegular />}
+                aria-pressed={compare}
+                onClick={() => { setCompare(enabled => !enabled) }}
+              >{t('edit.compare')}</Button>
+            </Tooltip>
+          )
+        : null}
       <div className="dsh-desk-edit-actions">
         {view === 'edit'
           ? (
@@ -732,16 +746,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                   : dirty
                     ? <span className="dsh-desk-edit-status" data-state="unsaved">{t('edit.unsaved')}</span>
                     : null}
-                <Tooltip label={t('edit.comparePreview')} side="bottom" delayMs={400}>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="dsh-desk-edit-act dsh-desk-edit-act-outline dsh-desk-edit-act-compare"
-                    icon={<IconCompareSplitOutlineRegular />}
-                    aria-pressed={compare}
-                    onClick={() => { setCompare(enabled => !enabled) }}
-                  >{t('edit.compare')}</Button>
-                </Tooltip>
                 <Button
                   variant="ghost"
                   size="sm"

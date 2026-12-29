@@ -15,6 +15,11 @@ describe('编辑模式对照实时预览接线', () => {
     assert.match(tab, /IconCompareSplitOutlineRegular/u)
     assert.match(tab, /t\('edit\.compare'\)/u)
     assert.match(tab, /t\('edit\.comparePreview'\)/u)
+    const modeIndex = tab.indexOf('<SegmentedControl<RevisionViewMode>')
+    const compareIndex = tab.indexOf('dsh-desk-edit-act-compare')
+    const actionsIndex = tab.indexOf('<div className="dsh-desk-edit-actions">')
+    assert.ok(modeIndex > 0 && compareIndex > modeIndex && actionsIndex > compareIndex,
+      '对照开关应紧邻模式切换、放在右侧操作组之前，与还原 / 保存分开')
     assert.match(types, /dsh-desk-one\.edit-compare\.v1/u)
     assert.match(i18n, /'edit\.compare': '对照'/u)
     assert.match(i18n, /'edit\.compare': 'Split'/u)
@@ -54,5 +59,6 @@ describe('编辑模式对照实时预览接线', () => {
     assert.match(FILE_EDIT_CSS, /\.dsh-desk-edit-preview \{[^}]*overflow-y: auto[^}]*border: 0\.5px solid[^}]*font-size: var\(--dsh-content-font-size, 14px\)/u)
     assert.match(FILE_EDIT_CSS, /\.dsh-desk-edit-preview-frontmatter \{[^}]*border: 0\.5px solid/u)
     assert.match(FILE_EDIT_CSS, /\.dsh-desk-edit-act-compare\[aria-pressed='true'\] \{[^}]*color: var\(--dsw-alias-state-business-primary/u)
+    assert.match(FILE_EDIT_CSS, /\.dsh-desk-edit-head \.dsh-desk-edit-act-compare \{[^}]*margin-left: -4px/u)
   })
 })
