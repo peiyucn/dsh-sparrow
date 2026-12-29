@@ -388,6 +388,11 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(styles, /\.dsh-desk-review-float \{[^}]*pointer-events: auto/u)
     assert.match(styles, /\.dsh-desk-review-rendered \{[^}]*position: relative/u)
     assert.match(styles, /\.dsh-desk-review-inline-layer \{[^}]*pointer-events: none/u)
+    const inlineLayerCss = /\.dsh-desk-review-inline-layer \{([^}]*)\}/u.exec(styles)?.[1] ?? ''
+    const inlineLayerZ = Number(/z-index:\s*(\d+)/u.exec(inlineLayerCss)?.[1] ?? '-1')
+    const bottomLayerZ = Number(/\.dsh-desk-review-layer \{[^}]*z-index:\s*(\d+)/u.exec(styles)?.[1] ?? '-1')
+    assert.ok(inlineLayerZ >= 7, '内联批注层必须压过官方代码块 sticky 顶栏的 z-index: 6')
+    assert.ok(inlineLayerZ < bottomLayerZ, '底部批注 / 改动 / 记录浮层仍要压过内联批注层')
     assert.match(styles, /\.dsh-desk-review-inline-card \{[^}]*position: absolute/u)
     assert.match(styles, /\.dsh-desk-review-inline-composer \{[^}]*position: absolute/u)
     assert.doesNotMatch(inline, /dsh-desk-review-inline-mark/u)
