@@ -189,37 +189,60 @@ export const FILE_EDIT_HEADER_CSS = `
   align-items: center;
 }
 .dsh-desk-edit-modecluster[data-view='edit'] .dsh-desk-edit-modes {
-  flex-basis: 168px;
+  flex-basis: 204px;
+  grid-template-columns: 76px 1fr;
+}
+.dsh-desk-edit-modecluster[data-view='edit'] .dsh-desk-edit-modes > span[aria-hidden='true']:first-child {
+  width: calc(100% - 4px - 2px - 76px);
+  transform: translateX(calc(76px + 2px));
 }
 .dsh-desk-edit-modecluster[data-view='edit'] .dsh-desk-edit-modes [role='tab'][aria-selected='true'] {
-  padding-right: 18px;
+  padding-right: 56px;
 }
-.dsh-desk-edit-mode-menu {
+.dsh-desk-edit-compare-check {
   position: absolute;
   top: 2px;
-  right: 2px;
+  right: 3px;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 20px;
+  gap: 4px;
   height: 24px;
-  padding: 0;
+  padding: 0 4px;
   border: 0;
-  border-radius: var(--dsw-radius-sm, 8px);
+  border-radius: 6px;
   background: transparent;
-  color: var(--dsw-alias-label-secondary, #6b7280);
+  color: var(--dsw-alias-state-business-primary, #4176e6);
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
   cursor: pointer;
 }
-.dsh-desk-edit-mode-menu:hover,
-.dsh-desk-edit-mode-menu[aria-expanded='true'] {
-  color: var(--dsw-alias-label-primary, #1f2329);
-  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, 0.05));
+.dsh-desk-edit-compare-check:hover {
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 12%, transparent);
 }
-.dsh-desk-edit-mode-menu:focus-visible {
+.dsh-desk-edit-compare-check:focus-visible {
   outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4176e6));
-  outline-offset: 0;
+  outline-offset: 1px;
 }
-.dsh-desk-edit-mode-menu svg {
+.dsh-desk-edit-compare-box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  color: inherit;
+}
+.dsh-desk-edit-compare-check[aria-checked='true'] .dsh-desk-edit-compare-box {
+  background: var(--dsw-alias-state-business-primary, #4176e6);
+  border-color: var(--dsw-alias-state-business-primary, #4176e6);
+  color: var(--dsw-alias-label-primary-foreground, #fff);
+}
+.dsh-desk-edit-compare-check svg {
   display: block;
 }
 

@@ -1,8 +1,8 @@
 import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 import {
-  Button, DiffBlock, IconChevronDownOutlineRegular, IconCloseOutlineRegular, IconCompareSplitOutlineRegular,
-  IconEditOutlineRegular, IconQuoteOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
-  Menu, Modal, SegmentedControl, Toast, Tooltip,
+  Button, DiffBlock, IconCheckOutlineRegular, IconCloseOutlineRegular, IconEditOutlineRegular,
+  IconQuoteOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
+  Modal, SegmentedControl, Toast, Tooltip,
   type DiffBlockLabels,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -129,7 +129,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     resolveRevisionViewMode(navParams?.mode, address)
   ))
   const [compare, setCompare] = useState(() => readEditCompare())
-  const [viewMenuOpen, setViewMenuOpen] = useState(false)
   const [workspaceTick, setWorkspaceTick] = useState(0)
   const [discardArmed, setDiscardArmed] = useState(false)
   const [toasts, setToasts] = useState<readonly RevisionToastState[]>([])
@@ -229,10 +228,6 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   useEffect(() => {
     writeEditCompare(compare)
   }, [compare])
-
-  useEffect(() => {
-    if (view !== 'edit') setViewMenuOpen(false)
-  }, [view])
 
   useEffect(() => workspaceAccess.subscribe(() => {
     setWorkspaceTick(value => value + 1)
@@ -732,35 +727,20 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
         />
         {view === 'edit'
           ? (
-              <Menu
-                open={viewMenuOpen}
-                onClose={() => { setViewMenuOpen(false) }}
-                align="end"
-                portal
-                items={[{
-                  id: 'compare',
-                  label: t('edit.comparePreview'),
-                  icon: <IconCompareSplitOutlineRegular />,
-                }]}
-                selectedIds={compare ? ['compare'] : []}
-                onSelect={() => {
-                  setCompare(enabled => !enabled)
-                  setViewMenuOpen(false)
-                }}
-                anchor={(
-                  <button
-                    type="button"
-                    className="dsh-desk-edit-mode-menu"
-                    aria-label={t('edit.viewOptions')}
-                    title={t('edit.viewOptions')}
-                    aria-haspopup="menu"
-                    aria-expanded={viewMenuOpen}
-                    onClick={() => { setViewMenuOpen(open => !open) }}
-                  >
-                    <IconChevronDownOutlineRegular size={12} />
-                  </button>
-                )}
-              />
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={compare}
+                aria-label={t('edit.comparePreview')}
+                title={t('edit.comparePreview')}
+                className="dsh-desk-edit-compare-check"
+                onClick={() => { setCompare(enabled => !enabled) }}
+              >
+                <span className="dsh-desk-edit-compare-box" aria-hidden="true">
+                  {compare ? <IconCheckOutlineRegular size={10} /> : null}
+                </span>
+                <span>{t('edit.compare')}</span>
+              </button>
             )
           : null}
       </div>
