@@ -2,6 +2,12 @@
 
 English | [简体中文](CHANGELOG.zh-CN.md)
 
+## [0.4.0-rc.2] - 2026-12-29
+
+### Improved
+
+- The composer's frosted glass is lighter and more transparent: softer blur and a thinner tint in both light and dark themes let the background and page light show through more, while text stays legible.
+
 ## [0.4.0-rc.1] - 2026-12-27
 
 ### Improved
