@@ -13,6 +13,9 @@ export interface NotebookRow {
   readonly title: string
   readonly path: string
   readonly date?: string
+  readonly createdAt?: string
+  readonly modifiedAt?: string
+  readonly suffix?: string
   readonly draftCount?: number
   readonly recordCount?: number
 

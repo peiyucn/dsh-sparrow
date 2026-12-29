@@ -42,9 +42,9 @@
 | M2 | hero 素材 ×5 | 1440×900（原始） | 合成 M1 用，不进仓库 |
 | M3 | 社交预览 | 1280×640 | GitHub Social preview（文字烘焙在图里） |
 
-- M2 清单（hero 素材）：便签墙 / 任务板 / 日程 / 笔记批注（笔记页 + 批注视图）/ 对话里的「和我说」预填。
-- 构图优先级（2026-11-15 定，已按真图调整）：笔记批注（主面板）→ 批注视图 → 任务板 → 日程聚合 → 便签墙（浮层）；会话管理保留在标签栏与左侧功能名，不单独占浮层。
-- 图片语言（2026-11-15 定）：中英同图（不是两套）；功能名用「中文 English」并列：笔记批注 Annotations / 任务板 Task board / 日程聚合 Schedule / 便签墙 Notes wall / 会话管理 Sessions。
+- M2 清单（hero 素材）：便签墙 / 任务板 / 日程 / 笔记审阅（笔记页 + 审阅视图）/ 对话里的「和我说」预填。
+- 构图优先级（2026-11-15 定，已按真图调整）：笔记审阅（主面板）→ 审阅视图 → 任务板 → 日程聚合 → 便签墙（浮层）；会话管理保留在标签栏与左侧功能名，不单独占浮层。
+- 图片语言（2026-11-15 定）：中英同图（不是两套）；功能名用「中文 English」并列：笔记审阅 Note review / 任务板 Task board / 日程聚合 Schedule / 便签墙 Notes wall / 会话管理 Sessions。
 - 演示数据：便签、任务、日程、会话标题一律用示例内容；截图取自隔离 demo（`TEMP/desk-demo`），**不得出现真实工作区名、路径、日历事件、会话标题**。
 - 拍摄：浏览器窗口 1440×900、缩放 100%；需要 2x 时用 200% 缩放截取后缩回 1440 宽。
 - 主题：只出深色（2026-11-15 定），README 不用 `<picture>` 切换。
@@ -93,7 +93,7 @@
 | Issue 模板 | feature request（接「许个愿」）/ bug report | agent |
 | 个人主页 pin | 置顶 dsh-sparrow | **owner** |
 
-> `annotations`（笔记批注）与 `dsh-plugin`（DSH 官方推荐）均为必须保留的 topic。2026-11-15 审计曾按本表旧列表覆盖 GitHub topics 时误删 `dsh-plugin`，已恢复；后续改 topics 必须把这两项一起带上。
+> `annotations`（审阅功能的 GitHub topic）与 `dsh-plugin`（DSH 官方推荐）均为必须保留的 topic。2026-11-15 审计曾按本表旧列表覆盖 GitHub topics 时误删 `dsh-plugin`，已恢复；后续改 topics 必须把这两项一起带上。
 
 ## 4 市场站与 npm
 
@@ -166,8 +166,7 @@
 - 已落地：图标（B）+ `locale` 中英显示元数据 + 包内 `exports` / `files`；市场索引的 title / icon / homepage 与守卫；`landing.html` 首位卡；根 README 首屏；GitHub description / topics / website；issue 表单。
 - 真图（2026-11-15）：`resources/dsh-desk-one-hero.png` 用隔离 demo 的五张 1440×900 截图合成并同名替换；`resources/dsh-desk-one-social.png` 改为纯品牌卡（1280×640，无截图），中英同图。
 - 构图（2026-11-15 定，真图版）：hero 一张图内含大面板 + 四张浮层，README 只放这一张。
-- 构图细节（2026-11-15 定）：主面板 = 笔记批注页；浮层 = 批注视图 / 任务板 / 日程 / 便签墙；会话管理保留在标签栏与左侧功能名；只出深色。
+- 构图细节（2026-11-15 定）：主面板 = 笔记审阅页；浮层 = 审阅视图 / 任务板 / 日程 / 便签墙；会话管理保留在标签栏与左侧功能名；只出深色。
 - 截图素材：`TEMP/brand/shots/`（隔离 demo，1440×900，合成用，不入库）；合成脚本 `TEMP/brand/hero-real.html`、`TEMP/brand/social-card-v4.html`。
 - 待做：B1 透明标志仍未落到 `resources/brand/`；首发后补 npm 徽章并复核市场卡。
 - 只能 owner 做：GitHub Social preview 上传、个人主页 pin。
-

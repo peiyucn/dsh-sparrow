@@ -15,7 +15,7 @@
 - **访问**：`createWorkspaceAccess` 同时订阅 `list` 与 `environments`，快照变化立即刷新；`createFromPicker` 用官方 `workspaces.create({ path })`，遇到 `workspace/installation-directory` 拒绝时先询问用户，确认后带 `acceptInstallationDirectory: true` 重试（DSH `0.4.1-alpha.1` 起的安装目录保护）；新增 `editWorkspace(workspaceId)` 调用 `UiWorkspace.editProject(workspaceId)`，导航未提供该入口时返回 `false` 并提示不可用。
 - **笔记页**：`useNotebookLibrary` 订阅工作区变化，记录包含笔记库根的 `workspaceRootPath`；工作区菜单显示「编辑工作区…」。从笔记列表打开批注时，绝对路径由笔记库根 + 文件相对路径拼接，批注 path 相对实际命中根，`absolutePath` 直接交给 `review.open`。若目录被移出工作区，笔记库仍保留原路径配置，只失去工作区匹配，不自动改写配置。
 - **Host 打开**：`workspaceRootsOf(registry, id)` 读取 `registry.environments.get(defaultEnvironmentId).resources` 的目录；旧注册表没有 `get` 或没有目录资源时回退 `mainDirectory`。`resolveWorkspaceRoot(registry, id, requestedRoot?)` 未传或空白时保持 `workspaceRootOf` 的主目录语义；传入时必须等于该工作区某个资源根（斜杠 / Windows 大小写归一），否则 `DeskError('BAD_BODY', '所选目录不属于该工作区')`。`/notebook/open` 路由的 `NotebookOpenRequest.rootPath` 为可选字符串，非字符串拒绝为 `BAD_BODY`。
-- **修订 tab**：`FileEditTab` 三处工作区匹配改用 `findWorkspaceRootForPath`，以命中的 `rootPath` 和相对该根的路径调用 `notebook.open`；`review-bridge` 的无 `absolutePath` 回退也按双快照取主根拼路径。
+- **审阅 tab**：`FileEditTab` 三处工作区匹配改用 `findWorkspaceRootForPath`，以命中的 `rootPath` 和相对该根的路径调用 `notebook.open`；`review-bridge` 的无 `absolutePath` 回退也按双快照取主根拼路径。
 
 ## 2. 归档时确认停止活动
 

@@ -14,7 +14,7 @@ English | [简体中文](README.zh-CN.md) | [GitHub](https://github.com/peiyucn/
 
 ## What it is
 
-* Annotations and file editing: Link a registered DSH workspace as the notebook library, browse its Markdown / text files, and annotate selected text — exact source lines, a per-session round baseline, and annotations that stay in the current conversation by default. Markdown and text files (`.md`, `.markdown`, `.txt`) can also be edited in a right-pane tab with explicit save, browser-local drafts and conflict handling. No git dependency and no new-note form.
+* Note review and file editing: Link a registered DSH workspace as the notebook library, browse its Markdown / text files, and annotate selected text — exact source lines, a per-session round baseline, and annotations that stay in the current conversation by default. Markdown and text files (`.md`, `.markdown`, `.txt`) can also be edited in a right-pane tab with explicit save, browser-local drafts and conflict handling. No git dependency and no new-note form.
 * Notes: A free-form sticky canvas with in-place editing, drag, resize, colour, layer order and a trash; **Smash!** clears the wall into the trash after a confirmation.
 * Tasks: To do / Doing / Done lanes with colour tags, day-granular due dates, pointer dragging, one-level groups and a Done archive. Cards can link DSH sessions with **@**; clicking a linked session shows its subagents, Timeline task trees and background jobs.
 * Schedule: WeCom, iCloud and personal Outlook (Microsoft Graph) calendars plus public ICS subscriptions, shown as Start / Today / Upcoming plus month / week / list views.
@@ -65,7 +65,7 @@ That is the **with harness** part: **you say it, harness does it.** Adding a car
 * Task drag is pointer-only; there is no keyboard reorder.
 * Session links are display and navigation only: the board never advances a card when a session starts or ends.
 * Notes created by agent tools get an automatic wall position until you drag them yourself; saved positions are re-clamped while the window is small and return when there is room.
-* Annotations need a linked notebook library. File editing covers existing `.md` / `.markdown` / `.txt` files only: no creating, renaming or deleting files, no other extensions, and no autosave to disk.
+* Note review needs a linked notebook library. File editing covers existing `.md` / `.markdown` / `.txt` files only: no creating, renaming or deleting files, no other extensions, and no autosave to disk.
 
 ## Development
 

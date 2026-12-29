@@ -218,7 +218,7 @@ export function createReviewBridge(): ReviewBridge {
         const mounted = sidebar.mounted?.getSnapshot()
         const sessionId = options?.sessionId ?? mounted ?? mainViewSessionId(sessions)
         if (sessionId === undefined) {
-          return { ok: false, message: '当前会话不可用（无法打开修订视图）' }
+          return { ok: false, message: '当前会话不可用（无法打开审阅视图）' }
         }
         if (mounted !== sessionId) navigation?.openSession?.(sessionId)
         if (!await openReviewTab(sidebar, sessionId, absolutePath, { mode: 'annotate', ...params })) {

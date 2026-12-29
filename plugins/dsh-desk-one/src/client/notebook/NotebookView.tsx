@@ -139,21 +139,34 @@ function Row({ page, row, onOpen }: {
   const open = onOpen ?? row.onOpen
   const body = (
     <>
-      <span className="dsh-desk-notebook-rowtitle">{row.title}</span>
-      <span className="dsh-desk-notebook-rowpath">{row.path}</span>
-      <span className="dsh-desk-notebook-rowmeta">
-        {row.missing === true ? <Tag tone="warning">{t('notebook.missingBadge')}</Tag> : null}
-        {row.draftCount === undefined || row.draftCount === 0
-          ? null
-          : <Tag tone="neutral">{t('notebook.draftBadge', { count: row.draftCount })}</Tag>}
-        {row.recordCount === undefined || row.recordCount === 0
-          ? null
-          : <Tag tone="info">{t('notebook.recordBadge', { count: row.recordCount })}</Tag>}
-        {row.annotationCount === undefined || row.annotationCount === 0
-          ? null
-          : <Tag tone="neutral">{t('notebook.annotationBadge', { count: row.annotationCount })}</Tag>}
-        {row.date === undefined ? null : <span className="dsh-desk-notebook-rowdate">{row.date}</span>}
+      <span className="dsh-desk-notebook-rowline">
+        <span className="dsh-desk-notebook-rowname">
+          <span className="dsh-desk-notebook-rowtitle">{row.title}</span>
+          {row.suffix === undefined ? null : <span className="dsh-desk-notebook-rowsuffix">{row.suffix}</span>}
+        </span>
+        <span className="dsh-desk-notebook-rowpath">{row.path}</span>
+        <span className="dsh-desk-notebook-rowmeta">
+          {row.missing === true ? <Tag tone="warning">{t('notebook.missingBadge')}</Tag> : null}
+          {row.draftCount === undefined || row.draftCount === 0
+            ? null
+            : <Tag tone="neutral">{t('notebook.draftBadge', { count: row.draftCount })}</Tag>}
+          {row.recordCount === undefined || row.recordCount === 0
+            ? null
+            : <Tag tone="info">{t('notebook.recordBadge', { count: row.recordCount })}</Tag>}
+          {row.annotationCount === undefined || row.annotationCount === 0
+            ? null
+            : <Tag tone="neutral">{t('notebook.annotationBadge', { count: row.annotationCount })}</Tag>}
+          {row.date === undefined ? null : <span className="dsh-desk-notebook-rowdate">{row.date}</span>}
+        </span>
       </span>
+      {row.createdAt === undefined && row.modifiedAt === undefined
+        ? null
+        : (
+            <span className="dsh-desk-notebook-rowtimes">
+              <span>{t('notebook.createdAt', { time: row.createdAt ?? t('notebook.timeUnknown') })}</span>
+              {row.modifiedAt === undefined ? null : <span>{t('notebook.modifiedAt', { time: row.modifiedAt })}</span>}
+            </span>
+          )}
     </>
   )
   return (

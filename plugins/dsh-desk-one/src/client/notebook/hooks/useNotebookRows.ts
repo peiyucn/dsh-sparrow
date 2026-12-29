@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { DeskTranslator } from '../../app/types.js'
-import { formatDate, messageOf } from '../../app/utils.js'
+import { formatDate, formatDateTime, messageOf } from '../../app/utils.js'
 import type { NotebookEntry, NotebookStateResponse, ReviewHistoryEntry } from '../../../notebook-contract.js'
 import type { NotebookApi } from '../api.js'
+import { fileSuffix } from '../entry-meta.js'
 import { NOTEBOOK_PAGE_SIZE, pageForRoot, paginate, type RootedPage } from '../paging.js'
 import type { NotebookMode, NotebookRow } from '../page-types.js'
 
@@ -100,16 +101,22 @@ export function useNotebookRows(input: {
 
   const currentPage = pageForRoot(paged, rootPath)
 
-  const entryRow = useCallback((entry: NotebookEntry): NotebookRow => ({
-    key: entry.path,
-    title: entry.title,
-    path: entry.path,
-    ...entry.date === undefined ? {} : { date: entry.date },
-    draftCount: draftCounts.get(entry.path),
-    recordCount: recordCounts.get(entry.path),
-    ...entry.hasFrontmatter ? {} : { missing: true },
-    onOpen: () => { void openPage(entry.path) },
-  }), [draftCounts, openPage, recordCounts])
+  const entryRow = useCallback((entry: NotebookEntry): NotebookRow => {
+    const suffix = fileSuffix(entry.path)
+    return {
+      key: entry.path,
+      title: entry.title,
+      path: entry.path,
+      ...suffix === undefined ? {} : { suffix },
+      ...entry.date === undefined ? {} : { date: entry.date },
+      ...entry.createdAt === undefined ? {} : { createdAt: formatDateTime(entry.createdAt) },
+      modifiedAt: formatDateTime(entry.mtime),
+      draftCount: draftCounts.get(entry.path),
+      recordCount: recordCounts.get(entry.path),
+      ...entry.hasFrontmatter ? {} : { missing: true },
+      onOpen: () => { void openPage(entry.path) },
+    }
+  }, [draftCounts, openPage, recordCounts])
 
 
   const allRows = useMemo<readonly NotebookRow[]>(() => {

@@ -38,7 +38,7 @@ export function registerNotebookTools(ctx: Context, notebook: NotebookSearchFace
       try {
         const root = notebook.root()
         if (root === undefined) {
-          return JSON.stringify({ ok: true, total: 0, entries: [], summary: '还没有链接笔记工作区（先让用户在笔记批注页选择一个工作区）' })
+          return JSON.stringify({ ok: true, total: 0, entries: [], summary: '还没有链接笔记工作区（先让用户在笔记审阅页选择一个工作区）' })
         }
         const limit = typeof args.limit === 'number' && args.limit > 0 ? Math.min(Math.floor(args.limit), 200) : 50
         const result = await notebook.search({
@@ -58,6 +58,7 @@ export function registerNotebookTools(ctx: Context, notebook: NotebookSearchFace
           hasFrontmatter: entry.hasFrontmatter,
           emptyBody: entry.emptyBody,
           bytes: entry.bytes,
+          ...entry.createdAt === undefined ? {} : { createdAt: entry.createdAt },
           mtime: entry.mtime,
         }))
         return JSON.stringify({
