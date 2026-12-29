@@ -1,6 +1,7 @@
 
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { resolveWorkspacePath } from '@deepseek-ai/dsh-util-workspace-path'
 import type { DraftAnnotation, NotebookPageResponse, ReviewHistoryEntry } from '../../../../notebook-contract.js'
 import type { DiffBlockLabels, MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { DeskTranslator } from '../../../app/types.js'
@@ -30,6 +31,7 @@ export interface ReviewDocumentController {
   readonly diff: { readonly oldText: string; readonly newText: string } | null
   readonly totals: { readonly added: number; readonly removed: number } | null
   readonly markdownLabels: MarkdownLabels
+  readonly documentPath: string | undefined
   readonly diffLabels: DiffBlockLabels
   readonly load: () => Promise<void>
   readonly loadRecords: () => Promise<void>
@@ -49,6 +51,7 @@ export function useReviewDocument(input: {
   const path = target?.path
   const fileId = target?.fileId
   const [page, setPage] = useState<NotebookPageResponse | null>(null)
+  const [rootPath, setRootPath] = useState<string | null>(null)
   const [annotations, setAnnotations] = useState<readonly DraftAnnotation[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -81,7 +84,7 @@ export function useReviewDocument(input: {
     try {
 
 
-      const { page: nextPage } = await notebook.openById(fileId)
+      const { file: nextFile, page: nextPage } = await notebook.openById(fileId)
       const nextText = pageText(nextPage)
       const draft = await notebook.draft(fileId)
       const stored = await notebook.loadBaseline(sessionId)
@@ -89,6 +92,7 @@ export function useReviewDocument(input: {
 
       if (!loadTickets.current.isLatest(ticket)) return
       setPage(current => current !== null && sameReviewPage(current, nextPage) ? current : nextPage)
+      setRootPath(nextFile.rootPath)
       if (!silent) {
         revisionRef.current = draft?.revision ?? 0
         setAnnotations(draft?.drafts ?? [])
@@ -245,6 +249,7 @@ export function useReviewDocument(input: {
     () => baseline === null || page === null ? null : lineChanges(baseline, currentText),
     [baseline, currentText, page],
   )
+  const documentPath = page === null || rootPath === null ? undefined : resolveWorkspacePath(rootPath, page.path)
   const diff = changes === null || baseline === null ? null : { oldText: baseline, newText: currentText }
   const totals = changes === null ? null : { added: changes.addedLines.length, removed: changes.removed }
 
@@ -261,6 +266,7 @@ export function useReviewDocument(input: {
     diff,
     totals,
     markdownLabels,
+    documentPath,
     diffLabels,
     load,
     loadRecords,

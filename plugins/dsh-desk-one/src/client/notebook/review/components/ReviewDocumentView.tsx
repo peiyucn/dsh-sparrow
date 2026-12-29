@@ -1,23 +1,28 @@
 
 
-import { useEffect, useRef, type MouseEvent, type ReactElement, type ReactNode, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, type MouseEvent, type ReactElement, type ReactNode, type RefObject } from 'react'
 import { MarkdownText } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { MarkdownLabels } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { MarkdownLabels, MarkdownPathImages } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { NotebookPageResponse } from '../../../../notebook-contract.js'
 import type { DeskTranslator } from '../../../app/types.js'
 import { OVERLAY_SELECTOR } from '../inline-anchor.js'
+import { noteImageUrl } from '../path-images.js'
 
 
 export function ReviewDocumentView(props: {
   readonly t: DeskTranslator
   readonly page: NotebookPageResponse
   readonly markdownLabels: MarkdownLabels
+  readonly documentPath: string | undefined
   readonly containerRef?: RefObject<HTMLDivElement | null>
   readonly onMouseUp?: (event: MouseEvent<HTMLDivElement>) => void
   readonly onRootChange?: (element: HTMLDivElement | null) => void
   readonly children?: ReactNode
 }): ReactElement {
-  const { t, page, markdownLabels, containerRef, onRootChange } = props
+  const { t, page, markdownLabels, documentPath, containerRef, onRootChange } = props
+  const pathImages = useMemo<MarkdownPathImages>(() => ({
+    resolve: value => noteImageUrl(document.baseURI, documentPath, value),
+  }), [documentPath])
   const localRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     const element = localRef.current
@@ -45,7 +50,7 @@ export function ReviewDocumentView(props: {
         </dl>
       )}
       <div className="dsh-desk-review-markdown">
-        <MarkdownText text={page.body} labels={markdownLabels} omitHtml />
+        <MarkdownText text={page.body} labels={markdownLabels} pathImages={pathImages} omitHtml />
       </div>
       {props.children}
     </div>
