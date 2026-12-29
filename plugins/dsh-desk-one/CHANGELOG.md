@@ -4,6 +4,16 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 All notable changes to `dsh-desk-one` are documented here. The format follows Keep a Changelog and the version numbers mirror the official DSH release line.
 
+## [0.4.0-rc.1.1] - 2026-12-29
+
+### Added
+
+- Edit mode in the revision tab now has **Split**: click **Split** in the Edit toolbar to show a live rendered preview beside the editor. Unsaved edits update it immediately, scrolling stays in sync in both directions, the toggle is off by default and remembers your last choice, and the preview is read-only and never changes saving.
+
+### Fixed
+
+- Annotation views now display local images in notes (relative and absolute paths), with images loading normally as you scroll.
+
 ## [0.4.0-rc.1] - 2026-12-27
 
 ### Added
