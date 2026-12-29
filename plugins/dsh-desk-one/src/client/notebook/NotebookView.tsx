@@ -7,6 +7,7 @@ import {
   IconSearchOutlineRegular, Input, Modal, SegmentedTabs, Tag, Toast,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import { formatDateTime, formatKilobytes } from '../app/utils.js'
+import type { DeskTranslator } from '../app/types.js'
 import { DeskGlyph } from '../brand.js'
 import type { ReviewHistoryEntry } from '../../notebook-contract.js'
 import type { NotebookPageController, NotebookRow } from './hooks/useNotebookPage.js'
@@ -137,37 +138,34 @@ function Row({ page, row, onOpen }: {
 }): ReactElement {
   const { t } = page
   const open = onOpen ?? row.onOpen
+  const withTimes = row.modifiedAt !== undefined
   const body = (
-    <>
-      <span className="dsh-desk-notebook-rowline">
-        <span className="dsh-desk-notebook-rowname">
-          <span className="dsh-desk-notebook-rowtitle">{row.title}</span>
-          {row.suffix === undefined ? null : <span className="dsh-desk-notebook-rowsuffix">{row.suffix}</span>}
-        </span>
-        <span className="dsh-desk-notebook-rowpath">{row.path}</span>
-        <span className="dsh-desk-notebook-rowmeta">
-          {row.missing === true ? <Tag tone="warning">{t('notebook.missingBadge')}</Tag> : null}
-          {row.draftCount === undefined || row.draftCount === 0
-            ? null
-            : <Tag tone="neutral">{t('notebook.draftBadge', { count: row.draftCount })}</Tag>}
-          {row.recordCount === undefined || row.recordCount === 0
-            ? null
-            : <Tag tone="info">{t('notebook.recordBadge', { count: row.recordCount })}</Tag>}
-          {row.annotationCount === undefined || row.annotationCount === 0
-            ? null
-            : <Tag tone="neutral">{t('notebook.annotationBadge', { count: row.annotationCount })}</Tag>}
-          {row.date === undefined ? null : <span className="dsh-desk-notebook-rowdate">{row.date}</span>}
-        </span>
+    <span className={`dsh-desk-notebook-rowline${withTimes ? ' dsh-desk-notebook-rowline-file' : ''}`}>
+      <span className="dsh-desk-notebook-rowname">
+        <span className="dsh-desk-notebook-rowtitle">{row.title}</span>
+        {row.suffix === undefined ? null : <span className="dsh-desk-notebook-rowsuffix">{row.suffix}</span>}
       </span>
-      {row.createdAt === undefined && row.modifiedAt === undefined
-        ? null
-        : (
-            <span className="dsh-desk-notebook-rowtimes">
-              <span>{t('notebook.createdAt', { time: row.createdAt ?? t('notebook.timeUnknown') })}</span>
-              {row.modifiedAt === undefined ? null : <span>{t('notebook.modifiedAt', { time: row.modifiedAt })}</span>}
-            </span>
-          )}
-    </>
+      <span className="dsh-desk-notebook-rowpath">{row.path}</span>
+      {withTimes ? (
+        <>
+          <span className="dsh-desk-notebook-rowtime">{row.createdAt ?? t('notebook.timeUnknown')}</span>
+          <span className="dsh-desk-notebook-rowtime">{row.modifiedAt}</span>
+        </>
+      ) : null}
+      <span className="dsh-desk-notebook-rowmeta">
+        {row.missing === true ? <Tag tone="warning">{t('notebook.missingBadge')}</Tag> : null}
+        {row.draftCount === undefined || row.draftCount === 0
+          ? null
+          : <Tag tone="neutral">{t('notebook.draftBadge', { count: row.draftCount })}</Tag>}
+        {row.recordCount === undefined || row.recordCount === 0
+          ? null
+          : <Tag tone="info">{t('notebook.recordBadge', { count: row.recordCount })}</Tag>}
+        {row.annotationCount === undefined || row.annotationCount === 0
+          ? null
+          : <Tag tone="neutral">{t('notebook.annotationBadge', { count: row.annotationCount })}</Tag>}
+        {row.date === undefined ? null : <span className="dsh-desk-notebook-rowdate">{row.date}</span>}
+      </span>
+    </span>
   )
   return (
     <div className="dsh-desk-notebook-row">
@@ -183,6 +181,19 @@ function Row({ page, row, onOpen }: {
           <Button variant="ghost" size="sm" disabled={page.busy} onClick={row.onDelete}>{t('review.delete')}</Button>
         </span>
       )}
+    </div>
+  )
+}
+
+
+function ListHeader({ t }: { readonly t: DeskTranslator }): ReactElement {
+  return (
+    <div className="dsh-desk-notebook-listhead">
+      <span>{t('notebook.columnTitle')}</span>
+      <span className="dsh-desk-notebook-listhead-path">{t('notebook.columnPath')}</span>
+      <span>{t('notebook.columnCreated')}</span>
+      <span>{t('notebook.columnModified')}</span>
+      <span>{t('notebook.columnMeta')}</span>
     </div>
   )
 }
@@ -256,6 +267,7 @@ function ListCard({ page, onRecord }: {
   readonly onRecord: (record: ReviewHistoryEntry) => void
 }): ReactElement {
   const { t } = page
+  const fileColumns = page.mode === 'recent' || page.mode === 'missing'
   return (
     <div className="dsh-desk-notebook-card">
       <div className="dsh-desk-notebook-cardhead">
@@ -311,16 +323,19 @@ function ListCard({ page, onRecord }: {
       {page.rows.length === 0
         ? <p className="dsh-desk-notebook-empty">{emptyText(page)}</p>
         : (
-            <div className="dsh-desk-notebook-rows">
-              {page.rows.map(row => (
-                <Row
-                  key={row.key}
-                  page={page}
-                  row={row}
-                  {...row.record === undefined ? {} : { onOpen: () => { if (row.record !== undefined) onRecord(row.record) } }}
-                />
-              ))}
-            </div>
+            <>
+              {fileColumns ? <ListHeader t={t} /> : null}
+              <div className="dsh-desk-notebook-rows">
+                {page.rows.map(row => (
+                  <Row
+                    key={row.key}
+                    page={page}
+                    row={row}
+                    {...row.record === undefined ? {} : { onOpen: () => { if (row.record !== undefined) onRecord(row.record) } }}
+                  />
+                ))}
+              </div>
+            </>
           )}
     </div>
   )

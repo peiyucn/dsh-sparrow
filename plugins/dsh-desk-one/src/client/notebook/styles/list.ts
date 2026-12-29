@@ -58,9 +58,7 @@ export const NOTEBOOK_LIST_CSS = `
   box-sizing: border-box;
   display: flex;
   flex: 1;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
+  align-items: center;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -78,6 +76,28 @@ button.dsh-desk-notebook-rowbody {
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+.dsh-desk-notebook-listhead,
+.dsh-desk-notebook-rowline-file {
+  display: grid;
+  grid-template-columns: minmax(0, 28%) minmax(0, 1fr) 124px 124px minmax(0, auto);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.dsh-desk-notebook-listhead {
+  flex: none;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1, #e2e5ea);
+  color: var(--dsw-alias-label-tertiary, #8a919f);
+  font-size: 11px;
+  line-height: 16px;
+}
+.dsh-desk-notebook-listhead > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .dsh-desk-notebook-rowname {
   display: flex;
@@ -131,17 +151,14 @@ button.dsh-desk-notebook-rowbody {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.dsh-desk-notebook-rowtimes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
+.dsh-desk-notebook-rowtime {
+  overflow: hidden;
   color: var(--dsw-alias-label-tertiary, #8a919f);
   font-size: 11px;
   line-height: 16px;
   font-variant-numeric: tabular-nums;
-}
-.dsh-desk-notebook-rowtimes > span {
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .dsh-desk-notebook-rowaction {
   display: inline-flex;
@@ -174,6 +191,24 @@ button.dsh-desk-notebook-rowbody {
   font-size: 11px;
   line-height: 16px;
   font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 860px) {
+  .dsh-desk-notebook-listhead,
+  .dsh-desk-notebook-rowline-file {
+    grid-template-columns: minmax(0, 1fr) 124px 124px auto;
+  }
+  .dsh-desk-notebook-listhead-path,
+  .dsh-desk-notebook-rowline-file .dsh-desk-notebook-rowpath {
+    display: none;
+  }
+}
+@container (max-width: 560px) {
+  .dsh-desk-notebook-listhead,
+  .dsh-desk-notebook-rowline-file {
+    grid-template-columns: minmax(0, 1fr) 112px 112px auto;
+    gap: 6px;
+  }
 }
 
 `
