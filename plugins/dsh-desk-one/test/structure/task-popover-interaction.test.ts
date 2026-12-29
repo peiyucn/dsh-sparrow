@@ -15,6 +15,15 @@ describe('任务卡浮层指针事件隔离', () => {
     assert.match(colors, /className="dsh-task-color-pop"[\s\S]*?onPointerDown=\{\(event\) => event\.stopPropagation\(\)\}/u)
   })
 
+  it('会话活动浮层按自然高度选侧，切换会话 chip 时重新定位', async () => {
+    const card = await read('src/client/tasks/components/TaskCard.tsx')
+    const hook = await read('src/client/tasks/hooks/useAnchoredPanel.ts')
+    assert.match(card, /maxWidth: 348,\s*anchorKey: activityId/u)
+    assert.match(hook, /panel\.scrollHeight \+ borderY/u)
+    assert.match(hook, /computeAnchoredPanelPlacement/u)
+    assert.match(hook, /\[align, anchorKey, anchorRef/u)
+  })
+
   it('拖拽只在越过阈值、真正开始时才锁定文字选择', async () => {
     const source = await read('src/client/tasks/hooks/useTaskBoardDrag.ts')
     assert.doesNotMatch(source, /const releaseSelection = lockSelection\(\)/u)
