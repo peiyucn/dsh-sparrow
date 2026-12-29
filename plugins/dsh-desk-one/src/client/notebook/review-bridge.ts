@@ -5,6 +5,7 @@ import {
 } from './review/sessions.js'
 import type { ReusableSessionFacts } from './review/sessions.js'
 import { pruneReviewTabParams } from './review/tab-memory.js'
+import { DESK_AGENT_PRESET } from '../../constants.js'
 import type {
   ConversationLike, SessionNavigationLike, SessionScopeLike, SessionsLike, SidebarRightLike, WorkspacesLike,
 } from './faces.js'
@@ -268,9 +269,9 @@ export function createReviewBridge(): ReviewBridge {
           await nav.openWorkspace(input.workspaceId, (sessionId) => {
             createdSessionId = sessionId
             rememberReviewSession(sessionId)
-          })
+          }, { agentPreset: DESK_AGENT_PRESET })
         } else {
-          nav.startSession(input.workspaceId)
+          nav.startSession(input.workspaceId, { agentPreset: DESK_AGENT_PRESET })
         }
       } catch (cause) {
         return { ok: false, message: `新建批注会话失败：${cause instanceof Error ? cause.message : String(cause)}` }
@@ -288,7 +289,7 @@ export function createReviewBridge(): ReviewBridge {
       if (nav === undefined) return { ok: false, message: '对话导航服务不可用（无法新建会话）' }
       if (sidebar === undefined) return { ok: false, message: '右侧栏服务不可用（无法打开文件浏览）' }
       try {
-        nav.startSession(workspaceId)
+        nav.startSession(workspaceId, { agentPreset: DESK_AGENT_PRESET })
       } catch (cause) {
         return { ok: false, message: `新建会话失败：${cause instanceof Error ? cause.message : String(cause)}` }
       }

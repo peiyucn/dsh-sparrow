@@ -64,9 +64,13 @@ export interface ConversationLike {
 
 export interface SessionNavigationLike {
 
-  startSession(workspaceId?: string, options?: { readonly prompt?: string }): void
+  startSession(workspaceId?: string, options?: { readonly prompt?: string; readonly agentPreset?: string }): void
 
-  openWorkspace?(workspaceId: string, beforeOpen?: (sessionId: string) => void): Promise<void>
+  openWorkspace?(
+    workspaceId: string,
+    beforeOpen?: (sessionId: string) => void,
+    options?: { readonly agentPreset?: string },
+  ): Promise<void>
 
   openSession?(sessionId: string): void
 }

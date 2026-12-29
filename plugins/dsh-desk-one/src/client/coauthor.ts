@@ -1,9 +1,13 @@
 
 
 
+import { DESK_AGENT_PRESET } from '../constants.js'
+
+
 export interface CoauthorStartOptions {
   readonly prompt?: string
   readonly whenDraftExists?: 'replace' | 'append' | 'keep'
+  readonly agentPreset?: string
 }
 
 
@@ -27,7 +31,7 @@ export function createCoauthorBridge(): CoauthorBridge {
       if (navigation === undefined) return false
 
 
-      navigation.startSession(undefined, { prompt, whenDraftExists: 'append' })
+      navigation.startSession(undefined, { prompt, whenDraftExists: 'append', agentPreset: DESK_AGENT_PRESET })
       return true
     },
     attachNavigation(service) {
