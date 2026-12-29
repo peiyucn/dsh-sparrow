@@ -1,11 +1,11 @@
-# 19 · 预览批注（修订模式的唯一批注方式）
+# 19 · 预览批注（审阅模式的唯一批注方式）
 
 > 状态：已实现（2026-12-22 更新）。来源：owner 反馈「表格 / 复杂 Markdown 的源码可读性太差」，讨论后选定预览批注；随后 owner 反馈重复引用会串位、AI 改稿后未处理批注会丢，以及跟随模式 UI 不可用。本轮定为：**引用 + 行号 + 上下文多信号锚点**，文档改动后只做可信重映射，不做猜测；宽屏侧栏提供可跟随滚动的批注轨道。2026-12-21 起高亮使用文档版本 + 逻辑文本偏移 + CSS Custom Highlight，不再维护全量像素高亮层。
 
 ## 决策
 
-- 修订 tab 仍只有两档：**批注 / 编辑**。批注的唯一形态就是预览批注——渲染后的 Markdown 上选中文字批注；批注不再提供源码视图，也不再有「查看源码 / 返回预览」切换。
-- 独立「笔记批注」页同样去掉「Markdown / 代码」视图菜单，只渲染预览批注；`ReviewCodeView`、`AnnotationCard`、`review.viewRender` / `review.viewSource`、`edit.viewSource` / `edit.viewPreview` 等源码视图代码与文案已移除。
+- 审阅 tab 仍只有两档：**批注 / 编辑**。批注的唯一形态就是预览批注——渲染后的 Markdown 上选中文字批注；批注不再提供源码视图，也不再有「查看源码 / 返回预览」切换。
+- 独立「笔记审阅」页同样去掉「Markdown / 代码」视图菜单，只渲染预览批注；`ReviewCodeView`、`AnnotationCard`、`review.viewRender` / `review.viewSource`、`edit.viewSource` / `edit.viewPreview` 等源码视图代码与文案已移除。
 - 选区的 `mouseup` 挂在 `ReviewDocumentView` 根容器上；文本索引同样基于整个预览容器，frontmatter 与 Markdown 正文都能选字批注，批注浮层自身通过 `[data-review-overlay]` 排除在文本流之外。
 - **多信号锚点**：
   - `DraftTextAnchor` 为 `{ start, end, documentHash, before?, after?, startLine?, endLine? }`。`start/end` 是正文 DOM 文本流（按块边界补空格、空白折叠后）的字符偏移；`documentHash` 是 `textFingerprint(currentText)`；`before/after` 是选区前后各 24 个规范化渲染字符；`startLine/endLine` 是选区对应源码的起止行。
@@ -35,7 +35,7 @@
   - 从底部列表点「编辑」会先收起底部浮层，再打开批注输入框并预填原意见：宽屏有右栏时输入框回到右栏（列表末尾 / 跟随替换该锚点卡片），窄屏仍在正文锚点处就地打开；不会再出现列表开着、整层被隐藏导致看不见输入框的情况。
   - 锚点找不到（旧草稿引用失效、文档改动后无法唯一确认、直接失败）仍可点列表「编辑」：输入框以预览区顶部的可见兜底浮层出现（`.dsh-desk-review-inline-fallback`），有内容取消仍二次确认；可正常保存 / 取消，不会进入没有输入框却拦住新选区的状态。没有锚点时表单不带行号，不再把旧行号当确定位置展示。
   - 保存后输入框关闭只留高亮（有右栏时批注归位到右栏，窄屏保持高亮）；宽屏点高亮文字或从列表定位只在右栏高亮活动组、不在正文另开卡片；窄屏点高亮或定位会在锚点处打开就地卡片；点关闭按钮、再点该高亮、点其他正文或按 Esc 收起。编辑已有批注时宽屏隐藏右栏原卡片 / 输入框替换在右栏（列表末尾或跟随卡片位置），窄屏隐藏原卡片并让输入框出现在原批注位置（有锚点时），都预填意见、主按钮变为「保存修改」，保存覆盖原记录并沿用 `createdAt`。
-- **橙色强调**：批注内容区使用 `--dsh-desk-annotation-accent` / `-ink` / `-soft`（来自官方 warning / amber 语义 token）：原生高亮、卡片与 composer 左竖线 / 暖色底、卡片链接、「批注」浮钮、底部草稿列表序号 / 引用竖线 / 定位 hover 均为橙色；深色 / 浅色主题自动切换。会话列表批注图标与启动提示保持官方蓝色，diff 红绿保持原样。修订工具栏的「批注 / 编辑」切换采用统一颜色语义：**批注 = 橙色**（选中态指示底用官方 warning tertiary，图标用 warn primary，文字用 warn label），**编辑 = 蓝色**（选中态指示底用官方 business tertiary，图标和文字用 business primary）；切换条根节点带 `dsh-desk-edit-modes-${view}` 状态类，未选中的一项保持中性灰，深浅主题跟随官方 token 自动切换。
+- **橙色强调**：批注内容区使用 `--dsh-desk-annotation-accent` / `-ink` / `-soft`（来自官方 warning / amber 语义 token）：原生高亮、卡片与 composer 左竖线 / 暖色底、卡片链接、「批注」浮钮、底部草稿列表序号 / 引用竖线 / 定位 hover 均为橙色；深色 / 浅色主题自动切换。会话列表批注图标与启动提示保持官方蓝色，diff 红绿保持原样。审阅工具栏的「批注 / 编辑」切换采用统一颜色语义：**批注 = 橙色**（选中态指示底用官方 warning tertiary，图标用 warn primary，文字用 warn label），**编辑 = 蓝色**（选中态指示底用官方 business tertiary，图标和文字用 business primary）；切换条根节点带 `dsh-desk-edit-modes-${view}` 状态类，未选中的一项保持中性灰，深浅主题跟随官方 token 自动切换。
 - **浮层层级**：内联批注层 `z-index: 10` 压在官方代码块吸顶顶栏（sticky banner `z-index: 6`）之上，避免选区「批注」按钮、新建批注输入框与原有批注卡片被代码块顶栏遮挡；底部批注 / 改动 / 记录浮层打开时，Registry 中清空高亮，底部浮层 `z-index: 20` 压过内联层 / 底栏。内联浮层不再在 `[data-overlay]` 时被整体隐藏。
 - 启动提示（spec 18）显示在批注模式内容区顶部；预览内不显示「只读」提示。
 - 不引入新依赖；渲染器仍用官方 `MarkdownText`（不解析 mdast 位置、不改官方组件）。
@@ -59,7 +59,7 @@
 
 ## 验收
 
-1. 修订 tab 批注模式 / 独立笔记批注页只显示渲染后的 Markdown；选中正文 → 浮动「批注」→ 写意见 → 保存，底部计数与「批注草稿」浮层可见。
+1. 审阅 tab 批注模式 / 独立笔记审阅页只显示渲染后的 Markdown；选中正文 → 浮动「批注」→ 写意见 → 保存，底部计数与「批注草稿」浮层可见。
 2. 新批注保存 `textAnchor`（start/end/documentHash/before/after/startLine/endLine）与顶部 `startLine/endLine`；重复引用的两处可以带各自正确的源码行号与上下文，不因为源码里重复出现而不带行号。
 3. 同一句重复引用时，渲染文本偏移 + 保存的上下文 + 行号能够定位到原选区；前面的文字增删 / 文档前面插入若干行 / 其他位置被 AI 修改后，只要引用仍在且上下文或行号能唯一确认，批注自动跟随新位置并回写新锚点，不串到相邻的相同引用。
 4. 引用本身被 AI 改掉、引用仍在但上下文与行号都不足以唯一确认时，不猜位置：批注保留，不画高亮，列表标灰禁用，跟随模式提示可切列表；用户手动编辑 / 重建后恢复。

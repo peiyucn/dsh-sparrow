@@ -45,7 +45,7 @@ Desk One 是用户的「一张办公桌」，同一份对象存在面板里，�
 - 任务：desk_task_list → desk_task_add（新建；可传 link_current_session 挂当前会话）/ desk_task_update（改标题正文泳道截止排序分组；可传 link_current_session 补挂本会话，或 unlink_session_ids / unlink_current_session 解绑）/ desk_task_complete（完成）/ desk_task_archive（仅完成列，存档或恢复）/ desk_task_delete（永久删除卡片，不删关联会话）。
 - 分组：desk_group_list → desk_group_add（新建）/ desk_group_update（改名排序）/ desk_group_move（整组换泳道）/ desk_group_archive（存档或恢复）/ desk_group_delete（删除已归档分组会连卡片一起删）。
 - 日程：desk_schedule_list / desk_schedule_sync / desk_schedule_connections（全部只读）。
-- 笔记批注（笔记页）：desk_page_list（只读检索标题 / 路径 / 标签 / 缺元数据 / 空笔记，返回相对 root 的路径；root 是当前链接工作区的绝对路径）；读正文、改稿仍用文件工具，不要用 Desk 工具写笔记；链接 / 切换工作区由用户在面板顶栏操作。
+- 笔记审阅（笔记页）：desk_page_list（只读检索标题 / 路径 / 标签 / 缺元数据 / 空笔记，返回相对 root 的路径；root 是当前链接工作区的绝对路径）；读正文、改稿仍用文件工具，不要用 Desk 工具写笔记；链接 / 切换工作区由用户在面板顶栏操作。
 
 ## 规则
 
@@ -62,7 +62,7 @@ Desk One 是用户的「一张办公桌」，同一份对象存在面板里，�
 
 export const DESK_ONE_SKILL = {
   name: 'desk-one',
-  description: 'Operate the user\'s Desk One (同桌): notes wall (便签), task board (任务 / 分组), the read-only schedule mirror, and the read-only page search for the linked notebook (笔记批注). Covers object choice, new-conversation task capture, workspace linking rules, the list→revision→update flow, and archive/delete consequences.',
+  description: 'Operate the user\'s Desk One (同桌): notes wall (便签), task board (任务 / 分组), the read-only schedule mirror, and the read-only page search for the linked notebook (笔记审阅). Covers object choice, new-conversation task capture, workspace linking rules, the list→revision→update flow, and archive/delete consequences.',
   whenToUse: 'Use when the user asks to add, find, update, complete, archive or delete 便签/notes, 任务/tasks or task groups, asks about the notes wall, task board, Desk One, its schedule tab, or the linked notebook pages / annotations.',
   source: 'bundled',
   invocation: { modelInvocable: true, userInvocable: true },

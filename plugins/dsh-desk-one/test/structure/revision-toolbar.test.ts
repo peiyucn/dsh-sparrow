@@ -6,7 +6,7 @@ import { FILE_EDIT_CSS } from '../../lib/client/file-edit/styles.js'
 
 const readEditor = async (): Promise<string> => `${await read('src/client/file-edit/FileEditTab.tsx')}\n${await read('src/client/file-edit/useEditorGutter.ts')}`
 
-describe('修订工具栏与 tab 图标', () => {
+describe('审阅工具栏与 tab 图标', () => {
   it('修订 tab 使用 Desk One 图标而不是通用编辑图标，长文件名下也不参与收缩', async () => {
     const title = await read('src/client/file-edit/FileEditTabTitle.tsx')
     const styles = FILE_EDIT_CSS
@@ -18,7 +18,7 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(reviewStyles, /\.dsh-desk-review-tabicon svg \{\s*flex: none;/u)
   })
 
-  it('顶部是中性表面的修订工具栏，含修订模式、关闭退出和官方 Toast', async () => {
+  it('顶部是中性表面的审阅工具栏，含审阅模式、关闭退出和官方 Toast', async () => {
     const tab = await readEditor()
     const styles = FILE_EDIT_CSS
     assert.match(tab, /edit\.revisionMode/u)
@@ -45,7 +45,7 @@ describe('修订工具栏与 tab 图标', () => {
       assert.ok(styles.includes(selector), `样式缺少 ${selector}`)
     }
     assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-act \{[^}]*height: 28px[^}]*border-radius: var\(--dsw-radius-sm, 8px\)[^}]*font-size: 12px[^}]*font-weight: 500/u)
-    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes \{[^}]*margin-left: 6px/u, '模式切换与「修订模式」标题之间留出间距')
+    assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-modes \{[^}]*margin-left: 6px/u, '模式切换与「审阅模式」标题之间留出间距')
     assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-act-outline \{[^}]*background: transparent/u, '还原是描边次级按钮，不填充')
     assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-act-primary \{[^}]*background: var\(--dsw-alias-label-primary/u, '保存用反色主按钮，不新增强调色相')
     assert.match(styles, /\.dsh-desk-edit-head \.dsh-desk-edit-act-icon \{[^}]*width: 28px[^}]*padding: 0/u, '纯图标按钮与带文字按钮同高同圆角')
@@ -322,7 +322,7 @@ describe('修订工具栏与 tab 图标', () => {
     assert.doesNotMatch(tab, /review\.renderHint/u)
   })
 
-  it('修订模式保持批注 / 编辑两档：批注只有预览批注，没有源码批注或只读源码查看', async () => {
+  it('审阅模式保持批注 / 编辑两档：批注只有预览批注，没有源码批注或只读源码查看', async () => {
     const tab = await readEditor()
     const reviewTab = await read('src/client/notebook/review/ReviewTab.tsx')
     const header = await read('src/client/notebook/review/components/ReviewHeader.tsx')
@@ -331,7 +331,7 @@ describe('修订工具栏与 tab 图标', () => {
     const styles = REVIEW_CSS
     assert.match(tab, /\{ value: 'annotate' as const, label: <ModeSegment value="annotate" label=\{t\('edit\.viewAnnotate'\)\} \/> as unknown as string \}/u)
     assert.match(tab, /\{ value: 'edit' as const, label: <ModeSegment value="edit" label=\{t\('edit\.viewEdit'\)\} \/> as unknown as string \}/u)
-    assert.doesNotMatch(tab, /value: 'preview' as const|value: 'source' as const/u, '不新增第三种修订模式')
+    assert.doesNotMatch(tab, /value: 'preview' as const|value: 'source' as const/u, '不新增第三种审阅模式')
     assert.doesNotMatch(tab, /annotateView|sourceReadOnly|edit\.viewSource|edit\.viewPreview|IconCodeOutlineRegular|IconEyeOutlineRegular/u, '批注内没有查看源码切换')
     assert.doesNotMatch(header, /Menu|onSelectView|review\.viewRender|review\.viewSource/u, '独立页也没有 Markdown / 代码视图菜单')
     assert.doesNotMatch(reviewTab, /ReviewCodeView|sourceReadOnly|onSelectView|menuOpen|review\.view\b/u)
@@ -552,7 +552,7 @@ describe('修订工具栏与 tab 图标', () => {
     assert.match(styles, /\.dsh-desk-review-aside\[data-mode='follow'\] \.dsh-desk-review-aside-body \{[^}]*padding: 0 0 calc\(var\(--dsh-desk-review-bar-clear\) \+ 8px\);/u)
   })
 
-  it('右键文件的修订项使用 Desk One 图标，文案与预览头 tooltip 统一为进入修订模式', async () => {
+  it('右键文件的审阅项使用 Desk One 图标，文案与预览头 tooltip 统一为进入审阅模式', async () => {
     const index = await read('src/client/index.ts')
     const action = await read('src/client/notebook/DocReviewAction.tsx')
     const editor = await read('src/client/i18n/editor.ts')
@@ -562,10 +562,10 @@ describe('修订工具栏与 tab 图标', () => {
     const { renderToStaticMarkup } = await import('react-dom/server')
     const { createElement } = await import('react')
 
-    assert.equal(LOCALE_DICTS.zh['edit.contextMenu'], '进入修订模式')
-    assert.equal(LOCALE_DICTS.en['edit.contextMenu'], 'Enter revision mode')
-    assert.equal(LOCALE_DICTS.zh['review.entryLabel'], '进入修订模式')
-    assert.equal(LOCALE_DICTS.en['review.entryLabel'], 'Enter revision mode')
+    assert.equal(LOCALE_DICTS.zh['edit.contextMenu'], '进入审阅模式')
+    assert.equal(LOCALE_DICTS.en['edit.contextMenu'], 'Enter review mode')
+    assert.equal(LOCALE_DICTS.zh['review.entryLabel'], '进入审阅模式')
+    assert.equal(LOCALE_DICTS.en['review.entryLabel'], 'Enter review mode')
 
     assert.match(index, /import \{ DeskGlyph \} from '\.\/brand\.js'/u, '右键菜单图标复用 Desk One 品牌图标')
     assert.match(index, /ctx\.slots\.inject\('contextMenu\.icon', \(\) => ctx\.slots\.register\(\{\s*name: 'contextMenu\.icon',\s*key: REVISION_MENU_ICON_KEY,\s*\}, DeskGlyph\)\)/u, '菜单图标按官方 keyed slot 注册')

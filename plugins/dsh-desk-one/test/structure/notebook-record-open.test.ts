@@ -4,8 +4,8 @@ import { read } from './helpers.ts'
 import { REVIEW_CSS } from '../../lib/client/notebook/review-styles.js'
 import { NOTEBOOK_CSS } from '../../lib/client/notebook/styles.js'
 
-describe('笔记批注记录打开与提示', () => {
-  it('笔记批注主面板未挂载 sidebar 时用 mainView 当前会话并先回到该会话', async () => {
+describe('笔记审阅记录打开与提示', () => {
+  it('笔记审阅主面板未挂载 sidebar 时用 mainView 当前会话并先回到该会话', async () => {
     const bridge = await read('src/client/notebook/review-bridge.ts')
     const faces = await read('src/client/notebook/faces.ts')
     assert.match(bridge, /mainViewSessionId/u)
@@ -15,7 +15,7 @@ describe('笔记批注记录打开与提示', () => {
     assert.match(faces, /byId\?: Readonly<Record<string, \{/u)
   })
 
-  it('笔记批注提示改用官方 Toast，删除占一行的 inline notice 样式', async () => {
+  it('笔记审阅提示改用官方 Toast，删除占一行的 inline notice 样式', async () => {
     const view = await read('src/client/notebook/NotebookView.tsx')
     const styles = NOTEBOOK_CSS
     assert.match(view, /<Toast key=\{page\.notice\} text=\{page\.notice\} onDone=\{page\.clearNotice\} \/>/u)

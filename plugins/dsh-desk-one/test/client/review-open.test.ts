@@ -100,7 +100,7 @@ describe('审阅打开模式', () => {
     assert.equal(sidebar.opened[0].address, fileEditAddress('specified-session', 'notes/a.md'))
   })
 
-  it('笔记批注从主面板打不开时：sidebar 未挂载时取 mainView 当前会话并先回到它', async () => {
+  it('笔记审阅从主面板打不开时：sidebar 未挂载时取 mainView 当前会话并先回到它', async () => {
     const sidebar = fakeSidebar(null)
     const nav = fakeNavigation()
     const bridge = createReviewBridge()
@@ -121,7 +121,7 @@ describe('审阅打开模式', () => {
     bridge.attachSessions(fakeSessions(['other-session']) as never)
     const result = await bridge.open(input)
     assert.equal(result.ok, false)
-    assert.equal(result.message, '当前会话不可用（无法打开修订视图）')
+    assert.equal(result.message, '当前会话不可用（无法打开审阅视图）')
     assert.equal(sidebar.opened.length, 0)
   })
 

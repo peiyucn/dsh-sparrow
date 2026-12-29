@@ -12,6 +12,7 @@ interface ToolbarProps {
   readonly t: DeskTranslator
   readonly view: ScheduleViewName
   readonly cursor: Date
+  readonly syncing?: boolean
   readonly lastSyncedAt?: string
   readonly onView: (view: ScheduleViewName) => void
   readonly onStep: (direction: -1 | 1) => void
@@ -57,12 +58,14 @@ export function ScheduleToolbar(props: ToolbarProps): ReactElement {
         ))}
       </div>
       <div className="dsh-desk-schedule-actions">
-        <span className="dsh-desk-schedule-synced">
-          {props.lastSyncedAt === undefined
-            ? t('schedule.neverSynced')
-            : t('schedule.lastSync', {
-                time: `${formatDateLabel(new Date(props.lastSyncedAt), t)} ${formatClock24h(props.lastSyncedAt)}`,
-              })}
+        <span className="dsh-desk-schedule-synced" data-syncing={props.syncing === true ? 'true' : undefined}>
+          {props.syncing === true
+            ? t('schedule.syncing')
+            : props.lastSyncedAt === undefined
+              ? t('schedule.neverSynced')
+              : t('schedule.lastSync', {
+                  time: `${formatDateLabel(new Date(props.lastSyncedAt), t)} ${formatClock24h(props.lastSyncedAt)}`,
+                })}
         </span>
       </div>
     </div>

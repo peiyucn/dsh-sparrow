@@ -30,7 +30,7 @@ describe('审阅入口样式隔离', () => {
     }
   })
 
-  it('头部入口必须收敛为一个单按钮，直接进入统一修订视图', async () => {
+  it('头部入口必须收敛为一个单按钮，直接进入统一审阅视图', async () => {
     const action = await read(ACTION)
     assert.match(action, /className="dsh-desk-review-tool"/u, '入口必须是一个单按钮')
     assert.doesNotMatch(action, /dsh-desk-review-tool-arrow/u, '不再保留下拉箭头')

@@ -25,7 +25,7 @@ function withStorage(run: (values: Map<string, string>, store: Storage) => void)
   }
 }
 
-describe('修订视图模式记忆', () => {
+describe('审阅视图模式记忆', () => {
   it('按地址保存并读取合法模式，未知值回退 undefined', () => {
     withStorage((values) => {
       writeRevisionViewMode('dsh-resource://desk-one-edit/session/s/a.md', 'edit')
