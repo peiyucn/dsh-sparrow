@@ -7,7 +7,7 @@ import { BACKDROP_GRADIENTS, DITHER_SIZE, DITHER_TILE } from './backdrop.js'
 
 export const HEADER_HEIGHT_PX = 76
 
-export const COMPOSER_BLUR = 'blur(16px) saturate(105%) brightness(1.14)'
+export const COMPOSER_BLUR = 'blur(10px) saturate(105%) brightness(1.14)'
 
 export const GLASS_BLUR = 'blur(24px) saturate(170%) brightness(1.04)'
 
@@ -15,11 +15,11 @@ export const BAR_FILL_ALPHA = 0.54
 
 export const BAR_GOLD_PERCENT = 85
 
-export const COMPOSER_VEIL_PERCENT = 62
+export const COMPOSER_VEIL_PERCENT = 46
 
 export const COMPOSER_LIFT_PERCENT = 40
 
-export const COMPOSER_VEIL_PERCENT_LIGHT = 60
+export const COMPOSER_VEIL_PERCENT_LIGHT = 44
 
 export const COMPOSER_CORE_WIDTH_PX = 1.5
 
