@@ -69,7 +69,8 @@ describe('编辑模式对照实时预览接线', () => {
     assert.match(FILE_EDIT_CSS, /\.dsh-desk-edit-modecluster\[data-view='edit'\] \.dsh-desk-edit-modes \{[^}]*flex-basis: 204px[^}]*grid-template-columns: 76px 1fr/u)
     assert.match(FILE_EDIT_CSS, /\.dsh-desk-edit-modecluster\[data-view='edit'\] \.dsh-desk-edit-modes > span\[aria-hidden='true'\]:first-child \{[^}]*transform: translateX\(calc\(76px \+ 2px\)\)/u)
     assert.match(FILE_EDIT_CSS, /\.dsh-desk-edit-modecluster\[data-view='edit'\] \.dsh-desk-edit-modes \[role='tab'\]\[aria-selected='true'\] \{[^}]*padding-right: 56px/u)
-    assert.match(FILE_EDIT_CSS, /\.dsh-desk-edit-compare-check \{[^}]*position: absolute[^}]*right: 3px/u)
+    assert.match(FILE_EDIT_CSS, /\.dsh-desk-edit-compare-check \{[^}]*position: absolute[^}]*right: 3px[^}]*z-index: 2/u,
+      '对勾选项必须压在官方分段按钮（z-index 1）之上，否则点击会被「编辑」tab 吃掉')
     assert.match(FILE_EDIT_CSS, /\.dsh-desk-edit-compare-box \{[^}]*width: 12px[^}]*border: 1px solid currentColor/u)
     assert.match(FILE_EDIT_CSS, /\.dsh-desk-edit-compare-check\[aria-checked='true'\] \.dsh-desk-edit-compare-box \{[^}]*background: var\(--dsw-alias-state-business-primary/u)
   })

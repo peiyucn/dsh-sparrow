@@ -203,6 +203,7 @@ export const FILE_EDIT_HEADER_CSS = `
   position: absolute;
   top: 2px;
   right: 3px;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   gap: 4px;
