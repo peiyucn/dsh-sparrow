@@ -229,6 +229,7 @@ export function NoteReviewTab(props: ReviewProps): ReactElement {
                   t={t}
                   page={data.page}
                   markdownLabels={data.markdownLabels}
+                  documentPath={data.documentPath}
                   containerRef={review.renderRef}
                   onMouseUp={review.handleSelect}
                   onRootChange={setRenderEl}
