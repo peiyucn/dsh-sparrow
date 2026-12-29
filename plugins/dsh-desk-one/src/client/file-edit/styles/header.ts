@@ -182,6 +182,16 @@ export const FILE_EDIT_HEADER_CSS = `
   color: var(--dsw-alias-state-error-primary, #c62828);
   border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #c62828) 45%, transparent);
 }
+.dsh-desk-edit-head .dsh-desk-edit-act-compare[aria-pressed='true'] {
+  color: var(--dsw-alias-state-business-primary, #4176e6);
+  background: var(--dsw-alias-state-business-tertiary, #e8f0fe);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 46%, transparent);
+}
+@media (hover: hover) {
+  .dsh-desk-edit-head .dsh-desk-edit-act-compare[aria-pressed='true']:hover:not(:disabled) {
+    background: var(--dsw-alias-state-business-tertiary, #e8f0fe);
+  }
+}
 
 .dsh-desk-edit-head .dsh-desk-edit-act-primary {
   color: var(--dsw-alias-label-primary-foreground, #fff);
