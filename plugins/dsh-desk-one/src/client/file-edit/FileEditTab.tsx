@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
+import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 import {
-  Button, DiffBlock, IconCloseOutlineRegular, IconEditOutlineRegular, IconQuoteOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
+  Button, DiffBlock, IconCloseOutlineRegular, IconCompareSplitOutlineRegular, IconEditOutlineRegular, IconQuoteOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
   Modal, SegmentedControl, Toast, Tooltip,
   type DiffBlockLabels,
 } from '@deepseek-ai/dsh-client-ui-primitives'
@@ -18,14 +18,17 @@ import type { NotebookApi } from '../notebook/api.js'
 import type { NoteReviewParams, ReviewBridge } from '../notebook/review-bridge.js'
 import { findWorkspaceRootForPath, relativeToWorkspace, type WorkspaceAccess } from '../notebook/workspaces.js'
 import { DeskGlyph } from '../brand.js'
+import { EditMarkdownPreview } from './MarkdownPreview.js'
 import {
   clearEditDraft, readEditDraft, registerEditDraftFlusher, setEditTabDirty, writeEditDraft,
 } from './draft.js'
 import { useEditorGutter } from './useEditorGutter.js'
 import {
-  normalizeRevisionViewMode, resolveRevisionViewMode, revisionNavigationParams, writeRevisionViewMode,
+  normalizeRevisionViewMode, readEditCompare, resolveRevisionViewMode, revisionNavigationParams, writeEditCompare,
+  writeRevisionViewMode,
   type RevisionNavigationParams, type RevisionViewMode,
 } from './revision-types.js'
+import { scrollProgress, scrollTopForProgress } from './scroll-sync.js'
 
 const DRAFT_SAVE_DELAY_MS = 350
 
@@ -124,6 +127,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   const [view, setView] = useState<RevisionViewMode>(() => (
     resolveRevisionViewMode(navParams?.mode, address)
   ))
+  const [compare, setCompare] = useState(() => readEditCompare())
   const [workspaceTick, setWorkspaceTick] = useState(0)
   const [discardArmed, setDiscardArmed] = useState(false)
   const [toasts, setToasts] = useState<readonly RevisionToastState[]>([])
@@ -160,6 +164,44 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
       : [...current, { serial: toastSerialRef.current, text, success: tone === 'success' }])
   }, [])
 
+  const previewRef = useRef<HTMLDivElement | null>(null)
+  const scrollEchoRef = useRef<{ readonly side: 'editor' | 'preview'; readonly top: number } | null>(null)
+  const previewText = useDeferredValue(state.text)
+
+  const syncEditorToPreview = useCallback((): void => {
+    const editor = editorInputRef.current
+    const preview = previewRef.current
+    if (editor === null || preview === null) return
+    const next = scrollTopForProgress(
+      scrollProgress(editor.scrollTop, editor.scrollHeight, editor.clientHeight),
+      preview.scrollHeight,
+      preview.clientHeight,
+    )
+    if (Math.abs(preview.scrollTop - next) < 0.5) return
+    scrollEchoRef.current = { side: 'preview', top: next }
+    preview.scrollTop = next
+  }, [editorInputRef])
+
+  const handlePreviewScroll = useCallback((): void => {
+    const preview = previewRef.current
+    const editor = editorInputRef.current
+    if (preview === null || editor === null) return
+    const echo = scrollEchoRef.current
+    if (echo !== null && echo.side === 'preview' && Math.abs(preview.scrollTop - echo.top) <= 1.5) {
+      scrollEchoRef.current = null
+      return
+    }
+    scrollEchoRef.current = null
+    const next = scrollTopForProgress(
+      scrollProgress(preview.scrollTop, preview.scrollHeight, preview.clientHeight),
+      editor.scrollHeight,
+      editor.clientHeight,
+    )
+    if (Math.abs(editor.scrollTop - next) < 0.5) return
+    scrollEchoRef.current = { side: 'editor', top: next }
+    editor.scrollTop = next
+  }, [editorInputRef])
+
   useEffect(() => {
     if (state.notice === null) return
     const success = state.notice === t('edit.savedNotice')
@@ -181,6 +223,10 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   useEffect(() => {
     writeRevisionViewMode(address, view)
   }, [address, view])
+
+  useEffect(() => {
+    writeEditCompare(compare)
+  }, [compare])
 
   useEffect(() => workspaceAccess.subscribe(() => {
     setWorkspaceTick(value => value + 1)
@@ -280,6 +326,28 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     observer.observe(input)
     return () => { observer.disconnect() }
   }, [view, state.phase, syncGutter])
+
+  useEffect(() => {
+    if (!compare || view !== 'edit' || state.phase !== 'ready') return
+    const input = editorInputRef.current
+    if (input === null) return
+    const onScroll = (): void => {
+      const echo = scrollEchoRef.current
+      if (echo !== null && echo.side === 'editor' && Math.abs(input.scrollTop - echo.top) <= 1.5) {
+        scrollEchoRef.current = null
+        return
+      }
+      scrollEchoRef.current = null
+      syncEditorToPreview()
+    }
+    input.addEventListener('scroll', onScroll, { passive: true })
+    return () => { input.removeEventListener('scroll', onScroll) }
+  }, [compare, editorInputRef, state.phase, syncEditorToPreview, view])
+
+  useLayoutEffect(() => {
+    if (!compare || view !== 'edit' || state.phase !== 'ready') return
+    syncEditorToPreview()
+  }, [compare, previewText, state.phase, syncEditorToPreview, view])
 
 
   useEffect(() => {
@@ -664,6 +732,16 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                   : dirty
                     ? <span className="dsh-desk-edit-status" data-state="unsaved">{t('edit.unsaved')}</span>
                     : null}
+                <Tooltip label={t('edit.comparePreview')} side="bottom" delayMs={400}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="dsh-desk-edit-act dsh-desk-edit-act-outline dsh-desk-edit-act-compare"
+                    icon={<IconCompareSplitOutlineRegular />}
+                    aria-pressed={compare}
+                    onClick={() => { setCompare(enabled => !enabled) }}
+                  >{t('edit.compare')}</Button>
+                </Tooltip>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -742,7 +820,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
         : (
             <>
               {renderHeader()}
-              <div className="dsh-desk-edit-body">
+              <div className="dsh-desk-edit-body" data-compare={compare ? 'true' : undefined}>
                 <div className="dsh-desk-edit-shell">
                   <div
                     ref={gutterRef}
@@ -765,6 +843,17 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                     onKeyDown={onEditorKeyDown}
                   />
                 </div>
+                {compare
+                  ? (
+                      <EditMarkdownPreview
+                        t={t}
+                        text={previewText}
+                        absolutePath={state.absolutePath}
+                        containerRef={previewRef}
+                        onScroll={handlePreviewScroll}
+                      />
+                    )
+                  : null}
               </div>
             </>
           )}
