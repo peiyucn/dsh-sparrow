@@ -4,6 +4,28 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 All notable changes to `dsh-desk-one` are documented here. The format follows Keep a Changelog and the version numbers mirror the official DSH release line.
 
+## [0.4.1-alpha.1] - 2026-12-30
+
+### Added
+
+- The Note review list now shows a `.md` / `.markdown` / `.txt` suffix badge beside each title and a separate modification-time column (local time, to the minute).
+
+### Fixed
+
+- Annotation buttons, composers and existing cards in Note review previews are no longer covered by sticky code-block headers.
+- Conversations started from **Talk to Me**, note review or workspace file browsing now keep the tools they need; with a default Chat session they no longer drop into a Chat-only conversation.
+- Opening a note from the Note review list now reuses an existing review conversation when available or starts a new one, instead of taking over the conversation you are in.
+- Switching calendar views or date ranges no longer resets Schedule's automatic sync timer.
+- The session activity popover on the task board now stays next to the clicked session chip: it flips above when there is more room, uses the available height, and repositions when you switch between linked sessions.
+
+### Improved
+
+- Renamed Note annotations to **Note review**, Revision mode to **Review mode**, and the related entry, view and close labels.
+- Schedule now auto-syncs every 5 minutes while visible; returning to it after more than a minute, refocusing the window, coming back into view or reconnecting catches up right away, and the toolbar shows **Syncing…** while a sync runs.
+- Edit mode no longer offers **Split** for `.txt` files; Markdown files keep the side-by-side live preview.
+- Adding a workspace inside the DSH installation directory now asks for confirmation first and explains that updating DSH may remove files stored there.
+- Adapted to official dsh 0.4.1-alpha.1 (web and desktop); earlier 0.4.0 releases are no longer supported.
+
 ## [0.4.0-rc.1.1] - 2026-12-29
 
 ### Added
