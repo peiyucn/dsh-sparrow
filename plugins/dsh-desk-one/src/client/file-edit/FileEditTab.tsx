@@ -1,7 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 import {
-  Button, DiffBlock, IconCheckOutlineRegular, IconCloseOutlineRegular, IconEditOutlineRegular,
-  IconQuoteOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
+  Button, DiffBlock, IconCloseOutlineRegular, IconCompareSplitOutlineRegular, IconEditOutlineRegular, IconQuoteOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
   Modal, SegmentedControl, Toast, Tooltip,
   type DiffBlockLabels,
 } from '@deepseek-ai/dsh-client-ui-primitives'
@@ -716,34 +715,14 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
         <DeskGlyph size={18} strokeWidth={2} tone="brand" />
       </span>
       <span className="dsh-desk-edit-brandlabel">{t('edit.revisionMode')}</span>
-      <div className="dsh-desk-edit-modecluster" data-view={view}>
-        <SegmentedControl<RevisionViewMode>
-          id={modeId}
-          className={`dsh-desk-edit-modes dsh-desk-edit-modes-${view}`}
-          label={t('edit.modeLabel')}
-          value={view}
-          options={modeOptions}
-          onChange={changeMode}
-        />
-        {view === 'edit'
-          ? (
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={compare}
-                aria-label={t('edit.comparePreview')}
-                title={t('edit.comparePreview')}
-                className="dsh-desk-edit-compare-check"
-                onClick={() => { setCompare(enabled => !enabled) }}
-              >
-                <span className="dsh-desk-edit-compare-box" aria-hidden="true">
-                  {compare ? <IconCheckOutlineRegular size={10} /> : null}
-                </span>
-                <span>{t('edit.compare')}</span>
-              </button>
-            )
-          : null}
-      </div>
+      <SegmentedControl<RevisionViewMode>
+        id={modeId}
+        className={`dsh-desk-edit-modes dsh-desk-edit-modes-${view}`}
+        label={t('edit.modeLabel')}
+        value={view}
+        options={modeOptions}
+        onChange={changeMode}
+      />
       <div className="dsh-desk-edit-actions">
         {view === 'edit'
           ? (
@@ -753,6 +732,16 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                   : dirty
                     ? <span className="dsh-desk-edit-status" data-state="unsaved">{t('edit.unsaved')}</span>
                     : null}
+                <Tooltip label={t('edit.comparePreview')} side="bottom" delayMs={400}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="dsh-desk-edit-act dsh-desk-edit-act-outline dsh-desk-edit-act-compare"
+                    icon={<IconCompareSplitOutlineRegular />}
+                    aria-pressed={compare}
+                    onClick={() => { setCompare(enabled => !enabled) }}
+                  >{t('edit.compare')}</Button>
+                </Tooltip>
                 <Button
                   variant="ghost"
                   size="sm"

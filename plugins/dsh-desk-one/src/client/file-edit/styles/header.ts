@@ -182,69 +182,15 @@ export const FILE_EDIT_HEADER_CSS = `
   color: var(--dsw-alias-state-error-primary, #c62828);
   border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #c62828) 45%, transparent);
 }
-.dsh-desk-edit-modecluster {
-  position: relative;
-  display: flex;
-  flex: none;
-  align-items: center;
-}
-.dsh-desk-edit-modecluster[data-view='edit'] .dsh-desk-edit-modes {
-  flex-basis: 204px;
-  grid-template-columns: 76px 1fr;
-}
-.dsh-desk-edit-modecluster[data-view='edit'] .dsh-desk-edit-modes > span[aria-hidden='true']:first-child {
-  width: calc(100% - 4px - 2px - 76px);
-  transform: translateX(calc(76px + 2px));
-}
-.dsh-desk-edit-modecluster[data-view='edit'] .dsh-desk-edit-modes [role='tab'][aria-selected='true'] {
-  padding-right: 56px;
-}
-.dsh-desk-edit-compare-check {
-  position: absolute;
-  top: 2px;
-  right: 3px;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
+.dsh-desk-edit-head .dsh-desk-edit-act-compare[aria-pressed='true'] {
   color: var(--dsw-alias-state-business-primary, #4176e6);
-  font: inherit;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-  cursor: pointer;
+  background: var(--dsw-alias-state-business-tertiary, #e8f0fe);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 46%, transparent);
 }
-.dsh-desk-edit-compare-check:hover {
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #4176e6) 12%, transparent);
-}
-.dsh-desk-edit-compare-check:focus-visible {
-  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary, #4176e6));
-  outline-offset: 1px;
-}
-.dsh-desk-edit-compare-box {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 12px;
-  height: 12px;
-  border: 1px solid currentColor;
-  border-radius: 3px;
-  color: inherit;
-}
-.dsh-desk-edit-compare-check[aria-checked='true'] .dsh-desk-edit-compare-box {
-  background: var(--dsw-alias-state-business-primary, #4176e6);
-  border-color: var(--dsw-alias-state-business-primary, #4176e6);
-  color: var(--dsw-alias-label-primary-foreground, #fff);
-}
-.dsh-desk-edit-compare-check svg {
-  display: block;
+@media (hover: hover) {
+  .dsh-desk-edit-head .dsh-desk-edit-act-compare[aria-pressed='true']:hover:not(:disabled) {
+    background: var(--dsw-alias-state-business-tertiary, #e8f0fe);
+  }
 }
 
 .dsh-desk-edit-head .dsh-desk-edit-act-primary {
