@@ -15,11 +15,11 @@ export const BAR_FILL_ALPHA = 0.54
 
 export const BAR_GOLD_PERCENT = 85
 
-export const COMPOSER_VEIL_PERCENT = 46
+export const COMPOSER_VEIL_PERCENT = 32
 
 export const COMPOSER_LIFT_PERCENT = 40
 
-export const COMPOSER_VEIL_PERCENT_LIGHT = 44
+export const COMPOSER_VEIL_PERCENT_LIGHT = 32
 
 export const COMPOSER_CORE_WIDTH_PX = 1.5
 
