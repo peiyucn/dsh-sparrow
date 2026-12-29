@@ -2,7 +2,7 @@ export const REVIEW_INLINE_CSS = `.dsh-desk-review-inline-layer {
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 5;
+  z-index: 10;
   pointer-events: none;
 }
 .dsh-desk-review-inline-card {
