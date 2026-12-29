@@ -100,6 +100,36 @@ function RecordDialog(props: {
 }
 
 
+function InstallationDirectoryDialog({ page }: { readonly page: NotebookPageController }): ReactElement | null {
+  const { t } = page
+  if (page.installationDirectoryPrompt === null) return null
+  return (
+    <Modal
+      open
+      onClose={() => page.answerInstallationDirectory(false)}
+      title={t('notebook.installationDirectoryTitle')}
+      closeLabel={t('notebook.close')}
+      className="dsh-desk-notebook-installationdialog"
+      footer={(
+        <div className="dsh-desk-notebook-installationactions">
+          <Button variant="ghost" size="sm" onClick={() => page.answerInstallationDirectory(false)}>
+            {t('notebook.cancel')}
+          </Button>
+          <Button variant="primary" size="sm" onClick={() => page.answerInstallationDirectory(true)}>
+            {t('notebook.installationDirectoryProceed')}
+          </Button>
+        </div>
+      )}
+    >
+      <div className="dsh-desk-notebook-record">
+        <p className="dsh-desk-notebook-installationmsg">{t('notebook.installationDirectoryBody')}</p>
+        <p className="dsh-desk-notebook-recordpath">{page.installationDirectoryPrompt}</p>
+      </div>
+    </Modal>
+  )
+}
+
+
 function Row({ page, row, onOpen }: {
   readonly page: NotebookPageController
   readonly row: NotebookRow
@@ -321,6 +351,7 @@ export function NotebookView({ page }: { readonly page: NotebookPageController }
             </div>
           )}
       <RecordDialog page={page} record={record} onClose={() => setRecord(null)} />
+      <InstallationDirectoryDialog page={page} />
     </div>
   )
 }

@@ -106,5 +106,7 @@ export function useNotebookPage(input: {
     setPage,
     openPage: actions.openPage,
     deleteHistory: actions.deleteHistory,
+    installationDirectoryPrompt: actions.installationDirectoryPrompt,
+    answerInstallationDirectory: actions.answerInstallationDirectory,
   }
 }

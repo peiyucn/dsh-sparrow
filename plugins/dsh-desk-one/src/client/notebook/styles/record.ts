@@ -11,6 +11,22 @@ export const NOTEBOOK_RECORD_CSS = `
 .dsh-desk-notebook-recorddialog {
   width: min(560px, 100%);
 }
+.dsh-desk-notebook-installationdialog {
+  width: min(440px, 100%);
+}
+.dsh-desk-notebook-installationmsg {
+  margin: 0;
+  color: var(--dsw-alias-label-primary, #1f2329);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.dsh-desk-notebook-installationactions {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .dsh-desk-notebook-record {
   display: flex;
   flex-direction: column;

@@ -1,6 +1,6 @@
 
 
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { DeskTranslator } from '../../app/types.js'
 import { messageOf } from '../../app/utils.js'
 import type { NotebookApi } from '../api.js'
@@ -19,6 +19,9 @@ export interface NotebookActions {
   readonly editWorkspace: () => Promise<void>
   readonly openPage: (path: string) => Promise<void>
   readonly deleteHistory: (id: string) => Promise<void>
+
+  readonly installationDirectoryPrompt: string | null
+  readonly answerInstallationDirectory: (accept: boolean) => void
 }
 
 
@@ -35,6 +38,27 @@ export function useNotebookActions(input: {
   const { t, notebook, workspaceAccess, library, onOpenReview, onOpenBrowser, resetView } = input
   const { workspace, workspaceRootPath, rootPath, reload, setState, setHistory, setError, setNotice, setBusy } = library
 
+  const [installationDirectoryPrompt, setInstallationDirectoryPrompt] = useState<string | null>(null)
+  const installationDirectoryAnswer = useRef<((accept: boolean) => void) | undefined>(undefined)
+  const confirmInstallationDirectory = useCallback((path: string): Promise<boolean> => {
+    installationDirectoryAnswer.current?.(false)
+    return new Promise<boolean>((resolve) => {
+      installationDirectoryAnswer.current = resolve
+      setInstallationDirectoryPrompt(path)
+    })
+  }, [])
+  const answerInstallationDirectory = useCallback((accept: boolean): void => {
+    const resolve = installationDirectoryAnswer.current
+    installationDirectoryAnswer.current = undefined
+    setInstallationDirectoryPrompt(null)
+    resolve?.(accept)
+  }, [])
+  useEffect(() => () => {
+    const resolve = installationDirectoryAnswer.current
+    installationDirectoryAnswer.current = undefined
+    resolve?.(false)
+  }, [])
+
 
   const openFolder = useCallback(async (): Promise<void> => {
     setBusy(true)
@@ -42,7 +66,7 @@ export function useNotebookActions(input: {
     try {
       const target = workspace ?? workspaceAccess.list()[0]
       if (target === undefined) {
-        const created = await workspaceAccess.createFromPicker()
+        const created = await workspaceAccess.createFromPicker(confirmInstallationDirectory)
         if (created === null) return
         const createdResult = await onOpenBrowser(created.workspaceId)
         if (!createdResult.ok) setNotice(createdResult.message ?? t('review.openFailed'))
@@ -55,7 +79,7 @@ export function useNotebookActions(input: {
     } finally {
       setBusy(false)
     }
-  }, [onOpenBrowser, setBusy, setError, setNotice, t, workspace, workspaceAccess])
+  }, [confirmInstallationDirectory, onOpenBrowser, setBusy, setError, setNotice, t, workspace, workspaceAccess])
 
   const chooseRoot = useCallback(async (path: string): Promise<void> => {
     setBusy(true)
@@ -73,14 +97,14 @@ export function useNotebookActions(input: {
   const pickNewWorkspace = useCallback(async (): Promise<void> => {
     setBusy(true)
     try {
-      const created = await workspaceAccess.createFromPicker()
+      const created = await workspaceAccess.createFromPicker(confirmInstallationDirectory)
       if (created !== null) await chooseRoot(created.path)
     } catch (cause) {
       setError(messageOf(cause))
     } finally {
       setBusy(false)
     }
-  }, [chooseRoot, setBusy, setError, workspaceAccess])
+  }, [chooseRoot, confirmInstallationDirectory, setBusy, setError, workspaceAccess])
 
 
   const switchTo = useCallback(async (next: WorkspacePathView): Promise<void> => {
@@ -150,5 +174,7 @@ export function useNotebookActions(input: {
     editWorkspace,
     openPage,
     deleteHistory,
+    installationDirectoryPrompt,
+    answerInstallationDirectory,
   }
 }

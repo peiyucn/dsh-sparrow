@@ -156,4 +156,86 @@ describe('工作区访问：双快照订阅与官方编辑入口', () => {
     assert.deepEqual(access.list(), [])
     assert.equal(access.editWorkspace('w1'), false)
   })
+
+  it('安装目录内的目录被拒后先询问，再带 acceptInstallationDirectory 重试', async () => {
+    const calls: Array<{ readonly path: string; readonly acceptInstallationDirectory?: boolean }> = []
+    const service = {
+      list: {
+        getSnapshot: () => ({ items: [], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null }),
+        subscribe: () => () => {},
+      },
+      environments: { getSnapshot: () => [], subscribe: () => () => {} },
+      create: async (input: { readonly path: string; readonly acceptInstallationDirectory?: boolean }) => {
+        calls.push({ ...input })
+        if (input.acceptInstallationDirectory !== true) {
+          throw Object.assign(new Error('workspace create failed'), {
+            name: 'WorkspaceCreateError',
+            rpcError: {
+              code: 'workspace/installation-directory',
+              message: `"${input.path}" is inside the installation directory`,
+              details: { path: input.path },
+            },
+          })
+        }
+        return workspaceItem('w-install', 'e-install', input.path, 'install')
+      },
+    }
+    const access = createWorkspaceAccess()
+    access.attach(service as never)
+    const detach = access.attachNavigation({
+      pickDirectory: async () => '/install/notes',
+      editProject: () => {},
+    } as never)
+    const prompts: string[] = []
+    assert.equal(await access.createFromPicker(async (path) => {
+      prompts.push(path)
+      return false
+    }), null)
+    assert.deepEqual(calls, [{ path: '/install/notes' }])
+    assert.deepEqual(await access.createFromPicker(async (path) => {
+      prompts.push(path)
+      return true
+    }), { workspaceId: 'w-install', title: 'install', path: '/install/notes', roots: ['/install/notes'] })
+    assert.deepEqual(calls, [
+      { path: '/install/notes' },
+      { path: '/install/notes' },
+      { path: '/install/notes', acceptInstallationDirectory: true },
+    ])
+    assert.deepEqual(prompts, ['/install/notes', '/install/notes'])
+    detach()
+  })
+
+  it('非安装目录拒绝原样抛出，不弹确认', async () => {
+    const service = {
+      list: {
+        getSnapshot: () => ({ items: [], archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null }),
+        subscribe: () => () => {},
+      },
+      environments: { getSnapshot: () => [], subscribe: () => () => {} },
+      create: async () => {
+        throw Object.assign(new Error('invalid path'), {
+          name: 'WorkspaceCreateError',
+          rpcError: { code: 'workspace/invalid-path', message: 'invalid path', details: { path: '/bad' } },
+        })
+      },
+    }
+    const access = createWorkspaceAccess()
+    access.attach(service as never)
+    const detach = access.attachNavigation({
+      pickDirectory: async () => '/bad',
+      editProject: () => {},
+    } as never)
+    let prompted = 0
+    await assert.rejects(
+      access.createFromPicker(async () => {
+        prompted += 1
+        return true
+      }),
+      (error: { readonly name?: string; readonly rpcError?: { readonly code?: string } }) => (
+        error.name === 'WorkspaceCreateError' && error.rpcError?.code === 'workspace/invalid-path'
+      ),
+    )
+    assert.equal(prompted, 0)
+    detach()
+  })
 })

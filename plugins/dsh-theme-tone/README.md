@@ -10,7 +10,7 @@ Tone skins for DSH's built-in light and dark themes — a DeepSeek Harness (DSH)
 
 ## Requirements
 
-- DSH >=0.4.0-rc.1 <0.4.1-0
+- DSH >=0.4.1-alpha.1 <0.4.2-0
 - Node.js ^24.22.3 || >=26.13.1, matching DSH 0.4
 
 ## Install

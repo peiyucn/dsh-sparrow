@@ -98,10 +98,13 @@ describe('文件编辑宿主服务', () => {
     })
     assert.deepEqual(result, { absolutePath: '/ws/a.md', version: 'v2' })
     assert.equal(calls.writes.length, 1)
-    const [target, content, expected, signal, sandboxPolicy] = calls.writes[0]
+    const [target, content, options, signal, sandboxPolicy] = calls.writes[0]
     assert.deepEqual(target, { path: '/ws/a.md' })
     assert.equal(content, '\uFEFFx\r\ny\r\n')
-    assert.deepEqual(expected, { kind: 'replaceIfVersion', version: 'v1' })
+    assert.deepEqual(options, {
+      createMode: 0o644,
+      expected: { kind: 'replaceIfVersion', version: 'v1' },
+    })
     assert.equal(signal, undefined)
     assert.equal(sandboxPolicy, policy)
   })
