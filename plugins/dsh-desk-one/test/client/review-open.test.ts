@@ -42,19 +42,32 @@ function fakeWorkspaces() {
   return { list: { getSnapshot: () => ({ archivedSessionIds: [], items: [{ workspaceId: 'w1', path: '/ws' }] }) } }
 }
 
-function fakeNavigation() {
+function fakeNavigation(omitOpenWorkspace = false) {
   const calls: string[] = []
   let workspaceCallback: ((sessionId: string) => void) | undefined
+  let openWorkspaceOptions: unknown
+  let startSessionWorkspaceId: unknown
+  let startSessionOptions: unknown
   return {
     calls,
     openSession: (sessionId: string) => { calls.push('openSession:' + sessionId) },
-    openWorkspace: async (_workspaceId: string, beforeOpen?: (sessionId: string) => void) => {
-      calls.push('openWorkspace')
-      workspaceCallback = beforeOpen
-      beforeOpen?.('created-session')
+    openWorkspace: omitOpenWorkspace
+      ? undefined
+      : async (_workspaceId: string, beforeOpen?: (sessionId: string) => void, options?: unknown) => {
+          calls.push('openWorkspace')
+          openWorkspaceOptions = options
+          workspaceCallback = beforeOpen
+          beforeOpen?.('created-session')
+        },
+    startSession: (workspaceId?: string, options?: unknown) => {
+      calls.push('startSession')
+      startSessionWorkspaceId = workspaceId
+      startSessionOptions = options
     },
-    startSession: () => { calls.push('startSession') },
     get workspaceCallback() { return workspaceCallback },
+    get openWorkspaceOptions() { return openWorkspaceOptions },
+    get startSessionWorkspaceId() { return startSessionWorkspaceId },
+    get startSessionOptions() { return startSessionOptions },
   }
 }
 
@@ -123,6 +136,7 @@ describe('审阅打开模式', () => {
     const result = await bridge.open(input, { mode: 'new' })
     assert.equal(result.ok, true)
     assert.deepEqual(nav.calls, ['openWorkspace'])
+    assert.deepEqual(nav.openWorkspaceOptions, { agentPreset: 'ptc' })
     assert.equal(sidebar.opened.length, 1)
     assert.equal(sidebar.opened[0].kind, FILE_EDIT_TAB_KIND)
     assert.equal(sidebar.opened[0].address, fileEditAddress('created-session', '/ws/notes/a.md'))
@@ -161,5 +175,34 @@ describe('审阅打开模式', () => {
     assert.deepEqual(nav.calls, ['openWorkspace'])
     assert.equal((sidebar.opened[0].params as Record<string, unknown>).mode, 'annotate')
     assert.equal((sidebar.opened[0].params as Record<string, unknown>).markOnOpen, true)
+  })
+
+  it('没有 openWorkspace 时用 startSession 新建批注会话，并显式带智能体预设', async () => {
+    const sidebar = fakeSidebar()
+    const nav = fakeNavigation(true)
+    const bridge = createReviewBridge()
+    bridge.attachSidebar(sidebar as never)
+    bridge.attachSessions(fakeSessions([]) as never)
+    bridge.attachWorkspaces(fakeWorkspaces() as never)
+    bridge.attachNavigation(nav as never)
+    const result = await bridge.open(input, { mode: 'new' })
+    assert.equal(result.ok, true)
+    assert.deepEqual(nav.calls, ['startSession'])
+    assert.equal(nav.startSessionWorkspaceId, 'w1')
+    assert.deepEqual(nav.startSessionOptions, { agentPreset: 'ptc' })
+  })
+
+  it('打开工作区文件浏览器时用带智能体预设的新会话', async () => {
+    const sidebar = fakeSidebar()
+    const nav = fakeNavigation()
+    const bridge = createReviewBridge()
+    bridge.attachSidebar(sidebar as never)
+    bridge.attachNavigation(nav as never)
+    const result = await bridge.openFilesBrowser('w1')
+    assert.equal(result.ok, true)
+    assert.deepEqual(nav.calls, ['startSession'])
+    assert.equal(nav.startSessionWorkspaceId, 'w1')
+    assert.deepEqual(nav.startSessionOptions, { agentPreset: 'ptc' })
+    assert.equal(sidebar.opened[0]?.kind, 'files')
   })
 })

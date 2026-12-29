@@ -19,6 +19,7 @@ import type { NoteReviewParams, ReviewBridge } from '../notebook/review-bridge.j
 import { findWorkspaceRootForPath, relativeToWorkspace, type WorkspaceAccess } from '../notebook/workspaces.js'
 import { DeskGlyph } from '../brand.js'
 import { EditMarkdownPreview } from './MarkdownPreview.js'
+import { isMarkdownPath } from './preview.js'
 import {
   clearEditDraft, readEditDraft, registerEditDraftFlusher, setEditTabDirty, writeEditDraft,
 } from './draft.js'
@@ -128,6 +129,8 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     resolveRevisionViewMode(navParams?.mode, address)
   ))
   const [compare, setCompare] = useState(() => readEditCompare())
+  const compareAvailable = isMarkdownPath(state.absolutePath || targetPath || '')
+  const showCompare = compare && compareAvailable
   const [workspaceTick, setWorkspaceTick] = useState(0)
   const [discardArmed, setDiscardArmed] = useState(false)
   const [toasts, setToasts] = useState<readonly RevisionToastState[]>([])
@@ -328,7 +331,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   }, [view, state.phase, syncGutter])
 
   useEffect(() => {
-    if (!compare || view !== 'edit' || state.phase !== 'ready') return
+    if (!showCompare || view !== 'edit' || state.phase !== 'ready') return
     const input = editorInputRef.current
     if (input === null) return
     const onScroll = (): void => {
@@ -342,12 +345,12 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     }
     input.addEventListener('scroll', onScroll, { passive: true })
     return () => { input.removeEventListener('scroll', onScroll) }
-  }, [compare, editorInputRef, state.phase, syncEditorToPreview, view])
+  }, [editorInputRef, showCompare, state.phase, syncEditorToPreview, view])
 
   useLayoutEffect(() => {
-    if (!compare || view !== 'edit' || state.phase !== 'ready') return
+    if (!showCompare || view !== 'edit' || state.phase !== 'ready') return
     syncEditorToPreview()
-  }, [compare, previewText, state.phase, syncEditorToPreview, view])
+  }, [previewText, showCompare, state.phase, syncEditorToPreview, view])
 
 
   useEffect(() => {
@@ -732,16 +735,20 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                   : dirty
                     ? <span className="dsh-desk-edit-status" data-state="unsaved">{t('edit.unsaved')}</span>
                     : null}
-                <Tooltip label={t('edit.comparePreview')} side="bottom" delayMs={400}>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="dsh-desk-edit-act dsh-desk-edit-act-outline dsh-desk-edit-act-compare"
-                    icon={<IconCompareSplitOutlineRegular />}
-                    aria-pressed={compare}
-                    onClick={() => { setCompare(enabled => !enabled) }}
-                  >{t('edit.compare')}</Button>
-                </Tooltip>
+                {compareAvailable
+                  ? (
+                      <Tooltip label={t('edit.comparePreview')} side="bottom" delayMs={400}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="dsh-desk-edit-act dsh-desk-edit-act-outline dsh-desk-edit-act-compare"
+                          icon={<IconCompareSplitOutlineRegular />}
+                          aria-pressed={compare}
+                          onClick={() => { setCompare(enabled => !enabled) }}
+                        >{t('edit.compare')}</Button>
+                      </Tooltip>
+                    )
+                  : null}
                 <Button
                   variant="ghost"
                   size="sm"
@@ -843,7 +850,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
                     onKeyDown={onEditorKeyDown}
                   />
                 </div>
-                {compare
+                {showCompare
                   ? (
                       <EditMarkdownPreview
                         t={t}

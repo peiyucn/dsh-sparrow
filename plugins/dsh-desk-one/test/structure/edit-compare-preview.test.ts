@@ -49,6 +49,18 @@ describe('编辑模式对照实时预览接线', () => {
     assert.match(tab, /syncEditorToPreview\(\)/u)
   })
 
+  it('对照只对 Markdown 文件开放，.txt 隐藏按钮且不渲染预览', async () => {
+    const tab = await read('src/client/file-edit/FileEditTab.tsx')
+    const preview = await read('src/client/file-edit/preview.ts')
+    assert.match(preview, /export function isMarkdownPath\(path: string\): boolean/u)
+    assert.match(preview, /isMarkdownPath\(path\)/u)
+    assert.match(tab, /const compareAvailable = isMarkdownPath\(state\.absolutePath \|\| targetPath \|\| ''\)/u)
+    assert.match(tab, /const showCompare = compare && compareAvailable/u)
+    assert.match(tab, /\{compareAvailable\s*\?\s*\(\s*<Tooltip label=\{t\('edit\.comparePreview'\)\}/u)
+    assert.match(tab, /\{showCompare\s*\?\s*\(\s*<EditMarkdownPreview/u)
+    assert.match(tab, /if \(!showCompare \|\| view !== 'edit' \|\| state\.phase !== 'ready'\) return/u)
+  })
+
   it('对照分栏样式与其他玻璃互不依赖：编辑壳与预览并排、预览可滚动并沿用文档字号', async () => {
     assert.match(FILE_EDIT_CSS, /\.dsh-desk-edit-body\[data-compare='true'\] \{[^}]*flex-direction: row[^}]*gap: 8px/u)
     assert.match(FILE_EDIT_CSS, /\.dsh-desk-edit-preview \{[^}]*overflow-y: auto[^}]*border: 0\.5px solid[^}]*font-size: var\(--dsh-content-font-size, 14px\)/u)

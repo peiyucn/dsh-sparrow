@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { DeskTranslator } from '../../app/types.js'
 import { messageOf } from '../../app/utils.js'
 import type { NotebookApi } from '../api.js'
-import type { ReviewOpenInput, ReviewOpenResult } from '../review-bridge.js'
+import type { ReviewOpenInput, ReviewOpenOptions, ReviewOpenResult } from '../review-bridge.js'
 import { joinUnderRoot, relativeToWorkspace, type WorkspaceAccess, type WorkspacePathView } from '../workspaces.js'
 import type { NotebookLibrary } from './useNotebookLibrary.js'
 
@@ -30,7 +30,7 @@ export function useNotebookActions(input: {
   readonly notebook: NotebookApi
   readonly workspaceAccess: WorkspaceAccess
   readonly library: NotebookLibrary
-  readonly onOpenReview: (input: ReviewOpenInput) => Promise<ReviewOpenResult>
+  readonly onOpenReview: (input: ReviewOpenInput, options?: ReviewOpenOptions) => Promise<ReviewOpenResult>
   readonly onOpenBrowser: (workspaceId: string) => Promise<ReviewOpenResult>
 
   readonly resetView: () => void
@@ -143,7 +143,7 @@ export function useNotebookActions(input: {
         fileId: file.id,
         workspaceId: workspace.workspaceId,
         ...absolutePath === undefined ? {} : { absolutePath },
-      })
+      }, { mode: 'reuse' })
       if (!result.ok) setNotice(result.message ?? t('review.openFailed'))
     } catch (cause) {
       setNotice(messageOf(cause))

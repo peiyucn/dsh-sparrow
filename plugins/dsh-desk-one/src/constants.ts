@@ -64,6 +64,8 @@ export const PANEL_IDS = {
 export const PANEL_ORDER = 30
 export const LOCALE_NAMESPACE = 'desk-one' as const
 
+export const DESK_AGENT_PRESET = 'ptc'
+
 
 export const DOMAIN_NAME = 'desk_one'
 export const DOMAIN_VERSION = 1

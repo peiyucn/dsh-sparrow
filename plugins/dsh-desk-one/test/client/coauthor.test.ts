@@ -22,7 +22,7 @@ describe('和 DSH 一起 bridge', () => {
     assert.equal(bridge.start('帮我记一条便签：'), true)
     assert.deepEqual(calls, [{
       workspaceId: undefined,
-      options: { prompt: '帮我记一条便签：', whenDraftExists: 'append' },
+      options: { prompt: '帮我记一条便签：', whenDraftExists: 'append', agentPreset: 'ptc' },
     }])
     detach()
   })

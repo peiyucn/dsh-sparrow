@@ -6,6 +6,10 @@ export interface PreviewDocument {
   readonly body: string
 }
 
+export function isMarkdownPath(path: string): boolean {
+  return /\.(?:md|markdown)$/iu.test(path)
+}
+
 function unquote(value: string): string {
   const trimmed = value.trim()
   if (trimmed.length >= 2) {
@@ -18,7 +22,7 @@ function unquote(value: string): string {
 
 export function previewDocument(raw: string, path: string): PreviewDocument {
   const text = raw.replace(/\r\n/g, '\n')
-  if (!/\.(?:md|markdown)$/iu.test(path) || !text.startsWith('---\n')) return { fields: [], body: text }
+  if (!isMarkdownPath(path) || !text.startsWith('---\n')) return { fields: [], body: text }
   const end = text.indexOf('\n---\n', 3)
   if (end < 0) return { fields: [], body: text }
   const fields: NotebookField[] = []

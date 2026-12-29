@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react'
 import type { DeskTranslator } from '../../app/types.js'
 import { NOTEBOOK_HISTORY_WARN_BYTES } from '../../../constants.js'
 import type { NotebookApi } from '../api.js'
-import type { ReviewOpenInput, ReviewOpenResult } from '../review-bridge.js'
+import type { ReviewOpenInput, ReviewOpenOptions, ReviewOpenResult } from '../review-bridge.js'
 import type { WorkspaceAccess } from '../workspaces.js'
 import type { NotebookMode, NotebookPageController } from '../page-types.js'
 import { useNotebookActions } from './useNotebookActions.js'
@@ -19,7 +19,7 @@ export function useNotebookPage(input: {
   readonly active: boolean
   readonly notebook: NotebookApi
   readonly workspaceAccess: WorkspaceAccess
-  readonly onOpenReview: (input: ReviewOpenInput) => Promise<ReviewOpenResult>
+  readonly onOpenReview: (input: ReviewOpenInput, options?: ReviewOpenOptions) => Promise<ReviewOpenResult>
   readonly onOpenBrowser: (workspaceId: string) => Promise<ReviewOpenResult>
 }): NotebookPageController {
   const { t, active, notebook, workspaceAccess, onOpenReview, onOpenBrowser } = input

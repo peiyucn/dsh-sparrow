@@ -30,9 +30,15 @@
 - **展示**：`SessionActivityPopover` 用 `jobDisplayName`（非空 description → 非空 label → id）作名称；kind 显示为小徽标；进度与终态 detail 可见；状态文案后追加 `jobElapsedMs` + 现有 `formatDuration`：`running/stopping` 用 `now - startedAt`，有 `finishedAt` 时优先用结束时间，非法 / 不一致时间不显示耗时；有 `exitCode` 时显示退出码。未知 job 状态仍回退原始状态文本。整行 `title` 保留说明、原 label（名称不同时）与 detail，便于查看完整内容。运行中耗时按本次渲染时刻计算（随任务快照更新重新渲染），没有独立的秒级定时刷新。
 - **能力取舍**：只做只读摘要与点击打开所属会话，不采用 `IJobs.observe`（实时输出订阅、引用计数清理与展示范围与官方任务面板重叠），也不采用 `IJobs.kill`（变更操作需要权限 / 确认设计）；没有终止、detach / 前台切换或输出查看器。官方 `dsh-client-ui-jobs` 未公开可复用的内部展示组件，因此只复用其公开类型 / 服务，不导入内部模块。
 
+## 4. 会话智能体预设（2026-12-29）
+
+- **背景**：DSH `0.4.1-alpha.1` 会话模式简化为 Agent / Chat；Chat 预设只放行 `web_search` / `web_fetch`，不含 `desk_*` 工具与文件编辑工具（官方 `web-app/presets/chat.patch.yml`）。Desk One 的预填提示词依赖 `desk_*`，批注流程依赖文件编辑，不能静默落到 Chat 预设。
+- **行为**：`coauthor.start` 的「和我说」提示、批注页 / 显式新会话的新建批注会话，以及 `openFilesBrowser` 打开工作区文件的新会话，创建时显式传 `agentPreset: 'ptc'`（`src/constants.ts` 的 `DESK_AGENT_PRESET`）；使用官方 `StartSessionOptions.agentPreset` 与 `UiWorkspace.openWorkspace(workspaceId, beforeOpen, { agentPreset })` 公开参数。笔记页列表点文件走 `review.open(..., { mode: 'reuse' })`，按既有语义复用已有批注会话或新建，不占用当前会话；新建时同样带 `ptc`。`note-quote` 只是引用当前对话 / 新建会话，不依赖工具，继续不传预设、尊重用户默认。
+- **复用边界**：复用已有批注会话只切过去，不改其预设；带预设新建时，官方 `startSession` 只复用列出相同预设的空白会话，不匹配时另建。`ptc` 是官方默认智能体预设 ID，后续若官方改名需同步调整 `DESK_AGENT_PRESET`。
+
 ## 验证记录与未验证边界
 
-- 单测覆盖：工作区双快照关联、多根 / 跨工作区最长匹配、Windows 大小写、官方编辑 / 创建入口调用；Host `workspaceRootsOf` / `resolveWorkspaceRoot`、旧注册表回退、`/notebook/open` 可选根成功与非法根 / 非字符串拒绝；Host 归档普通门、非布尔绕过拒绝、仅 `true` 停止并归档、`details` 保留；客户端 HTTP details、归档 API 选项与结构化错误、官方 bridge 的 RPC 错误解析与选项转发、活动解析清洗与中英展示格式化；jobs 官方形状映射、不复制 attached / output、快照订阅与 detach、名称与耗时纯函数。
+- 单测覆盖：工作区双快照关联、多根 / 跨工作区最长匹配、Windows 大小写、官方编辑 / 创建入口调用；Host `workspaceRootsOf` / `resolveWorkspaceRoot`、旧注册表回退、`/notebook/open` 可选根成功与非法根 / 非字符串拒绝；Host 归档普通门、非布尔绕过拒绝、仅 `true` 停止并归档、`details` 保留；客户端 HTTP details、归档 API 选项与结构化错误、官方 bridge 的 RPC 错误解析与选项转发、活动解析清洗与中英展示格式化；jobs 官方形状映射、不复制 attached / output、快照订阅与 detach、名称与耗时纯函数；`coauthor` 与 `review-bridge` 新建会话 / 打开工作区文件时携带 `agentPreset: 'ptc'`，`note-quote` 不传预设。
 - 插件 `verify` 已通过源码 typecheck、build（含 esbuild client bundle 注册 id 校验）、测试 typecheck、全部 `node:test` 与 `npm pack --dry-run`；合集最终全量 `pnpm run verify` 通过。
 - **真实宿主验收（2026-12-24）**：在已安装 `dsh 0.4.0-alpha.1` 的隔离宿主 + 无头 Edge 中，真实主 / 副目录工作区打开笔记列表、官方预览与批注；从副目录笔记列表打开文件并保存批注后，列表计数与统一 `noteFile` 身份一致（见 `07-notebook.md`）。普通归档 / 取消归档走真实界面；带活动任务时，官方 `workspace/archiveSession` 先拒绝，弹窗列出 `后台任务（1）`；取消后 registry 无归档且 Job 仍 running；确认后带 `stopActivity: true` 的官方 RPC 返回 200，`archivedSessionIds` 含该会话，Job 为 `settled/killed` 且有 `finishedAt`，摘要显示“已停止”、耗时与 detail。未使用网络响应桩。
 - **测试夹具边界**：活动任务由隔离宿主的临时测试 overlay 仅调用公开 `ctx.agents.get` / `ctx.jobs.start` 注册为归属该会话的真实 bash Job；任务板、官方归档准入 / 停止、Jobs 流与摘要 UI 均为真实产品代码。它不是真实模型 turn；临时 overlay、证据与隔离 profile 均未进入仓库，也未修改真实 profile。
