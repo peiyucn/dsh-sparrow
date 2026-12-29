@@ -33,11 +33,11 @@ describe('glass: 参数常量', () => {
     assert.equal(HEADER_HEIGHT_PX, 76, '对话区顶栏总高')
     assert.equal(PANEL_BAND_PX, 38, '右栏单条带高')
     assert.match(GLASS_BLUR, /blur\(24px\) saturate\(170%\) brightness\(1\.04\)/u, '顶栏 / 右栏：冷调提亮模糊')
-    assert.match(COMPOSER_BLUR, /blur\(16px\) saturate\(105%\) brightness\(1\.14\)/u, '输入框：原 16px 模糊')
+    assert.match(COMPOSER_BLUR, /blur\(14px\) saturate\(105%\) brightness\(1\.14\)/u, '输入框：14px 模糊（比最初 16px 略轻）')
     assert.equal(BAR_FILL_ALPHA, 0.54, '顶栏 / 右栏填充 54%')
     assert.equal(BAR_GOLD_PERCENT, 85, '顶栏金光 85%')
-    assert.equal(COMPOSER_VEIL_PERCENT, 62, '输入框遮罩 62%')
-    assert.equal(COMPOSER_VEIL_PERCENT_LIGHT, 60, '浅色轴遮罩 60%')
+    assert.equal(COMPOSER_VEIL_PERCENT, 20, '输入框遮罩 20%')
+    assert.equal(COMPOSER_VEIL_PERCENT_LIGHT, 32, '浅色轴遮罩 32%')
     assert.equal(COMPOSER_LIFT_PERCENT, 40, '暗色玻璃抬升面 40%')
   })
 })
@@ -84,7 +84,7 @@ describe('glass: 输入框', () => {
     assert.ok(composerGlass.includes('color-mix(in srgb,'), '嵌套 color-mix 合成玻璃底色')
     assert.ok(composerGlass.includes(`var(--dsw-alias-bg-base) ${100 - COMPOSER_LIFT_PERCENT}%`), '底色占 60%')
     assert.ok(composerGlass.includes(`var(--dsw-alias-bg-layer-3) ${COMPOSER_LIFT_PERCENT}%`), '抬升面占 40%')
-    assert.ok(composerGlass.includes(`) ${COMPOSER_VEIL_PERCENT}%,`), '遮罩浓度 62%')
+    assert.ok(composerGlass.includes(`) ${COMPOSER_VEIL_PERCENT}%,`), '遮罩浓度 20%')
     assert.ok(composerGlass.includes(`backdrop-filter: ${COMPOSER_BLUR}`), '低饱和、略提亮的模糊')
   })
 
@@ -258,7 +258,7 @@ describe('glass: 规则门禁', () => {
 
   it('模糊只有两个来源：顶栏 / 右栏 GLASS_BLUR、输入框 COMPOSER_BLUR', () => {
     const blurs = [...code.matchAll(/blur\((\d+)px\)/gu)].map(match => Number(match[1]))
-    assert.deepEqual([...new Set(blurs)].sort((a, b) => a - b), [16, 24], '输入框 16px + 顶栏/右栏 24px')
+    assert.deepEqual([...new Set(blurs)].sort((a, b) => a - b), [14, 24], '输入框 14px + 顶栏/右栏 24px')
   })
 })
 
