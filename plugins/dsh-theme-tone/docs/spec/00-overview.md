@@ -30,7 +30,7 @@
    页面金光。金光按**视口坐标**叠加（`background-attachment: fixed` + `100vw 100vh`），与左栏顶部取的是
    同一片光，只叠顶部 / 左侧两段（顶栏在视口顶部，底部那段用不到）；不新增边框 / inset 阴影。
 4. **输入框磨砂玻璃（纯 CSS）**：卡片让出官方底色与阴影，材质只在 `::before`：
-   暗色轴 = 「底色 60% + 抬升面 40%」混出的深色膜按 **10%** 浓度铺开 + 低饱和、略提亮的 **10px** 模糊；
+   暗色轴 = 「底色 60% + 抬升面 40%」混出的深色膜按 **20%** 浓度铺开 + 低饱和、略提亮的 **14px** 模糊；
    边缘光 = **贴边亮芯 1.5px + 5px 短软晕 + 定向 wash**（上下同款、左右同款，中段最亮、两端淡出），
    读作光打在玻璃边上而不是描边；悬浮阴影收小（主层 `0 16px 36px -24px`，避免在窗口底部压出暗带）。
    浅色轴单独覆盖：32% 乳白遮罩 + 更淡的边缘光与阴影。
@@ -87,7 +87,7 @@
 | 位置 | 填充 / 浓度 | 模糊 | 光 |
 | :--- | :--- | :--- | :--- |
 | 对话顶栏 / 右栏头行 | `BAR_FILL_ALPHA = 0.54` × 官方 `bg-base` | `GLASS_BLUR = blur(24px) saturate(170%) brightness(1.04)` | `BAR_GOLD_PERCENT = 85%` 的页面金光，视口坐标（`fixed` + `100vw 100vh`），只叠顶 / 左两段 |
-| 输入框（暗色轴） | 抬升面 `COMPOSER_LIFT_PERCENT = 40%` 混底色，按 `COMPOSER_VEIL_PERCENT = 10%` 铺开 | `COMPOSER_BLUR = blur(10px) saturate(105%) brightness(1.14)` | 8 层边缘光（亮芯 1.5px + 软晕 5px + 定向 wash，`COMPOSER_CORE_ALPHA = 0.08`）+ 收小的悬浮阴影 |
+| 输入框（暗色轴） | 抬升面 `COMPOSER_LIFT_PERCENT = 40%` 混底色，按 `COMPOSER_VEIL_PERCENT = 20%` 铺开 | `COMPOSER_BLUR = blur(14px) saturate(105%) brightness(1.14)` | 8 层边缘光（亮芯 1.5px + 软晕 5px + 定向 wash，`COMPOSER_CORE_ALPHA = 0.08`）+ 收小的悬浮阴影 |
 | 输入框（浅色轴） | `COMPOSER_VEIL_PERCENT_LIGHT = 32%` 乳白遮罩 | 同暗色轴（玻璃层 `backdrop-filter` 共用） | 更淡的边缘光（`COMPOSER_CORE_ALPHA_LIGHT = 0.05`）与阴影 |
 | 输入框区补缝 | `bg-base` + 地面三光 + 1 LSB 抖动（`fixed` 相位） | — | `SEAT_BAND_PX = 48` 座位底带；停靠卡 `::after` 带 = stack 缝 + 20px + 24px |
 
