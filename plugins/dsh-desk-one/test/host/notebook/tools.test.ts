@@ -48,7 +48,6 @@ function fakeNotebook(options: FakeNotebookOptions = {}) {
             hasFrontmatter: true,
             emptyBody: false,
             bytes: 10,
-            createdAt: '2026-10-31T00:00:00.000Z',
             mtime: '2026-11-01T00:00:00.000Z',
           }],
           truncated: false,
@@ -80,7 +79,6 @@ describe('desk_page_list', () => {
     assert.equal(output.total, 1)
     assert.equal(output.entries[0].path, 'Diary/a.md')
     assert.equal(output.entries[0].hasFrontmatter, true)
-    assert.equal(output.entries[0].createdAt, '2026-10-31T00:00:00.000Z')
     assert.deepEqual(notebook.lastInput(), { query: 'a', limit: 50 })
   })
 

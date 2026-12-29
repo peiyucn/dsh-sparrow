@@ -80,7 +80,7 @@ button.dsh-desk-notebook-rowbody {
 .dsh-desk-notebook-listhead,
 .dsh-desk-notebook-rowline-file {
   display: grid;
-  grid-template-columns: minmax(0, 28%) minmax(0, 1fr) 124px 124px minmax(0, auto);
+  grid-template-columns: minmax(0, 28%) minmax(0, 1fr) 124px minmax(0, auto);
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -196,7 +196,7 @@ button.dsh-desk-notebook-rowbody {
 @container (max-width: 860px) {
   .dsh-desk-notebook-listhead,
   .dsh-desk-notebook-rowline-file {
-    grid-template-columns: minmax(0, 1fr) 124px 124px auto;
+    grid-template-columns: minmax(0, 1fr) 124px auto;
   }
   .dsh-desk-notebook-listhead-path,
   .dsh-desk-notebook-rowline-file .dsh-desk-notebook-rowpath {
@@ -206,7 +206,7 @@ button.dsh-desk-notebook-rowbody {
 @container (max-width: 560px) {
   .dsh-desk-notebook-listhead,
   .dsh-desk-notebook-rowline-file {
-    grid-template-columns: minmax(0, 1fr) 112px 112px auto;
+    grid-template-columns: minmax(0, 1fr) 112px auto;
     gap: 6px;
   }
 }

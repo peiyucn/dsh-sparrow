@@ -58,7 +58,6 @@ export function registerNotebookTools(ctx: Context, notebook: NotebookSearchFace
           hasFrontmatter: entry.hasFrontmatter,
           emptyBody: entry.emptyBody,
           bytes: entry.bytes,
-          ...entry.createdAt === undefined ? {} : { createdAt: entry.createdAt },
           mtime: entry.mtime,
         }))
         return JSON.stringify({

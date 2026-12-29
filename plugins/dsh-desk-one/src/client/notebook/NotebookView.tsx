@@ -147,10 +147,7 @@ function Row({ page, row, onOpen }: {
       </span>
       <span className="dsh-desk-notebook-rowpath">{row.path}</span>
       {withTimes ? (
-        <>
-          <span className="dsh-desk-notebook-rowtime">{row.createdAt ?? t('notebook.timeUnknown')}</span>
-          <span className="dsh-desk-notebook-rowtime">{row.modifiedAt}</span>
-        </>
+        <span className="dsh-desk-notebook-rowtime">{row.modifiedAt}</span>
       ) : null}
       <span className="dsh-desk-notebook-rowmeta">
         {row.missing === true ? <Tag tone="warning">{t('notebook.missingBadge')}</Tag> : null}
@@ -191,7 +188,6 @@ function ListHeader({ t }: { readonly t: DeskTranslator }): ReactElement {
     <div className="dsh-desk-notebook-listhead">
       <span>{t('notebook.columnTitle')}</span>
       <span className="dsh-desk-notebook-listhead-path">{t('notebook.columnPath')}</span>
-      <span>{t('notebook.columnCreated')}</span>
       <span>{t('notebook.columnModified')}</span>
       <span>{t('notebook.columnMeta')}</span>
     </div>

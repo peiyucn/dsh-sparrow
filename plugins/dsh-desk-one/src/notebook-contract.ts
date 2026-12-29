@@ -13,7 +13,6 @@ export interface NotebookEntry {
   readonly emptyBody: boolean
   readonly bytes: number
 
-  readonly createdAt?: string
   readonly mtime: string
 }
 

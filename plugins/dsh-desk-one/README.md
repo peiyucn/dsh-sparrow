@@ -28,7 +28,7 @@ Desk One is one shared desk for you and harness: a notes wall, task board, calen
 ## Using Desk One
 
 * **Note review:** open a `.md`, `.markdown` or `.txt` file in preview and click the Desk One button (**Enter review mode**), or right-click the file. The right-pane review tab starts in Annotate by default (Edit outside a linked notebook library); select text to annotate. In Edit, **Split** shows a live Markdown preview. Save and Revert are explicit, drafts stay in this browser, and save conflicts offer disk / mine / cancel.
-* **Note review list:** file rows show the suffix badge, creation and modification times (to the minute), and the original frontmatter date. Opening a review record can jump back to the original file.
+* **Note review list:** file rows show the suffix badge, modification time (to the minute), and the original frontmatter date. Opening a review record can jump back to the original file.
 * **Notes:** a free-form sticky canvas with in-place edit, drag, resize, colour, layer order and trash; **Smash!** clears the wall after confirmation.
 * **Tasks:** To do / Doing / Done lanes, colour tags, due dates, pointer dragging, one-level groups and a Done archive. Cards link DSH sessions; the session panel shows a compact **Task board** for the current conversation.
 * **Schedule:** WeCom, iCloud and personal Outlook (Microsoft Graph) calendars plus public ICS subscriptions, shown as Start / Today / Upcoming and month / week / list views. While visible, it syncs every 5 minutes, auto-syncs when you return after 1 minute, and catches up on focus, visibility or network recovery.

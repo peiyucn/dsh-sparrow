@@ -73,7 +73,6 @@ export async function scanLibrary(root: string, deadline: number): Promise<Noteb
         hasFrontmatter: parsed.hasFrontmatter,
         emptyBody,
         bytes: info.size,
-        ...info.birthtimeMs > 0 ? { createdAt: info.birthtime.toISOString() } : {},
         mtime: info.mtime.toISOString(),
       })
     }

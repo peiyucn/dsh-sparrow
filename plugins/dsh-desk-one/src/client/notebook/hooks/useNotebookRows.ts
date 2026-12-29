@@ -109,7 +109,6 @@ export function useNotebookRows(input: {
       path: entry.path,
       ...suffix === undefined ? {} : { suffix },
       ...entry.date === undefined ? {} : { date: entry.date },
-      ...entry.createdAt === undefined ? {} : { createdAt: formatDateTime(entry.createdAt) },
       modifiedAt: formatDateTime(entry.mtime),
       draftCount: draftCounts.get(entry.path),
       recordCount: recordCounts.get(entry.path),

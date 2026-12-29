@@ -6,8 +6,8 @@ import { describe, it } from 'node:test'
 import { scanLibrary } from '../../../lib/host/notebook/scan.js'
 
 
-describe('笔记扫描文件时间', () => {
-  it('返回修改时间与文件系统创建时间（可用时），路径保持相对与后缀', async () => {
+describe('笔记扫描文件修改时间', () => {
+  it('返回与文件系统一致的修改时间，路径保持相对与后缀', async () => {
     const root = await mkdtemp(join(tmpdir(), 'desk-one-scan-'))
     try {
       await mkdir(join(root, 'Work'))
@@ -18,12 +18,7 @@ describe('笔记扫描文件时间', () => {
       assert.equal(entries.length, 1)
       const entry = entries[0]
       assert.equal(entry?.path, 'Work/sample.txt')
-      assert.ok(entry?.mtime !== undefined && Number.isFinite(Date.parse(entry.mtime)))
-      if (info.birthtimeMs > 0) {
-        assert.equal(entry?.createdAt, info.birthtime.toISOString())
-      } else {
-        assert.equal(entry?.createdAt, undefined)
-      }
+      assert.equal(entry?.mtime, info.mtime.toISOString())
     } finally {
       await rm(root, { recursive: true, force: true })
     }
