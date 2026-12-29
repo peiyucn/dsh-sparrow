@@ -60,6 +60,9 @@ export function useScheduleFeed({ api, range, upcoming }: ScheduleFeedOptions): 
     return true
   }, [api, range.from, range.to, upcoming.from, upcoming.to])
 
+  const loadRef = useRef(load)
+  loadRef.current = load
+
   useEffect(() => {
     let cancelled = false
 
@@ -82,14 +85,14 @@ export function useScheduleFeed({ api, range, upcoming }: ScheduleFeedOptions): 
     setError(null)
     try {
       await api.sync()
-      await load()
+      await loadRef.current()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason))
     } finally {
       syncingRef.current = false
       setSyncing(false)
     }
-  }, [api, load])
+  }, [api])
 
   return { state, setState, events, upcomingEvents, loading, error, setError, syncing, load, runSync }
 }

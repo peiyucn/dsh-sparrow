@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactElement } from 'react'
 import {
-  SCHEDULE_COLORS, SCHEDULE_LIST_DAYS, SCHEDULE_SYNC_INTERVAL_MS,
+  SCHEDULE_COLORS, SCHEDULE_LIST_DAYS,
   SCHEDULE_UPCOMING_DEFAULT_DAYS, SCHEDULE_UPCOMING_MAX_DAYS,
 } from '../../constants.js'
 import type { DeskCalendar, DeskEvent } from '../../contract.js'
@@ -19,6 +19,7 @@ import { SourcesPage } from './sources/index.js'
 import { ScheduleToolbar } from './toolbar.js'
 import { persistHiddenCalendarIds, persistScheduleView, readHiddenCalendarIds, readScheduleView } from './storage.js'
 import { useScheduleFeed } from './useScheduleFeed.js'
+import { scheduleNeedsSync, startScheduleRefresh } from './refresh.js'
 
 type SchedulePage = 'calendar' | 'sources'
 
@@ -68,6 +69,8 @@ export function ScheduleView({ t, api, headerActionsRef, todayContext, onPageCha
     range,
     upcoming,
   })
+  const stateRef = useRef(state)
+  stateRef.current = state
 
   useEffect(() => { onPageChange?.(page === 'sources') }, [page, onPageChange])
 
@@ -83,19 +86,36 @@ export function ScheduleView({ t, api, headerActionsRef, todayContext, onPageCha
   }, [headerActionsRef, page])
 
 
+  const syncIfStale = useCallback((): void => {
+    const current = stateRef.current
+    if (current === null || !scheduleNeedsSync(current.sources)) return
+    void runSync()
+  }, [runSync])
+
   useEffect(() => {
     if (state === null || autoSyncTried.current) return
     autoSyncTried.current = true
-    const newest = state.sources
-      .map(source => (source.lastSyncedAt === undefined ? 0 : Date.parse(source.lastSyncedAt)))
-      .reduce((max, value) => Math.max(max, value), 0)
-    if (Date.now() - newest > 5 * 60_000) void runSync()
-  }, [runSync, state])
+    syncIfStale()
+  }, [state, syncIfStale])
 
   useEffect(() => {
-    const timer = window.setInterval(() => { void runSync() }, SCHEDULE_SYNC_INTERVAL_MS)
-    return () => { window.clearInterval(timer) }
-  }, [runSync])
+    if (typeof document === 'undefined' || typeof window === 'undefined') return
+    return startScheduleRefresh(
+      () => { void runSync() },
+      syncIfStale,
+      {
+        isVisible: () => document.visibilityState === 'visible',
+        setInterval: (callback, ms) => window.setInterval(callback, ms),
+        clearInterval: (handle) => { window.clearInterval(handle) },
+        addVisibilityListener: (listener) => { document.addEventListener('visibilitychange', listener) },
+        removeVisibilityListener: (listener) => { document.removeEventListener('visibilitychange', listener) },
+        addFocusListener: (listener) => { window.addEventListener('focus', listener) },
+        removeFocusListener: (listener) => { window.removeEventListener('focus', listener) },
+        addOnlineListener: (listener) => { window.addEventListener('online', listener) },
+        removeOnlineListener: (listener) => { window.removeEventListener('online', listener) },
+      },
+    )
+  }, [runSync, syncIfStale])
 
   const chooseView = useCallback((next: ScheduleViewName): void => {
     setView(next)
@@ -225,6 +245,7 @@ export function ScheduleView({ t, api, headerActionsRef, todayContext, onPageCha
         t={t}
         view={view}
         cursor={view === 'list' ? listStart : cursor}
+        syncing={syncing}
         {...(lastSyncedAt === undefined ? {} : { lastSyncedAt })}
         onView={chooseViewFromTab}
         onStep={step}

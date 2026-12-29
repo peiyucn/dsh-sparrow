@@ -19,6 +19,7 @@ export const SCHEDULE_TOOLBAR_CSS = `
 .dsh-desk-schedule-viewtab[data-active='true'] { background: var(--dsw-alias-bg-base, #fff); color: var(--dsw-alias-label-primary, #1f2329); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .dsh-desk-schedule-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .dsh-desk-schedule-synced { font-size: 11px; color: var(--dsw-alias-label-tertiary, #8a919f); white-space: nowrap; }
+.dsh-desk-schedule-synced[data-syncing='true'] { color: var(--dsw-alias-label-secondary, #6b7280); }
 .dsh-desk-schedule-chip {
   box-sizing: border-box;
   border: 0.5px solid var(--dsw-alias-border-l3, #e2e5ea); background: transparent; color: inherit;

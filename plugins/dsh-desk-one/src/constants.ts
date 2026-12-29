@@ -149,7 +149,9 @@ export const SCHEDULE_COLORS = [
 export const SCHEDULE_PAST_MONTHS = 6
 export const SCHEDULE_FUTURE_MONTHS = 3
 
-export const SCHEDULE_SYNC_INTERVAL_MS = 15 * 60_000
+export const SCHEDULE_SYNC_INTERVAL_MS = 5 * 60_000
+
+export const SCHEDULE_SYNC_STALE_MS = 60_000
 
 export const SCHEDULE_REQUEST_TIMEOUT_MS = 45_000
 
