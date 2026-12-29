@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { previewDocument } from '../../lib/client/file-edit/preview.js'
+import { isMarkdownPath, previewDocument } from '../../lib/client/file-edit/preview.js'
 
 
 describe('编辑对照预览的文档切分', () => {
+  it('只有 Markdown 文件提供对照预览', () => {
+    assert.equal(isMarkdownPath('/notes/a.md'), true)
+    assert.equal(isMarkdownPath('/notes/a.MARKDOWN'), true)
+    assert.equal(isMarkdownPath('/notes/a.txt'), false)
+    assert.equal(isMarkdownPath('/notes/a.TXT'), false)
+  })
+
   it('Markdown 的 frontmatter 字段与正文分开，字段值去引号', () => {
     const raw = [
       '---',
