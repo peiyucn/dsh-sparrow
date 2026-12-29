@@ -1,7 +1,8 @@
 import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement } from 'react'
 import {
-  Button, DiffBlock, IconCloseOutlineRegular, IconCompareSplitOutlineRegular, IconEditOutlineRegular, IconQuoteOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
-  Modal, SegmentedControl, Toast, Tooltip,
+  Button, DiffBlock, IconChevronDownOutlineRegular, IconCloseOutlineRegular, IconCompareSplitOutlineRegular,
+  IconEditOutlineRegular, IconQuoteOutlineRegular, IconRefreshOutlineRegular, IconSaveOutlineRegular,
+  Menu, Modal, SegmentedControl, Toast, Tooltip,
   type DiffBlockLabels,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -128,6 +129,7 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
     resolveRevisionViewMode(navParams?.mode, address)
   ))
   const [compare, setCompare] = useState(() => readEditCompare())
+  const [viewMenuOpen, setViewMenuOpen] = useState(false)
   const [workspaceTick, setWorkspaceTick] = useState(0)
   const [discardArmed, setDiscardArmed] = useState(false)
   const [toasts, setToasts] = useState<readonly RevisionToastState[]>([])
@@ -227,6 +229,10 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
   useEffect(() => {
     writeEditCompare(compare)
   }, [compare])
+
+  useEffect(() => {
+    if (view !== 'edit') setViewMenuOpen(false)
+  }, [view])
 
   useEffect(() => workspaceAccess.subscribe(() => {
     setWorkspaceTick(value => value + 1)
@@ -715,28 +721,49 @@ export function FileEditTab(props: FileEditTabProps): ReactElement {
         <DeskGlyph size={18} strokeWidth={2} tone="brand" />
       </span>
       <span className="dsh-desk-edit-brandlabel">{t('edit.revisionMode')}</span>
-      <SegmentedControl<RevisionViewMode>
-        id={modeId}
-        className={`dsh-desk-edit-modes dsh-desk-edit-modes-${view}`}
-        label={t('edit.modeLabel')}
-        value={view}
-        options={modeOptions}
-        onChange={changeMode}
-      />
-      {view === 'edit'
-        ? (
-            <Tooltip label={t('edit.comparePreview')} side="bottom" delayMs={400}>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="dsh-desk-edit-act dsh-desk-edit-act-outline dsh-desk-edit-act-compare"
-                icon={<IconCompareSplitOutlineRegular />}
-                aria-pressed={compare}
-                onClick={() => { setCompare(enabled => !enabled) }}
-              >{t('edit.compare')}</Button>
-            </Tooltip>
-          )
-        : null}
+      <div className="dsh-desk-edit-modecluster" data-view={view}>
+        <SegmentedControl<RevisionViewMode>
+          id={modeId}
+          className={`dsh-desk-edit-modes dsh-desk-edit-modes-${view}`}
+          label={t('edit.modeLabel')}
+          value={view}
+          options={modeOptions}
+          onChange={changeMode}
+        />
+        {view === 'edit'
+          ? (
+              <Menu
+                open={viewMenuOpen}
+                onClose={() => { setViewMenuOpen(false) }}
+                align="end"
+                portal
+                items={[{
+                  id: 'compare',
+                  label: t('edit.comparePreview'),
+                  icon: <IconCompareSplitOutlineRegular />,
+                }]}
+                selectedIds={compare ? ['compare'] : []}
+                onSelect={() => {
+                  setCompare(enabled => !enabled)
+                  setViewMenuOpen(false)
+                }}
+                anchor={(
+                  <button
+                    type="button"
+                    className="dsh-desk-edit-mode-menu"
+                    aria-label={t('edit.viewOptions')}
+                    title={t('edit.viewOptions')}
+                    aria-haspopup="menu"
+                    aria-expanded={viewMenuOpen}
+                    onClick={() => { setViewMenuOpen(open => !open) }}
+                  >
+                    <IconChevronDownOutlineRegular size={12} />
+                  </button>
+                )}
+              />
+            )
+          : null}
+      </div>
       <div className="dsh-desk-edit-actions">
         {view === 'edit'
           ? (
