@@ -125,10 +125,17 @@ export interface WorkspaceAccess {
   isSettled(): boolean
   subscribe(listener: () => void): () => void
 
-  createFromPicker(): Promise<WorkspacePathView | null>
+  createFromPicker(confirmInstallationDirectory?: (path: string) => Promise<boolean>): Promise<WorkspacePathView | null>
   editWorkspace(workspaceId: string): boolean
   attach(service: WorkspacesServiceLike): () => void
   attachNavigation(navigation: UiWorkspaceLike): () => void
+}
+
+
+function isInstallationDirectoryRefusal(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false
+  const candidate = error as { readonly name?: unknown; readonly rpcError?: { readonly code?: unknown } }
+  return candidate.name === 'WorkspaceCreateError' && candidate.rpcError?.code === 'workspace/installation-directory'
 }
 
 
@@ -160,11 +167,18 @@ export function createWorkspaceAccess(): WorkspaceAccess {
       listeners.add(listener)
       return () => { listeners.delete(listener) }
     },
-    async createFromPicker() {
+    async createFromPicker(confirmInstallationDirectory) {
       if (navigation === undefined || workspaces === undefined) return null
       const path = await navigation.pickDirectory()
       if (path === null || path === '') return null
-      const created = await workspaces.create({ path })
+      let created
+      try {
+        created = await workspaces.create({ path })
+      } catch (error: unknown) {
+        if (!isInstallationDirectoryRefusal(error) || confirmInstallationDirectory === undefined) throw error
+        if (!(await confirmInstallationDirectory(path))) return null
+        created = await workspaces.create({ path, acceptInstallationDirectory: true })
+      }
       return workspaceViewsFrom([created], environmentsOf(workspaces))[0] ?? null
     },
     editWorkspace(workspaceId) {

@@ -65,4 +65,6 @@ export interface NotebookPageController {
   readonly setPage: (page: number) => void
   readonly openPage: (path: string) => Promise<void>
   readonly deleteHistory: (id: string) => Promise<void>
+  readonly installationDirectoryPrompt: string | null
+  readonly answerInstallationDirectory: (accept: boolean) => void
 }

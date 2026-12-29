@@ -2,6 +2,7 @@
 
 export const zh = {
   'notebook.annotationBadge': '{count} 批注',
+  'notebook.cancel': '取消',
   'notebook.chooseWorkspace': '选择工作区',
   'notebook.close': '关闭',
   'notebook.createWorkspace': '新建工作区…',
@@ -13,6 +14,9 @@ export const zh = {
   'notebook.emptyRecent': '还没有笔记。把文件放进当前工作区目录，再刷新列表。',
   'notebook.historyEmpty': '还没有批注记录',
   'notebook.historyUsage': '批注记录占用 {size} KB',
+  'notebook.installationDirectoryBody': '所选文件夹位于 DSH 安装目录内。更新 DSH 时会替换整个安装目录，保存在其中的文件可能会丢失。',
+  'notebook.installationDirectoryProceed': '仍要添加',
+  'notebook.installationDirectoryTitle': '建议在其他位置添加工作区',
   'notebook.missingBadge': '缺元数据',
   'notebook.missingHint': '缺元数据：文件开头没有 frontmatter（用 --- 包起来的标题 / 日期 / 标签等元信息）。',
   'notebook.noWorkspace': '还没有注册的工作区。先新建一个。',
@@ -47,6 +51,7 @@ export const zh = {
 
 export const en = {
   'notebook.annotationBadge': '{count} annotation(s)',
+  'notebook.cancel': 'Cancel',
   'notebook.chooseWorkspace': 'Choose workspace',
   'notebook.close': 'Close',
   'notebook.createWorkspace': 'New workspace…',
@@ -58,6 +63,9 @@ export const en = {
   'notebook.emptyRecent': 'No notes yet. Put files in the current workspace folder, then refresh the list.',
   'notebook.historyEmpty': 'No annotation records yet',
   'notebook.historyUsage': 'Annotation records use {size} KB',
+  'notebook.installationDirectoryBody': 'The selected folder is inside the DSH installation directory. Updating DSH replaces the whole installation directory, so files saved here may be lost.',
+  'notebook.installationDirectoryProceed': 'Add anyway',
+  'notebook.installationDirectoryTitle': 'Consider another location for this workspace',
   'notebook.missingBadge': 'No metadata',
   'notebook.missingHint': 'No metadata: the file has no frontmatter block (title / date / tags between --- lines).',
   'notebook.noWorkspace': 'No registered workspaces yet. Create one first.',

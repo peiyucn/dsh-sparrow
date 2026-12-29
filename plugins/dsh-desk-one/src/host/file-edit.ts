@@ -162,7 +162,7 @@ export class FileEditHost {
     const outcome = await fs.writeText(
       target,
       content,
-      { kind: 'replaceIfVersion', version: input.expectedVersion as FsVersion },
+      { createMode: 0o644, expected: { kind: 'replaceIfVersion', version: input.expectedVersion as FsVersion } },
       undefined,
       policy,
     ).catch((error: unknown) => {

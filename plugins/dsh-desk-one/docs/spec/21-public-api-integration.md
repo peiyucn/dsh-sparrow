@@ -1,6 +1,7 @@
 # 21 · 官方公开 API 接入：多目录工作区、确认停止归档与后台任务摘要
 
 > 状态（2026-12-24）：**已实现并通过插件 `verify`（源码 / 测试类型检查、构建、client bundle、单测、`npm pack --dry-run`）与最终全量 `pnpm run verify`（Desk One 802 项）。已在使用已安装 `dsh 0.4.0-alpha.1` 的隔离真实宿主 + 无头 Edge 中验收多目录笔记库、确认停止后归档及 Jobs 实时 / 终态摘要；根依赖与 frozen lockfile 安装成功。三项能力只调用 DSH `0.4.0-alpha.1` 公开 API，未新增私有 seam。**
+> 跟版补记（2026-12-29）：随 DSH `0.4.1-alpha.1` 对齐依赖与版本门，并为 `createFromPicker` 补上安装目录拒绝时的确认重试；记录见 [`docs/upstream/0.4.1-alpha.1.md`](../../../../docs/upstream/0.4.1-alpha.1.md)。
 
 ## 依赖与边界
 
@@ -11,7 +12,7 @@
 
 - **客户端视图**：`src/client/notebook/workspaces.ts` 的 `workspaceViewsFrom` 用官方 `WorkspaceView.defaultEnvironmentId` 与 `EnvironmentView.environmentId` 关联，收集默认环境的全部 `dir` 资源；环境快照尚未到达或没有可用目录时回退到 `workspace.path`（官方主目录投影）。
 - **匹配**：`findWorkspaceRootForPath` 在所有工作区的全部根之间做最长前缀匹配，返回 `{ workspace, rootPath }`；Windows 驱动器 / UNC 路径大小写折叠并统一斜杠，根 `/` 可匹配所有 POSIX 绝对路径。`findWorkspaceForPath` 保留为兼容包装。
-- **访问**：`createWorkspaceAccess` 同时订阅 `list` 与 `environments`，快照变化立即刷新；`createFromPicker` 用官方 `workspaces.create({ path })`；新增 `editWorkspace(workspaceId)` 调用 `UiWorkspace.editProject(workspaceId)`，导航未提供该入口时返回 `false` 并提示不可用。
+- **访问**：`createWorkspaceAccess` 同时订阅 `list` 与 `environments`，快照变化立即刷新；`createFromPicker` 用官方 `workspaces.create({ path })`，遇到 `workspace/installation-directory` 拒绝时先询问用户，确认后带 `acceptInstallationDirectory: true` 重试（DSH `0.4.1-alpha.1` 起的安装目录保护）；新增 `editWorkspace(workspaceId)` 调用 `UiWorkspace.editProject(workspaceId)`，导航未提供该入口时返回 `false` 并提示不可用。
 - **笔记页**：`useNotebookLibrary` 订阅工作区变化，记录包含笔记库根的 `workspaceRootPath`；工作区菜单显示「编辑工作区…」。从笔记列表打开批注时，绝对路径由笔记库根 + 文件相对路径拼接，批注 path 相对实际命中根，`absolutePath` 直接交给 `review.open`。若目录被移出工作区，笔记库仍保留原路径配置，只失去工作区匹配，不自动改写配置。
 - **Host 打开**：`workspaceRootsOf(registry, id)` 读取 `registry.environments.get(defaultEnvironmentId).resources` 的目录；旧注册表没有 `get` 或没有目录资源时回退 `mainDirectory`。`resolveWorkspaceRoot(registry, id, requestedRoot?)` 未传或空白时保持 `workspaceRootOf` 的主目录语义；传入时必须等于该工作区某个资源根（斜杠 / Windows 大小写归一），否则 `DeskError('BAD_BODY', '所选目录不属于该工作区')`。`/notebook/open` 路由的 `NotebookOpenRequest.rootPath` 为可选字符串，非字符串拒绝为 `BAD_BODY`。
 - **修订 tab**：`FileEditTab` 三处工作区匹配改用 `findWorkspaceRootForPath`，以命中的 `rootPath` 和相对该根的路径调用 `notebook.open`；`review-bridge` 的无 `absolutePath` 回退也按双快照取主根拼路径。
