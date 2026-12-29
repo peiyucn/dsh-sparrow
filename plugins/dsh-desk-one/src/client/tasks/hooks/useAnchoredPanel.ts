@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useState } from 'react'
 import type { CSSProperties, RefObject } from 'react'
+import { computeAnchoredPanelPlacement } from '../anchoredPanel.js'
 
 interface AnchoredPanelOptions {
   readonly open: boolean
@@ -14,10 +15,12 @@ interface AnchoredPanelOptions {
   readonly fitContent?: boolean
 
   readonly align?: 'start' | 'end'
+
+  readonly anchorKey?: string | number | null
 }
 
 export function useAnchoredPanel({
-  open, anchorRef, panelRef, gap = 6, margin = 8, maxWidth = 280, fitContent = false, align = 'start',
+  open, anchorRef, panelRef, gap = 6, margin = 8, maxWidth = 280, fitContent = false, align = 'start', anchorKey,
 }: AnchoredPanelOptions): CSSProperties | null {
   const [style, setStyle] = useState<CSSProperties | null>(null)
 
@@ -45,21 +48,24 @@ export function useAnchoredPanel({
       } else {
         panel.style.width = `${width}px`
       }
-      const height = panel.offsetHeight || 280
-      const preferredLeft = align === 'end' ? rect.right - width : rect.left
-      const left = Math.min(Math.max(margin, preferredLeft), Math.max(margin, viewportWidth - margin - width))
-      const below = rect.bottom + gap
-      const above = rect.top - gap - height
-      const fitsBelow = below + height <= viewportHeight - margin
-      const top = fitsBelow ? below : above >= margin ? above : Math.max(margin, viewportHeight - margin - height)
-      const maxHeight = Math.max(180, fitsBelow ? viewportHeight - margin - top : rect.top - gap - margin)
+      const borderY = Math.max(0, panel.offsetHeight - panel.clientHeight)
+      const height = Math.max(panel.offsetHeight, panel.scrollHeight + borderY) || 280
+      const placement = computeAnchoredPanelPlacement({
+        anchor: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right },
+        viewport: { width: viewportWidth, height: viewportHeight },
+        width,
+        height,
+        gap,
+        margin,
+        align,
+      })
       setStyle(current => {
         const next: CSSProperties = {
           position: 'fixed',
-          left,
-          top,
-          ...(fitContent ? {} : { width }),
-          maxHeight,
+          left: placement.left,
+          top: placement.top,
+          ...(fitContent ? {} : { width: placement.width }),
+          maxHeight: placement.maxHeight,
           zIndex: 1000,
         }
         const same = current !== null
@@ -88,7 +94,7 @@ export function useAnchoredPanel({
       window.removeEventListener('resize', update)
       document.removeEventListener('scroll', update, true)
     }
-  }, [align, anchorRef, fitContent, gap, margin, maxWidth, open, panelRef])
+  }, [align, anchorKey, anchorRef, fitContent, gap, margin, maxWidth, open, panelRef])
 
   return style
 }

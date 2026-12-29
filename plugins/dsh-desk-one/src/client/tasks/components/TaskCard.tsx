@@ -78,6 +78,7 @@ export function TaskCard({
     anchorRef: activityAnchorRef,
     panelRef: activityPanelRef,
     maxWidth: 348,
+    anchorKey: activityId,
   })
   const activityChip = activityId === null
     ? undefined
