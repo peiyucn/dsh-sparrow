@@ -12,6 +12,8 @@
 
 2027-01-01 0.4.1-alpha.2 复核：`session_projcache` 域版本仍为 7、`sessions` 表与记录形状未变；`WorkspaceDomainState` 仍为版本 3；`WorkspaceRegistry` 的 `enqueueOperation` / `requireState` / `setState` 与归档方法仍在。官方新增公开 `deleteSession(sessionId, options?)`（含 `precondition`）与 `canDeleteSessions` getter；官方经 `workspace/session-deleted` 清理归档 / 置顶 / 工作区记账、投影缓存与定时任务，并由 session-controller 发 `api-session/removed`。Desk One 彻底删除改走公开 `deleteSession`，私有写通道仅保留回收站移入 / 还原 / 父子对齐 / 幽灵 id 清扫；`[data-queue-dock]`、`.timeline-dock*`、`data-textpreview-*`、`data-code-viewer` 等 DOM 锚点在 0.4.1-alpha.2 源码仍在。
 
+2027-01-02 活跃会话移入回收站复核：Desk One 复用公开事件 `workspace/session-activity`（读取活动族）与 `workspace/session-stop`（停止并释放 live Agent）后再走文件级回收站；未新增或扩大私有 seam。
+
 1. **`dsh-desk-one` — WorkspaceRegistry 私有写通道**
    `src/host/sessions/archive-set.ts` 的 `mutateArchivedSet`（`enqueueOperation` + `requireState` +
    `setState`）；守卫 `gates.ts` 的 `assertRegistryMutationApi`。

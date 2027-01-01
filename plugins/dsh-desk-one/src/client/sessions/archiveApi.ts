@@ -32,7 +32,7 @@ export interface SessionsArchiveApi {
   readonly trashDir: () => Promise<TrashDirResponse>
   readonly unarchive: (sessionId: string) => Promise<void>
   readonly archive: (sessionId: string, options?: { readonly stopActivity?: boolean }) => Promise<void>
-  readonly moveToTrash: (sessionId: string) => Promise<TrashMutationResponse>
+  readonly moveToTrash: (sessionId: string, options?: { readonly stopActivity?: boolean }) => Promise<TrashMutationResponse>
   readonly deleteSession: (input: DeleteRequest) => Promise<DeleteMutationResponse>
   readonly restore: (trashId: string) => Promise<RestoreResponse>
   readonly restoreAll: () => Promise<TrashRestoreAllResponse>
@@ -58,7 +58,19 @@ export const sessionsArchiveApi: SessionsArchiveApi = {
       },
     )
   },
-  moveToTrash: sessionId => postArchive<TrashMutationResponse>('/trash', { sessionId, confirm: true } satisfies TrashRequest),
+  moveToTrash: (sessionId, options) => {
+    const request: TrashRequest = {
+      sessionId,
+      confirm: true,
+      ...options?.stopActivity === true ? { stopActivity: true } : {},
+    }
+    return postArchive<TrashMutationResponse>('/trash', request).then(
+      body => body,
+      (reason: unknown) => {
+        throw activeArchiveErrorOf(reason, sessionId) ?? reason
+      },
+    )
+  },
   deleteSession: input => postArchive<DeleteMutationResponse>('/delete', input),
   restore: trashId => postArchive<RestoreResponse>('/restore', { trashId } satisfies RestoreRequest),
   restoreAll: () => postArchive<TrashRestoreAllResponse>('/trash-restore-all', { confirm: true }),

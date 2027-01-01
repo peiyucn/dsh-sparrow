@@ -84,6 +84,7 @@ export interface ArchiveRequest {
 export interface TrashRequest {
   readonly sessionId: string
   readonly confirm?: boolean
+  readonly stopActivity?: boolean
 }
 
 

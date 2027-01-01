@@ -36,7 +36,7 @@ type SessionPayload = {
   origin?: string,
 }
 type EmittedEvent = { event: string, payload: SessionPayload }
-type ParallelEvent = { event: string, payload: { sessionId: string } }
+type ParallelEvent = { event: string, payload: { sessionId?: string, sessionIds?: readonly string[] } }
 type HarnessOptions = {
   headers: SessionHeader[],
   dirs: Map<string, string>,
@@ -50,6 +50,8 @@ type HarnessOptions = {
   storageDomain?: { get?: (name: string) => unknown },
   liveSessionIds?: string[],
   deleteError?: { readonly sessionId: string, readonly error: Error },
+  workspaces?: Array<{ readonly id: string, readonly sessionIds: string[] }>,
+  activity?: Record<string, readonly unknown[]>,
 }
 type Harness = {
   warnings: string[],
@@ -171,7 +173,7 @@ async function waitFor(predicate, timeoutMs = 2_000) {
 
 async function buildHarness({
   headers, dirs, archivedIds, pinnedIds = [], busyIds = [], titles, trashRoot, listError = false, projectionCache, storageDomain,
-  liveSessionIds = [], deleteError,
+  liveSessionIds = [], deleteError, workspaces = [], activity = {},
 }: HarnessOptions) {
   let route: Route | null = null
   const warnings: string[] = []
@@ -183,6 +185,7 @@ async function buildHarness({
   const busy = new Set(busyIds.map(String))
   const registryCalls: { archive: string[], unarchive: string[], delete: string[] } = { archive: [], unarchive: [], delete: [] }
   const liveIds = new Set(liveSessionIds.map(String))
+  const workspaceRows = workspaces.map(entry => ({ id: entry.id, sessionIds: [...entry.sessionIds] }))
   const archiveOptions: Array<{ readonly stopActivity?: boolean } | undefined> = []
 
   const sessionQuery = {
@@ -219,13 +222,24 @@ async function buildHarness({
   const ctx = {
     sessions: {
       get: (sessionId) => (liveIds.has(String(sessionId)) ? { header: headerById.get(String(sessionId)) } : undefined),
+      list: () => [...liveIds]
+        .map(id => headerById.get(id))
+        .filter(header => header !== undefined)
+        .map(header => ({ header })),
       prepare: (data: { header: { id: unknown } }) => ({ id: String(data.header.id) }),
     },
     agents: { get: () => undefined },
     workspaceRegistry: {
       archivedSessionIds: archived,
       pinnedSessionIds: pinned,
-      list: () => [],
+      list: () => workspaceRows.map(entry => ({
+        id: entry.id,
+        sessionIds: entry.sessionIds.map(id => SessionId(id)),
+        detachSession: async (sessionId: SessionId) => {
+          const index = entry.sessionIds.findIndex(id => String(id) === String(sessionId))
+          if (index >= 0) entry.sessionIds.splice(index, 1)
+        },
+      })),
       get: () => undefined,
       enqueueOperation: async (operation) => operation(),
       archiveSession: async (sessionId, options) => {
@@ -345,7 +359,17 @@ async function buildHarness({
     on: () => () => {},
     emit: (event, payload) => { emitted.push({ event, payload }) },
 
-    parallel: async (event, payload) => { parallelEvents.push({ event, payload }); return [] },
+    parallel: async (event, payload) => {
+      parallelEvents.push({ event, payload })
+      if (event === 'workspace/session-stop') {
+        for (const id of payload.sessionIds ?? []) liveIds.delete(String(id))
+      }
+      return []
+    },
+    waterfall: async (event, request) => {
+      if (event === 'workspace/session-activity') return activity[String(request.sessionId)] ?? []
+      return []
+    },
     get: (name) => {
       if (name === 'sessionQuery') return sessionQuery
       if (name === 'sessionProjectionCache') return projectionCache
@@ -637,24 +661,105 @@ describe('archive-manage host 路由：真实 handler 行为', () => {
   })
 
 
-  it('移入回收站仍拒绝 live 会话（文件级能力保留原守卫）', async () => {
+  it('活跃会话可以移入回收站（不再要求已归档或游离）', async () => {
     const layout = await makeLayout()
-    const dir = await makeSessionDir(layout.sessions, 'live-trash')
+    const dir = await makeSessionDir(layout.sessions, 'active-root')
     const h = await buildHarness({
-      headers: [header('live-trash')],
-      dirs: new Map([['live-trash', dir]]),
-      archivedIds: ['live-trash'],
-      titles: new Map([['live-trash', '运行中的会话']]),
+      headers: [header('active-root')],
+      dirs: new Map([['active-root', dir]]),
+      archivedIds: [],
+      titles: new Map([['active-root', '活跃会话']]),
       trashRoot: layout.trash,
-      liveSessionIds: ['live-trash'],
+      workspaces: [{ id: 'ws-1', sessionIds: ['active-root'] }],
     })
 
-    const result = await post(h.route.handler, `${PREFIX}/trash`, { sessionId: 'live-trash', confirm: true })
+    const result = await post(h.route.handler, `${PREFIX}/trash`, { sessionId: 'active-root', confirm: true })
+
+    assert.equal(result.statusCode, 200, `活跃会话应可移入回收站，实际 ${result.statusCode}：${JSON.stringify(result.body)}`)
+    assert.equal(result.body.ok, true)
+    assert.deepEqual(result.body.workspaceIds, ['ws-1'])
+    assert.equal(existsSync(dir), false, '活跃会话目录应已搬入回收站')
+    const trashDir = join(layout.trash, result.body.trashId)
+    const sidecar = JSON.parse(await readFile(join(trashDir, TRASH_SIDECAR), 'utf8'))
+    assert.deepEqual(sidecar.workspaceIds, ['ws-1'])
+    assert.equal(h.parallelEvents.some(event => event.event === 'workspace/session-stop'), false)
+    assert.deepEqual(h.registryCalls.delete, [])
+  })
+
+
+  it('活跃 live 会话移入回收站会先派发 workspace/session-stop 释放再搬文件', async () => {
+    const layout = await makeLayout()
+    const rootDir = await makeSessionDir(layout.sessions, 'live-active')
+    const childDir = await makeSessionDir(layout.sessions, 'live-child')
+    const h = await buildHarness({
+      headers: [header('live-active'), childHeader('live-child', 'live-active')],
+      dirs: new Map([['live-active', rootDir], ['live-child', childDir]]),
+      archivedIds: [],
+      titles: new Map([['live-active', '活跃运行中'], ['live-child', '子会话']]),
+      trashRoot: layout.trash,
+      liveSessionIds: ['live-active', 'live-child'],
+      workspaces: [{ id: 'ws-1', sessionIds: ['live-active', 'live-child'] }],
+    })
+
+    const result = await post(h.route.handler, `${PREFIX}/trash`, { sessionId: 'live-active', confirm: true })
+
+    assert.equal(result.statusCode, 200, `live 活跃会话应可移入回收站，实际 ${result.statusCode}：${JSON.stringify(result.body)}`)
+    const stop = h.parallelEvents.find(event => event.event === 'workspace/session-stop')
+    assert.ok(stop !== undefined, '应先派发 workspace/session-stop')
+    assert.deepEqual([...(stop.payload.sessionIds ?? [])].map(String), ['live-active', 'live-child'])
+    assert.equal(existsSync(rootDir), false, '父目录应已搬走')
+    assert.equal(existsSync(childDir), false, '子目录应已搬走')
+    const trashDir = join(layout.trash, result.body.trashId)
+    assert.equal(existsSync(join(trashDir, 'subagents', 'live-child')), true)
+  })
+
+
+  it('有进行中活动且未确认停止时拒绝移入回收站，确认 stopActivity 后停止并搬入', async () => {
+    const layout = await makeLayout()
+    const dir = await makeSessionDir(layout.sessions, 'busy-active')
+    const activity = [{ kind: 'turn' }, { kind: 'job', items: [{ id: 'job-1', label: '构建' }] }]
+    const h = await buildHarness({
+      headers: [header('busy-active')],
+      dirs: new Map([['busy-active', dir]]),
+      archivedIds: [],
+      titles: new Map([['busy-active', '忙碌会话']]),
+      trashRoot: layout.trash,
+      liveSessionIds: ['busy-active'],
+      activity: { 'busy-active': activity },
+    })
+
+    const rejected = await post(h.route.handler, `${PREFIX}/trash`, { sessionId: 'busy-active', confirm: true })
+    assert.equal(rejected.statusCode, 409)
+    assert.equal(rejected.body.error.code, 'SESSION_ACTIVE')
+    assert.equal(rejected.body.error.details.sessionId, 'busy-active')
+    assert.deepEqual(rejected.body.error.details.activity, activity)
+    assert.equal(existsSync(dir), true, '未确认不得搬任何文件')
+    assert.equal(h.parallelEvents.some(event => event.event === 'workspace/session-stop'), false)
+
+    const accepted = await post(h.route.handler, `${PREFIX}/trash`, { sessionId: 'busy-active', confirm: true, stopActivity: true })
+    assert.equal(accepted.statusCode, 200, `确认停止后应可移入回收站，实际 ${accepted.statusCode}：${JSON.stringify(accepted.body)}`)
+    assert.ok(h.parallelEvents.some(event => event.event === 'workspace/session-stop'))
+    assert.equal(existsSync(dir), false)
+  })
+
+
+  it('子会话不能作为根单独移入回收站', async () => {
+    const layout = await makeLayout()
+    const childDir = await makeSessionDir(layout.sessions, 'alone-child')
+    const parentDir = await makeSessionDir(layout.sessions, 'parent-root')
+    const h = await buildHarness({
+      headers: [header('parent-root'), childHeader('alone-child', 'parent-root')],
+      dirs: new Map([['parent-root', parentDir], ['alone-child', childDir]]),
+      archivedIds: ['parent-root', 'alone-child'],
+      titles: new Map([['parent-root', '父会话'], ['alone-child', '子会话']]),
+      trashRoot: layout.trash,
+    })
+
+    const result = await post(h.route.handler, `${PREFIX}/trash`, { sessionId: 'alone-child', confirm: true })
 
     assert.equal(result.statusCode, 409)
-    assert.equal(result.body.error.code, 'SESSION_LIVE')
-    assert.equal(existsSync(dir), true)
-    assert.deepEqual(h.registryCalls.delete, [])
+    assert.equal(result.body.error.code, 'BAD_BODY')
+    assert.equal(existsSync(childDir), true)
   })
 
 

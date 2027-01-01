@@ -32,6 +32,9 @@ import {
   sessionDirectoryFromFacts,
 } from './session-files.js'
 import { deleteSessionPermanently } from './delete.js'
+import {
+  activityConflictError, anySessionLive, readSessionActivity, stopSessionsForTrash, trashStopIds,
+} from './trash-stop.js'
 import type { StartupScans } from './startup.js'
 import {
   deleteAllTrashItems, deleteTrashEntry, listTrashPayload, resolveTrashDir, restoreAllTrashItems, restoreTrashDir,
@@ -141,8 +144,8 @@ async function sessionTrashOrDeleteRoute(
   const strayIds = straySessionIds(headers.map(header => String(header.id)), archivedIds.map(id => String(id)), attachedIds)
   const isArchived = archivedIds.some(id => String(id) === String(sessionId))
   const isStray = strayIds.includes(String(sessionId))
-  if (!isArchived && !isStray) {
-    throw new SessionsError('NOT_ARCHIVED', '只有已归档或游离会话才能移入回收站或删除')
+  if (isDelete && !isArchived && !isStray) {
+    throw new SessionsError('NOT_ARCHIVED', '只有已归档或游离会话才能彻底删除')
   }
   const live = ctx.sessions.get(sessionId)
   const header = live?.header ?? headers.find(candidate => String(candidate.id) === String(sessionId))
@@ -152,7 +155,7 @@ async function sessionTrashOrDeleteRoute(
 
   assertHeaderFormatSupported(header)
   const title = await readTitle(ctx, header, header.id)
-  const strayBlank = isStray && readStrayBlankness(ctx, header)
+  const strayBlank = isDelete && isStray && readStrayBlankness(ctx, header)
   if (isDelete) {
     if (strayBlank) {
       if (parsed.confirm !== true) {
@@ -165,20 +168,42 @@ async function sessionTrashOrDeleteRoute(
     throw new SessionsError('CONFIRMATION_FAILED', '移入回收站需要二次确认')
   }
 
-  const workspaces = workspaceIndexFor(ctx.workspaceRegistry.list()).get(String(sessionId)) ?? []
   if (isDelete) {
+    const workspaces = workspaceIndexFor(ctx.workspaceRegistry.list()).get(String(sessionId)) ?? []
     const body = await deleteSessionPermanently(ctx, sessionId, workspaces)
     headerFacts.invalidate()
     sendJson(res, 200, body satisfies DeleteMutationResponse)
     return
   }
+  if (header.origin === 'subagent' && header.parentSession !== undefined && (
+    headers.some(candidate => String(candidate.id) === String(header.parentSession))
+    || ctx.sessions.get(header.parentSession) !== undefined
+  )) {
+    throw new SessionsError('BAD_BODY', '子会话只能随父会话一起移入回收站', 409)
+  }
+  let currentFacts = facts
+  if (sessionDirectoryFromFacts(currentFacts, sessionId) === undefined) {
+    throw new SessionsError('BACKEND_UNSUPPORTED', '当前会话持久化后端不提供已知的单会话目录，无法移入回收站/删除', 501)
+  }
+  const activity = await readSessionActivity(ctx, sessionId)
+  if (activity.length > 0 && parsed.stopActivity !== true) {
+    throw activityConflictError(sessionId, activity)
+  }
+  const liveHeaders = ctx.sessions.list().map(session => session.header)
+  const stopIds = trashStopIds([...headers, ...liveHeaders], sessionId)
+  if (activity.length > 0 || anySessionLive(ctx, stopIds)) {
+    await stopSessionsForTrash(ctx, stopIds, sessionId)
+    headerFacts.invalidate()
+    currentFacts = await headerFacts.get()
+  }
   ensureSessionNotLive(ctx, sessionId)
-  const sessionDir = sessionDirectoryFromFacts(facts, sessionId)
+  const sessionDir = sessionDirectoryFromFacts(currentFacts, sessionId)
   if (sessionDir === undefined) {
     throw new SessionsError('BACKEND_UNSUPPORTED', '当前会话持久化后端不提供已知的单会话目录，无法移入回收站/删除', 501)
   }
 
   const subagents = await listSubagentTargets(ctx, sessionId, headerFacts)
+  const workspaces = workspaceIndexFor(ctx.workspaceRegistry.list()).get(String(sessionId)) ?? []
   const body = await moveSessionToTrash(ctx, surface, route.settings.trashRoot, {
     sessionId, sessionDir, title, subagents, workspaceIds: workspaces,
   })

@@ -74,6 +74,33 @@ describe('sessions archive client API', () => {
     ])
   })
 
+  it('移入回收站只在 stopActivity:true 时带停止标志', async () => {
+    const stub = stubFetch({ ok: true, trashId: 't-1', workspaceIds: [], subagentIds: [] })
+    restores.push(stub.restore)
+    await sessionsArchiveApi.moveToTrash('s-1')
+    await sessionsArchiveApi.moveToTrash('s-2', { stopActivity: false })
+    await sessionsArchiveApi.moveToTrash('s-3', { stopActivity: true })
+    assert.deepEqual(stub.calls.map(call => JSON.parse(call.body)), [
+      { sessionId: 's-1', confirm: true },
+      { sessionId: 's-2', confirm: true },
+      { sessionId: 's-3', confirm: true, stopActivity: true },
+    ])
+  })
+
+  it('移入回收站的 409 SESSION_ACTIVE 同样转成结构化错误', async () => {
+    const activity = [{ kind: 'turn' }, { kind: 'schedule', items: [{ id: 's-1', label: '提醒' }] }]
+    const stub = stubFetch({
+      error: { code: 'SESSION_ACTIVE', message: '服务端摘要', details: { sessionId: 'busy-t', activity } },
+    }, { status: 409 })
+    restores.push(stub.restore)
+    await assert.rejects(sessionsArchiveApi.moveToTrash('busy-t'), (error: unknown) => {
+      assert.ok(error instanceof SessionArchiveActiveError)
+      assert.equal(error.sessionId, 'busy-t')
+      assert.deepEqual(error.activity, activity)
+      return true
+    })
+  })
+
   it('409 SESSION_ACTIVE 转成结构化错误并保留 sessionId 与活动条目', async () => {
     const activity = [
       { kind: 'turn' },
