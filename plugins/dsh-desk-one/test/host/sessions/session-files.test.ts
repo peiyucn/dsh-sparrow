@@ -70,7 +70,7 @@ function makeHarness(throwFor: ReadonlySet<string>): Harness {
     },
     sessions: { get: () => undefined },
     agents: { get: () => undefined },
-    workspaceRegistry: { list: () => [] },
+    workspaceRegistry: { list: () => [], unarchiveSession: async () => {} },
     storageDomain: { get: () => undefined },
     sessionQuery: {
       readTitleSnapshots: async (ids: readonly string[]) =>
@@ -100,13 +100,6 @@ function makeHarness(throwFor: ReadonlySet<string>): Harness {
 }
 
 
-const surface = {
-  enqueueOperation: <T>(operation: () => Promise<T>) => operation(),
-  requireState: () => ({ archivedSessionIds: [...ALL_IDS.map(SessionId)], pinnedSessionIds: [] }),
-  setState: async () => {},
-}
-
-
 const subagentsOf = (layout: Layout) => CHILD_IDS.map((id, index) => ({
   sessionId: SessionId(id),
   header: headerOf(id, ROOT_ID),
@@ -119,7 +112,7 @@ describe('移入回收站：api-session/removed 通知兜底', () => {
     const layout = await makeLayout()
     const h = makeHarness(new Set([ROOT_ID]))
 
-    const result = await moveSessionToTrash(h.ctx, surface, layout.trash, {
+    const result = await moveSessionToTrash(h.ctx, layout.trash, {
       sessionId: SessionId(ROOT_ID),
       sessionDir: layout.rootDir,
       title: '父会话',
@@ -143,7 +136,7 @@ describe('移入回收站：api-session/removed 通知兜底', () => {
     const layout = await makeLayout()
     const h = makeHarness(new Set([CHILD_IDS[0]]))
 
-    const result = await moveSessionToTrash(h.ctx, surface, layout.trash, {
+    const result = await moveSessionToTrash(h.ctx, layout.trash, {
       sessionId: SessionId(ROOT_ID),
       sessionDir: layout.rootDir,
       title: '父会话',

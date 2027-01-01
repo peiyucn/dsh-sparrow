@@ -2,9 +2,8 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import { normalizeArchiveConfig, type ArchiveConfig } from './archive.js'
-import { assertHostGates, assertRegistryMutationApi } from './gates.js'
+import { assertHostGates } from './gates.js'
 import { createHeaderStore } from './headers.js'
-import { resolveProjectionCacheDomain } from './projection.js'
 import { createSessionRoutes, type SessionRouteEntry } from './routes.js'
 import { installStartupScans } from './startup.js'
 import { buildSessionIndex } from './index-sync.js'
@@ -42,11 +41,8 @@ export async function installSessionsHost(ctx: Context, store: DeskStore, config
   const settings = normalizeArchiveConfig(config)
 
 
-  const surface = assertRegistryMutationApi(ctx.workspaceRegistry)
-  await resolveProjectionCacheDomain()
-
   const headerFacts = createHeaderStore(ctx)
-  const startup = installStartupScans(ctx, surface, headerFacts, settings.trashRoot)
+  const startup = installStartupScans(ctx, headerFacts)
   let lastIndexedAt = 0
   const refreshIndex = async (force = false): Promise<number> => {
     if (!force && Date.now() - lastIndexedAt < SESSION_INDEX_TTL_MS) return store.listSessionIndexes(undefined, 100).length
@@ -61,7 +57,7 @@ export async function installSessionsHost(ctx: Context, store: DeskStore, config
     }
   }
   return {
-    routes: createSessionRoutes({ ctx, settings, surface, headerFacts, startup }),
+    routes: createSessionRoutes({ ctx, settings, headerFacts, startup }),
     refreshIndex,
   }
 }

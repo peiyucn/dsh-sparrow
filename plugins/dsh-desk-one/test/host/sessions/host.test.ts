@@ -6,13 +6,12 @@ import { tmpdir } from 'node:os'
 import { archivedIdsToRemove, createHeaderFactsStore, labelFromSubagentIdentity } from '../../../lib/host/sessions/archive.js'
 import { FOLDED_LABEL_CACHE_MAX_ENTRIES } from '../../../lib/host/sessions/constants.js'
 import {
-  addedSummaryFor, alignChildArchives, mutateArchivedSet, removeArchivedIds, workspaceIndexFor,
+  addedSummaryFor, alignChildArchives, archiveRestoredSession, sweepGhostArchivedIds, unarchiveArchivedIds, workspaceIndexFor,
 } from '../../../lib/host/sessions/archive-set.js'
-import { assertRegistryMutationApi } from '../../../lib/host/sessions/gates.js'
 import { sessionDirectoryFor, sessionDirectoryFromFacts } from '../../../lib/host/sessions/session-files.js'
 import { subagentLabel, titlesFor } from '../../../lib/host/sessions/titles.js'
 import { resolveTrashDir } from '../../../lib/host/sessions/trash.js'
-import { cachedSnapshotOf, canWriteProjectionCache, seedColdProjections, sweepStaleProjectionCache } from '../../../lib/host/sessions/projection.js'
+import { cachedSnapshotOf, canWriteProjectionCache, seedColdProjections } from '../../../lib/host/sessions/projection.js'
 
 
 
@@ -90,40 +89,6 @@ describe('archive-manage host 纯逻辑', () => {
     })
   })
 
-  describe('assertRegistryMutationApi', () => {
-    it('缺 enqueueOperation 应该 抛含方法名的明确错误', () => {
-      assert.throws(
-        () => assertRegistryMutationApi({ requireState: () => ({}), setState: async () => {} }),
-        /enqueueOperation/,
-      )
-    })
-
-    it('缺 requireState 应该 抛含方法名的明确错误', () => {
-      assert.throws(
-        () => assertRegistryMutationApi({ enqueueOperation: async fn => fn(), setState: async () => {} }),
-        /requireState/,
-      )
-    })
-
-    it('缺 setState 应该 抛含方法名的明确错误', () => {
-      assert.throws(
-        () => assertRegistryMutationApi({ enqueueOperation: async fn => fn(), requireState: () => ({}) }),
-        /setState/,
-      )
-    })
-
-    it('三个方法齐全 应该 返回可用 surface', () => {
-      const surface = assertRegistryMutationApi({
-        enqueueOperation: async fn => fn(),
-        requireState: () => ({ archivedSessionIds: [] }),
-        setState: async () => {},
-      })
-      assert.equal(typeof surface.enqueueOperation, 'function')
-      assert.equal(typeof surface.requireState, 'function')
-      assert.equal(typeof surface.setState, 'function')
-    })
-  })
-
   describe('sessionDirectoryFromFacts', () => {
     const facts = ( locations) => ({
       headers: [],
@@ -161,101 +126,109 @@ describe('archive-manage host 纯逻辑', () => {
     })
   })
 
-  describe('mutateArchivedSet', () => {
-    function fakeRegistry(initialIds) {
+
+
+
+  describe('unarchiveArchivedIds + archivedIdsToRemove（整棵子树）', () => {
+    const unarchiveHarness = (initialIds) => {
       const calls: string[] = []
-      let state = { archivedSessionIds: [...initialIds], initialized: true, workspaceIds: [] }
-      const surface = {
-        enqueueOperation: async (op) => { calls.push('enqueue'); return op() },
-        requireState: () => state,
-        setState: async (next) => { calls.push('set'); state = next },
+      const archived = initialIds.map(String)
+      const ctx = {
+        workspaceRegistry: {
+          get archivedSessionIds() { return archived },
+          unarchiveSession: async (id) => {
+            calls.push(String(id))
+            const index = archived.indexOf(String(id))
+            if (index >= 0) archived.splice(index, 1)
+          },
+        },
+        logger: { warn: () => {} },
       }
-      return { surface, calls, get: () => state }
+      return { ctx, calls, archived }
     }
 
-    it('update 移除 id 应该 经串行链 setState 新集合', async () => {
-      const { surface, calls, get } = fakeRegistry(['a', 'b'])
-      await mutateArchivedSet(surface, ids => ids.filter(id => id !== 'a'))
-      assert.deepEqual(calls, ['enqueue', 'set'])
-      assert.deepEqual(get().archivedSessionIds, ['b'])
+    it('摘根 + 全部后代 应该 逐个经公开 unarchiveSession 移出归档集', async () => {
+      const h = unarchiveHarness(['p', 'c', 'gc', 'other'])
+      await unarchiveArchivedIds(h.ctx, archivedIdsToRemove('p', ['c', 'gc']))
+      assert.deepEqual(h.calls, ['p', 'c', 'gc'])
+      assert.deepEqual(h.archived, ['other'])
     })
 
-    it('update 返回同一引用 应该 不触发 setState（幂等无写）', async () => {
-      const { surface, calls, get } = fakeRegistry(['a'])
-      await mutateArchivedSet(surface, ids => ids)
-      assert.deepEqual(calls, ['enqueue'])
-      assert.deepEqual(get().archivedSessionIds, ['a'])
+    it('无子会话的根 应该 只取消根自身', async () => {
+      const h = unarchiveHarness(['p', 'other'])
+      await unarchiveArchivedIds(h.ctx, archivedIdsToRemove('p', []))
+      assert.deepEqual(h.calls, ['p'])
+      assert.deepEqual(h.archived, ['other'])
     })
 
-    it('update 返回内容一致的新数组 应该 不触发 setState（零写入）', async () => {
-      const { surface, calls, get } = fakeRegistry(['a', 'b'])
-      await mutateArchivedSet(surface, ids => ids.filter(id => id !== 'x'))
-      assert.deepEqual(calls, ['enqueue'])
-      assert.deepEqual(get().archivedSessionIds, ['a', 'b'])
+    it('待摘 id 都不在归档集 仍走公开幂等调用且不改变集合', async () => {
+      const h = unarchiveHarness(['other'])
+      await unarchiveArchivedIds(h.ctx, archivedIdsToRemove('p', ['c', 'gc']))
+      assert.deepEqual(h.calls, ['p', 'c', 'gc'])
+      assert.deepEqual(h.archived, ['other'])
     })
 
-    it('追加已存在的 id 应该 不重复（幂等）', async () => {
-      const { surface, get } = fakeRegistry(['a'])
-      await mutateArchivedSet(surface, ids => ids.includes('a') ? ids : [...ids, 'a'])
-      assert.deepEqual(get().archivedSessionIds, ['a'])
+    it('公开 unarchiveSession 抛错 应该 告警后继续其余 id', async () => {
+      const warnings: string[] = []
+      const calls: string[] = []
+      const ctx = {
+        workspaceRegistry: {
+          unarchiveSession: async (id) => {
+            calls.push(String(id))
+            if (String(id) === 'c') throw new Error('listener boom')
+          },
+        },
+        logger: { warn: (message) => { warnings.push(message) } },
+      }
+      await unarchiveArchivedIds(ctx, ['p', 'c', 'gc'])
+      assert.deepEqual(calls, ['p', 'c', 'gc'])
+      assert.equal(warnings.length, 1)
+      assert.ok(warnings[0].includes('移出归档集失败（c）'))
     })
   })
 
-
-
-
-  describe('removeArchivedIds + archivedIdsToRemove（整棵子树）', () => {
-    const removeSurface = (initialIds) => {
+  describe('archiveRestoredSession', () => {
+    it('调用公开 archiveSession；失败只告警不抛出', async () => {
       const calls: string[] = []
-      let state = { archivedSessionIds: [...initialIds], initialized: true, workspaceIds: [] }
-      return {
-        calls,
-        surface: {
-          enqueueOperation: async (op) => { calls.push('enqueue'); return op() },
-          requireState: () => state,
-          setState: async (next) => { calls.push('set'); state = next },
-        },
-        get: () => state,
+      const ok = {
+        workspaceRegistry: { archiveSession: async (id) => { calls.push(String(id)) } },
+        logger: { warn: () => {} },
       }
-    }
+      await archiveRestoredSession(ok, 'r-1')
+      assert.deepEqual(calls, ['r-1'])
 
-    it('摘根 + 全部后代 应该 把整棵子树移出归档集', async () => {
-      const { surface, calls, get } = removeSurface(['p', 'c', 'gc', 'other'])
-      await removeArchivedIds(surface, archivedIdsToRemove('p', ['c', 'gc']))
-      assert.deepEqual(calls, ['enqueue', 'set'])
-      assert.deepEqual(get().archivedSessionIds.map(String), ['other'])
-    })
-
-    it('无子会话的根 应该 只摘根自身', async () => {
-      const { surface, get } = removeSurface(['p', 'other'])
-      await removeArchivedIds(surface, archivedIdsToRemove('p', []))
-      assert.deepEqual(get().archivedSessionIds.map(String), ['other'])
-    })
-
-    it('待摘 id 都不在归档集 应该 零写入（幂等无事件噪音）', async () => {
-      const { surface, calls, get } = removeSurface(['other'])
-      await removeArchivedIds(surface, archivedIdsToRemove('p', ['c', 'gc']))
-      assert.deepEqual(calls, ['enqueue'])
-      assert.deepEqual(get().archivedSessionIds.map(String), ['other'])
+      const warnings: string[] = []
+      const bad = {
+        workspaceRegistry: { archiveSession: async () => { throw new Error('active') } },
+        logger: { warn: (message) => { warnings.push(message) } },
+      }
+      await archiveRestoredSession(bad, 'r-2')
+      assert.equal(warnings.length, 1)
+      assert.ok(warnings[0].includes('还原后加入归档集失败（r-2）'))
     })
   })
 
   describe('alignChildArchives', () => {
     const headerOf = (id, extra = {}) => ({ id, createdAt: 1, isSeeded: false, ...extra })
-    const alignCtx = (archivedIds) => ({
-      workspaceRegistry: { archivedSessionIds: archivedIds },
-      logger: { info: () => {}, warn: () => {} },
-    })
-    const alignSurface = () => {
-      let state = { archivedSessionIds: ['p'] }
-      return {
-        surface: {
-          enqueueOperation: async (op) => op(),
-          requireState: () => state,
-          setState: async (next) => { state = next },
+    const alignHarness = (archivedIds) => {
+      const calls: string[] = []
+      const archived = archivedIds.map(String)
+      const ctx = {
+        workspaceRegistry: {
+          get archivedSessionIds() { return archived },
+          archiveSession: async (id) => {
+            calls.push(`archive:${String(id)}`)
+            if (!archived.includes(String(id))) archived.push(String(id))
+          },
+          unarchiveSession: async (id) => {
+            calls.push(`unarchive:${String(id)}`)
+            const index = archived.indexOf(String(id))
+            if (index >= 0) archived.splice(index, 1)
+          },
         },
-        get: () => state,
+        logger: { info: () => {}, warn: () => {} },
       }
+      return { ctx, calls, archived }
     }
 
     it('headers 应该 经 header 事实缓存取（暖缓存不重复扫盘）', async () => {
@@ -264,20 +237,59 @@ describe('archive-manage host 纯逻辑', () => {
         loads += 1
         return { headers: [], sizes: new Map() }
       }, 30_000, () => 0)
-      const { surface } = alignSurface()
-      await alignChildArchives(alignCtx([]), surface, store)
-      await alignChildArchives(alignCtx([]), surface, store)
+      const { ctx } = alignHarness([])
+      await alignChildArchives(ctx, store)
+      await alignChildArchives(ctx, store)
       assert.equal(loads, 1)
     })
 
-    it('父已归档而子未归档 应该 把子补进归档集', async () => {
+    it('父已归档而子未归档 应该 经公开 archiveSession 补进归档集', async () => {
       const store = createHeaderFactsStore(async () => ({
         headers: [headerOf('p'), headerOf('c', { parentSession: 'p', origin: 'subagent' })],
         sizes: new Map(),
       }), 30_000, () => 0)
-      const { surface, get } = alignSurface()
-      await alignChildArchives(alignCtx(['p']), surface, store)
-      assert.deepEqual(get().archivedSessionIds.map(String).sort(), ['c', 'p'])
+      const { ctx, calls, archived } = alignHarness(['p'])
+      await alignChildArchives(ctx, store)
+      assert.deepEqual(calls, ['archive:c'])
+      assert.deepEqual(archived.map(String).sort(), ['c', 'p'])
+    })
+
+    it('父未归档而子仍归档 应该 经公开 unarchiveSession 摘掉子', async () => {
+      const store = createHeaderFactsStore(async () => ({
+        headers: [headerOf('p'), headerOf('c', { parentSession: 'p', origin: 'subagent' })],
+        sizes: new Map(),
+      }), 30_000, () => 0)
+      const { ctx, calls, archived } = alignHarness(['c'])
+      await alignChildArchives(ctx, store)
+      assert.deepEqual(calls, ['unarchive:c'])
+      assert.deepEqual(archived, [])
+    })
+  })
+
+  describe('sweepGhostArchivedIds', () => {
+    it('不在持久化 header 清单里的归档 id 应该 经公开 unarchiveSession 清理', async () => {
+      const calls: string[] = []
+      const archived = ['known', 'ghost']
+      const warnings: string[] = []
+      const ctx = {
+        workspaceRegistry: {
+          get archivedSessionIds() { return archived },
+          unarchiveSession: async (id) => {
+            calls.push(String(id))
+            const index = archived.indexOf(String(id))
+            if (index >= 0) archived.splice(index, 1)
+          },
+        },
+        logger: { warn: (message) => { warnings.push(message) }, info: () => {} },
+      }
+      const store = createHeaderFactsStore(async () => ({
+        headers: [{ id: 'known', createdAt: 1, isSeeded: false }],
+        sizes: new Map(),
+      }), 30_000, () => 0)
+      await sweepGhostArchivedIds(ctx, store)
+      assert.deepEqual(calls, ['ghost'])
+      assert.deepEqual(archived, ['known'])
+      assert.ok(warnings.some(message => message.includes('幽灵归档 id')))
     })
   })
 
@@ -779,47 +791,4 @@ describe('archive-manage host 纯逻辑', () => {
     })
   })
 
-  describe('sweepStaleProjectionCache（回收站会话的行必须保留）', () => {
-    it('只删「不在持久化、也不在回收站」的陈旧行', async () => {
-      const deleted: string[] = []
-      const ctx = {
-        storageDomain: {
-          get: () => ({
-            table: () => ({
-              keys: () => ['persisted', 'in-trash', 'stale'],
-              delete: async (id) => { deleted.push(String(id)) },
-            }),
-          }),
-        },
-        logger: { warn: () => {} },
-      }
-      const store = createHeaderFactsStore(async () => ({
-        headers: [{ id: 'persisted', createdAt: 1, isSeeded: false }],
-        sizes: new Map(),
-      }), 30_000, () => 0)
-      await sweepStaleProjectionCache(ctx, store, new Set(['in-trash']))
-      assert.deepEqual(deleted, ['stale'])
-    })
-
-    it('无保留集合时 保持旧口径（持久化清单外的行全部清理）', async () => {
-      const deleted: string[] = []
-      const ctx = {
-        storageDomain: {
-          get: () => ({
-            table: () => ({
-              keys: () => ['persisted', 'gone'],
-              delete: async (id) => { deleted.push(String(id)) },
-            }),
-          }),
-        },
-        logger: { warn: () => {} },
-      }
-      const store = createHeaderFactsStore(async () => ({
-        headers: [{ id: 'persisted', createdAt: 1, isSeeded: false }],
-        sizes: new Map(),
-      }), 30_000, () => 0)
-      await sweepStaleProjectionCache(ctx, store)
-      assert.deepEqual(deleted, ['gone'])
-    })
-  })
 })

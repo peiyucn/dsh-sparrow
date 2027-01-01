@@ -8,7 +8,6 @@ import { after, describe, it } from 'node:test'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { TRASH_SIDECAR } from '../../../lib/host/sessions/archive.js'
 import { apply } from '../../../lib/host.js'
-import { trashedSessionIds } from '../../../lib/host/sessions/trash.js'
 
 
 
@@ -241,7 +240,6 @@ async function buildHarness({
         },
       })),
       get: () => undefined,
-      enqueueOperation: async (operation) => operation(),
       archiveSession: async (sessionId, options) => {
         const id = String(sessionId)
         archiveOptions.push(options)
@@ -303,11 +301,6 @@ async function buildHarness({
           if (pinnedIndex >= 0) pinned.splice(pinnedIndex, 1)
         }
         return ids.map(value => SessionId(value))
-      },
-      requireState: () => ({ archivedSessionIds: archived, pinnedSessionIds: pinned }),
-      setState: async (state) => {
-        archived.length = 0; archived.push(...state.archivedSessionIds)
-        pinned.length = 0; pinned.push(...(state.pinnedSessionIds ?? []))
       },
     },
     sessionPersistence: {
@@ -582,6 +575,8 @@ describe('archive-manage host 路由：真实 handler 行为', () => {
 
 
     assert.deepEqual([...result.body.subagentIds].sort(), ['c-ghost', 'c-real'])
+    assert.deepEqual([...h.registryCalls.unarchive].sort(), ['c-ghost', 'c-real', 'p-root'])
+    assert.deepEqual(h.archivedIds, [], '公开 unarchiveSession 应把整棵子树移出归档集')
   })
 
 
@@ -880,6 +875,8 @@ describe('archive-manage host 路由：真实 handler 行为', () => {
       assert.equal(added[1].projections?.values.title, '子会话标题')
       assert.equal(added[1].parentSessionId, 'r1', '子会话 added 必须保留父子关系')
       assert.equal(added[1].origin, 'subagent')
+      assert.deepEqual(h.registryCalls.archive, ['r1'], '还原应经公开 archiveSession 加回归档集')
+      assert.ok(h.archivedIds.includes('r1'))
     })
 
     it('还原：原始位置已有一个空目录 应该 先清掉再还原', async () => {
@@ -924,21 +921,14 @@ describe('archive-manage host 路由：真实 handler 行为', () => {
     })
 
 
-    it('彻底删除回收站条目 应该 同时失效父 + 子会话的投影行', async () => {
+    it('彻底删除回收站条目 应该 派发公开 workspace/session-deleted 通知父 + 子会话', async () => {
       const layout = await makeLayout()
-      const deleted: string[] = []
-      const storageDomain = {
-        get: (name) => name === 'session_projcache'
-          ? { table: () => ({ delete: async (id) => { deleted.push(String(id)) }, get: () => undefined }) }
-          : undefined,
-      }
       const h = await buildHarness({
         headers: [],
         dirs: new Map(),
         archivedIds: [],
         titles: new Map(),
         trashRoot: layout.trash,
-        storageDomain,
       })
       await makeTrashEntry(layout, {
         trashId: 'entry-delete',
@@ -952,23 +942,9 @@ describe('archive-manage host 路由：真实 handler 行为', () => {
       assert.equal(result.statusCode, 200, `彻底删除应成功，实际 ${result.statusCode}：${JSON.stringify(result.body)}`)
       assert.equal(existsSync(join(layout.trash, 'entry-delete')), false)
 
-      assert.deepEqual([...deleted].sort(), ['c1', 'r1'])
-    })
-
-    it('trashedSessionIds 应该 收集父 + 子会话 id，并跳过无 sidecar 的旧格式目录', async () => {
-      const layout = await makeLayout()
-      await makeTrashEntry(layout, {
-        trashId: 'ids-1',
-        sessionId: 'r1',
-        originalPath: join(layout.sessions, 'r1'),
-        subagents: [{ sessionId: 'c1', originalPath: join(layout.sessions, 'c1'), parentSessionId: 'r1' }],
-      })
-      await makeTrashEntry(layout, { trashId: 'ids-2', sessionId: 'r2', originalPath: join(layout.sessions, 'r2') })
-
-      await mkdir(join(layout.trash, 'legacy-entry'), { recursive: true })
-
-      const ids = await trashedSessionIds(layout.trash)
-      assert.deepEqual([...ids].sort(), ['c1', 'r1', 'r2'])
+      const deleted = h.parallelEvents.filter(event => event.event === 'workspace/session-deleted')
+      assert.equal(deleted.length, 1)
+      assert.deepEqual([...(deleted[0].payload.sessionIds ?? [])].map(String).sort(), ['c1', 'r1'])
     })
 
     it('全部还原 应该 先返回响应，再后台回填并补发 added（不阻塞请求）', async () => {

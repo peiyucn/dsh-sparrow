@@ -22,7 +22,6 @@ import { SessionsError } from './errors.js'
 import {
   alignChildArchives, archiveSession, readArchivedIds, unarchiveSession, workspaceIndexFor,
 } from './archive-set.js'
-import type { RegistryMutationSurface } from './gates.js'
 import type { HeaderFacts } from './headers.js'
 import { readStrayBlankness } from './projection.js'
 import { finalizeRestoredSessions } from './projection-seed.js'
@@ -47,7 +46,6 @@ import { archiveTreePayload, strayItemsPayload } from './views.js'
 interface ArchiveRouteContext {
   readonly ctx: Context
   readonly settings: ArchiveConfig
-  readonly surface: RegistryMutationSurface
   readonly headerFacts: HeaderFactsStore<HeaderFacts>
   readonly startup: StartupScans
 }
@@ -79,7 +77,7 @@ function requireNonEmptyString(value: unknown, message: string): string {
 async function listRoute(route: ArchiveRouteContext, _req: IncomingMessage, res: ServerResponse): Promise<void> {
 
   route.startup.run()
-  await alignChildArchives(route.ctx, route.surface, route.headerFacts)
+  await alignChildArchives(route.ctx, route.headerFacts)
   const body = await archiveTreePayload(route.ctx, route.headerFacts)
   sendJson(res, 200, body satisfies ListResponse)
 }
@@ -134,7 +132,7 @@ async function sessionTrashOrDeleteRoute(
   res: ServerResponse,
   isDelete: boolean,
 ): Promise<void> {
-  const { ctx, surface, headerFacts } = route
+  const { ctx, headerFacts } = route
   const parsed = bodyObject<TrashRequest & DeleteRequest>(await readJsonBody(req), '请求体必须是 JSON 对象')
   const sessionId = SessionId(requireNonEmptyString(parsed.sessionId, 'sessionId 必须是非空字符串'))
   const archivedIds = await readArchivedIds(ctx)
@@ -200,7 +198,7 @@ async function sessionTrashOrDeleteRoute(
 
   const subagents = await listSubagentTargets(ctx, sessionId, headerFacts)
   const workspaces = workspaceIndexFor(ctx.workspaceRegistry.list()).get(String(sessionId)) ?? []
-  const body = await moveSessionToTrash(ctx, surface, route.settings.trashRoot, {
+  const body = await moveSessionToTrash(ctx, route.settings.trashRoot, {
     sessionId, sessionDir, title, subagents, workspaceIds: workspaces,
   })
   sendJson(res, 200, body satisfies TrashMutationResponse)
@@ -220,7 +218,7 @@ async function restoreRoute(route: ArchiveRouteContext, req: IncomingMessage, re
   const parsed = bodyObject<RestoreRequest>(await readJsonBody(req), '请求体必须是 JSON 对象')
   const trashId = requireNonEmptyString(parsed.trashId, 'trashId 必须是非空字符串')
   const trashDir = resolveTrashDir(route.settings.trashRoot, trashId)
-  const sidecar = await restoreTrashDir(route.ctx, route.surface, trashDir)
+  const sidecar = await restoreTrashDir(route.ctx, trashDir)
 
   route.headerFacts.invalidate()
 
@@ -238,7 +236,7 @@ async function restoreAllRoute(route: ArchiveRouteContext, req: IncomingMessage,
   if (parsed.confirm !== true) {
     throw new SessionsError('CONFIRMATION_FAILED', '还原全部回收站条目需要二次确认')
   }
-  const { body, restoredTreeIds } = await restoreAllTrashItems(route.ctx, route.surface, route.settings.trashRoot)
+  const { body, restoredTreeIds } = await restoreAllTrashItems(route.ctx, route.settings.trashRoot)
   route.headerFacts.invalidate()
   sendJson(res, 200, body satisfies TrashRestoreAllResponse)
 

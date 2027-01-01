@@ -17,10 +17,8 @@ import type {
   TrashDeleteAllResponse, TrashDeleteResponse, TrashDirResponse, TrashEntry, TrashListResponse,
   TrashRestoreAllResponse,
 } from '../../session-admin.js'
-import { addArchivedId, attachWorkspaceAccounting } from './archive-set.js'
-import type { RegistryMutationSurface } from './gates.js'
+import { archiveRestoredSession, attachWorkspaceAccounting } from './archive-set.js'
 import { SessionsError } from './errors.js'
-import { invalidateProjectionCacheGuarded } from './projection.js'
 
 export async function ensureTrashRoot(trashRoot: string): Promise<void> {
   try {
@@ -67,17 +65,6 @@ async function readTrashSidecar(trashDir: string): Promise<ArchiveSidecar | unde
 }
 
 
-export async function trashedSessionIds(trashRoot: string): Promise<Set<string>> {
-  const ids = new Set<string>()
-  for (const name of await trashDirNames(trashRoot)) {
-    const sidecar = await readTrashSidecar(resolveTrashDir(trashRoot, name))
-    if (sidecar === undefined) continue
-    ids.add(sidecar.sessionId)
-    for (const child of sidecar.subagents ?? []) ids.add(child.sessionId)
-  }
-  return ids
-}
-
 async function listTrashItems(trashRoot: string): Promise<TrashEntry[]> {
   const names = await trashDirNames(trashRoot)
   const items: TrashEntry[] = []
@@ -110,7 +97,7 @@ export function trashDirPayload(trashRoot: string): TrashDirResponse {
 }
 
 
-export async function restoreTrashDir(ctx: Context, surface: RegistryMutationSurface, trashDir: string): Promise<ArchiveSidecar> {
+export async function restoreTrashDir(ctx: Context, trashDir: string): Promise<ArchiveSidecar> {
   let sidecar: ArchiveSidecar | undefined
   try {
     const raw = await readFile(join(trashDir, TRASH_SIDECAR), 'utf8')
@@ -228,21 +215,22 @@ export async function restoreTrashDir(ctx: Context, surface: RegistryMutationSur
 
     throw new SessionsError('IO_ERROR', `会话已还原，但工作区记账失败（请勿重复还原）：${error instanceof Error ? error.message : String(error)}`, 500)
   }
-  try {
-    await addArchivedId(surface, sessionId)
-  } catch (cleanupError) {
-    ctx.logger.warn(`${PACKAGE_NAME}: 还原后归档集同步失败：${String(cleanupError)}`)
-  }
+  await archiveRestoredSession(ctx, sessionId)
   return sidecar
 }
 
 
-async function invalidateTrashProjectionRows(ctx: Context, sidecar: ArchiveSidecar | undefined): Promise<void> {
-  if (sidecar === undefined) return
-  await invalidateProjectionCacheGuarded(ctx, sidecar.sessionId)
-  for (const child of sidecar.subagents ?? []) {
-    await invalidateProjectionCacheGuarded(ctx, child.sessionId)
-  }
+function trashEntrySessionIds(sidecar: ArchiveSidecar | undefined): readonly SessionId[] {
+  if (sidecar === undefined) return []
+  return [SessionId(sidecar.sessionId), ...(sidecar.subagents ?? []).map(child => SessionId(child.sessionId))]
+}
+
+
+function announceDeletedSessions(ctx: Context, sessionIds: readonly SessionId[]): void {
+  if (sessionIds.length === 0) return
+  void ctx.parallel('workspace/session-deleted', { sessionIds }).catch((error: unknown) => {
+    ctx.logger.warn(`${PACKAGE_NAME}: workspace/session-deleted 通知失败（${sessionIds.map(String).join('、')}）：${error instanceof Error ? error.message : String(error)}`)
+  })
 }
 
 
@@ -259,7 +247,7 @@ export async function deleteTrashEntry(ctx: Context, trashRoot: string, trashId:
   }
   const sidecar = await readTrashSidecar(trashDir)
   await rm(trashDir, { recursive: true, force: false })
-  await invalidateTrashProjectionRows(ctx, sidecar)
+  announceDeletedSessions(ctx, trashEntrySessionIds(sidecar))
   return { ok: true, trashId }
 }
 
@@ -272,7 +260,6 @@ interface RestoreAllResult {
 
 export async function restoreAllTrashItems(
   ctx: Context,
-  surface: RegistryMutationSurface,
   trashRoot: string,
 ): Promise<RestoreAllResult> {
   const names = await trashDirNames(trashRoot)
@@ -283,7 +270,7 @@ export async function restoreAllTrashItems(
   for (const name of names) {
     const dir = resolveTrashDir(trashRoot, name)
     try {
-      const sidecar = await restoreTrashDir(ctx, surface, dir)
+      const sidecar = await restoreTrashDir(ctx, dir)
       restored.push(sidecar.sessionId)
 
 
@@ -303,6 +290,7 @@ export async function restoreAllTrashItems(
 export async function deleteAllTrashItems(ctx: Context, trashRoot: string): Promise<TrashDeleteAllResponse> {
   const names = await trashDirNames(trashRoot)
   const failed: string[] = []
+  const deletedIds: SessionId[] = []
   let deleted = 0
   for (const name of names) {
     try {
@@ -311,12 +299,13 @@ export async function deleteAllTrashItems(ctx: Context, trashRoot: string): Prom
       if (info.isDirectory()) {
         const sidecar = await readTrashSidecar(dir)
         await rm(dir, { recursive: true, force: false })
-        await invalidateTrashProjectionRows(ctx, sidecar)
+        deletedIds.push(...trashEntrySessionIds(sidecar))
         deleted += 1
       }
     } catch {
       failed.push(name)
     }
   }
+  announceDeletedSessions(ctx, deletedIds)
   return { ok: true, deleted, failed }
 }
