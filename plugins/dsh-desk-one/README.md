@@ -16,7 +16,7 @@ Desk One is one shared desk for you and harness: a notes wall, task board, calen
 
 ## Requirements
 
-* DSH >=0.4.1-alpha.1 <0.4.2-0 (plugin version 0.4.1-alpha.1)
+* DSH >=0.4.1-alpha.2 <0.4.2-0 (plugin version 0.4.1-alpha.1)
 * Notes, tasks, note review and sessions need no account; Schedule needs at least one configured source.
 
 ## Install

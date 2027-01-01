@@ -1,6 +1,6 @@
 
 
-import { mkdir, rename, rm, rmdir, writeFile } from 'node:fs/promises'
+import { mkdir, rename, rmdir, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-agent'
@@ -14,13 +14,12 @@ import {
 } from './archive.js'
 import { unsupportedStoredFormatReason } from './compat.js'
 import { ENOENT, PACKAGE_NAME, SIDECAR_VERSION, TRASH_SIDECAR } from './constants.js'
-import type { DeleteMutationResponse, TrashMutationResponse } from '../../session-admin.js'
+import type { TrashMutationResponse } from '../../session-admin.js'
 import { detachWorkspaceAccounting, removeArchivedIds, workspaceIndexFor } from './archive-set.js'
 import type { RegistryMutationSurface } from './gates.js'
 import type { HeaderFacts } from './headers.js'
 import { treeHeaderOf } from './headers.js'
 import { SessionsError } from './errors.js'
-import { invalidateProjectionCacheGuarded } from './projection.js'
 import { ensureTrashRoot, resolveTrashDir, safeDirName } from './trash.js'
 import { readTitle } from './titles.js'
 
@@ -108,14 +107,6 @@ interface SessionMoveAction {
   readonly sessionId: SessionId
   readonly sessionDir: string
   readonly title: string
-  readonly subagents: readonly SubagentTarget[]
-  readonly workspaceIds: readonly string[]
-}
-
-
-interface SessionDeleteAction {
-  readonly sessionId: SessionId
-  readonly sessionDir: string
   readonly subagents: readonly SubagentTarget[]
   readonly workspaceIds: readonly string[]
 }
@@ -253,66 +244,4 @@ export async function moveSessionToTrash(
     emitSessionRemoved(ctx, child.sessionId)
   }
   return { ok: true, trashId, workspaceIds: action.workspaceIds, subagentIds }
-}
-
-
-export async function deleteSessionTree(
-  ctx: Context,
-  surface: RegistryMutationSurface,
-  action: SessionDeleteAction,
-): Promise<DeleteMutationResponse> {
-  const { sessionId, subagents } = action
-
-
-
-  await rm(action.sessionDir, { recursive: true, force: true })
-
-
-
-  const deletedSubagentIds: string[] = []
-  for (const child of subagents) {
-    try {
-
-
-
-
-      await rm(child.dir, { recursive: true, force: true })
-      deletedSubagentIds.push(String(child.sessionId))
-    } catch (error) {
-      ctx.logger.warn(`${PACKAGE_NAME}: 删除 subagent 会话目录失败（${String(child.sessionId)}），属 best-effort 清理、已跳过并保留归档标记：${error instanceof Error ? error.message : String(error)}`)
-    }
-  }
-  const deletedSubagentIdSet = new Set(deletedSubagentIds)
-
-
-  try {
-    await detachWorkspaceAccounting(ctx, sessionId)
-  } catch (cleanupError) {
-    ctx.logger.warn(`${PACKAGE_NAME}: 工作区记账清理失败（${String(sessionId)}）：${String(cleanupError)}`)
-  }
-  for (const child of subagents) {
-    if (!deletedSubagentIdSet.has(String(child.sessionId))) continue
-    try {
-      await detachWorkspaceAccounting(ctx, child.sessionId)
-    } catch (cleanupError) {
-      ctx.logger.warn(`${PACKAGE_NAME}: subagent 工作区记账清理失败（${String(child.sessionId)}）：${String(cleanupError)}`)
-    }
-  }
-  try {
-    await removeArchivedIds(surface, archivedIdsToRemove(String(sessionId), deletedSubagentIds))
-  } catch (cleanupError) {
-    ctx.logger.warn(`${PACKAGE_NAME}: 归档集清理失败：${String(cleanupError)}`)
-  }
-  await invalidateProjectionCacheGuarded(ctx, String(sessionId))
-  for (const child of subagents) {
-    if (!deletedSubagentIdSet.has(String(child.sessionId))) continue
-    await invalidateProjectionCacheGuarded(ctx, String(child.sessionId))
-  }
-
-  emitSessionRemoved(ctx, sessionId)
-  for (const child of subagents) {
-    if (!deletedSubagentIdSet.has(String(child.sessionId))) continue
-    emitSessionRemoved(ctx, child.sessionId)
-  }
-  return { ok: true, deleted: true, workspaceIds: action.workspaceIds, subagentIds: deletedSubagentIds }
 }

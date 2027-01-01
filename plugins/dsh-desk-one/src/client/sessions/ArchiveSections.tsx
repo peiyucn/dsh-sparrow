@@ -17,7 +17,7 @@ import { knownSessionIds, type KnownSessions } from './known.js'
 import { SessionCopyActions } from './SessionCopyActions.js'
 import { SessionRowAction } from './SessionRowAction.js'
 import { SessionTreeRow } from './SessionTreeRow.js'
-import { archiveFileActionAvailability } from './archive-action-state.js'
+import { archiveDeleteAvailability, archiveTrashAvailability } from './archive-action-state.js'
 
 
 const TRASH_DIR_COPY_FEEDBACK_MS = 2_000
@@ -185,11 +185,16 @@ export function ArchiveSections({ t, api, onOpen, onKnownChange, refreshToken }:
           <div className="dsh-desk-session-group">
             <ul className="dsh-desk-archive-list">
               {strays.slice(0, visible.strays).map(item => {
-                const fileAction = archiveFileActionAvailability(item)
-                const fileActionDisabled = busy || fileAction.disabled
-                const fileActionDisabledReason = fileAction.reason === 'live'
+                const trashAction = archiveTrashAvailability(item)
+                const deleteAction = archiveDeleteAvailability(item)
+                const trashDisabled = busy || trashAction.disabled
+                const deleteDisabled = busy || deleteAction.disabled
+                const trashDisabledReason = trashAction.reason === 'live'
                   ? t('sessions.archive.liveFileHint')
-                  : fileAction.reason === 'backend' ? t('sessions.archive.unsupported') : undefined
+                  : trashAction.reason === 'backend' ? t('sessions.archive.unsupported') : undefined
+                const deleteDisabledReason = deleteAction.reason === 'backend'
+                  ? t('sessions.archive.deleteUnsupported')
+                  : undefined
                 return (
                 <li key={item.sessionId}>
                   <SessionTreeRow
@@ -221,8 +226,8 @@ export function ArchiveSections({ t, api, onOpen, onKnownChange, refreshToken }:
                           label={t('sessions.archive.toTrash')}
                           confirmLabel={t('sessions.archive.toTrashConfirm')}
                           armed={armedTrash.has(item.sessionId)}
-                          disabled={fileActionDisabled}
-                          disabledReason={fileActionDisabledReason}
+                          disabled={trashDisabled}
+                          disabledReason={trashDisabledReason}
                           onClick={() => {
                             if (armedTrash.has(item.sessionId)) { void run(() => api.moveToTrash(item.sessionId), current => ({ ...current, strays: current.strays.filter(row => row.sessionId !== item.sessionId) })) }
                             else setArmedTrash(new Set([item.sessionId]))
@@ -234,8 +239,8 @@ export function ArchiveSections({ t, api, onOpen, onKnownChange, refreshToken }:
                           confirmLabel={t('sessions.archive.deleteConfirm')}
                           armed={armedDelete === item.sessionId}
                           danger
-                          disabled={fileActionDisabled}
-                          disabledReason={fileActionDisabledReason}
+                          disabled={deleteDisabled}
+                          disabledReason={deleteDisabledReason}
                           onClick={() => {
                             if (armedDelete !== item.sessionId) { setArmedDelete(item.sessionId); return }
                             void run(

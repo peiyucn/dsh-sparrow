@@ -65,6 +65,7 @@ export async function archiveTreePayload(
       live: liveSession !== undefined,
       running: agent?.status === 'running',
       backendSupported: sessionDirectoryFromFacts(stored, node.header.id) !== undefined,
+      deleteSupported: ctx.workspaceRegistry.canDeleteSessions,
       workspaceIds: header === undefined ? [] : workspaceIds.get(String(sessionId)) ?? [],
       orphan: header !== undefined && isChildOrigin(header.origin)
         && header.parentSession !== undefined && !byId.has(String(header.parentSession)),
@@ -118,6 +119,7 @@ export async function strayItemsPayload(
       live: ctx.sessions.get(sessionId) !== undefined,
       running: ctx.agents.get(sessionId)?.status === 'running',
       backendSupported,
+      deleteSupported: ctx.workspaceRegistry.canDeleteSessions,
     })
   }
   return { items: sortByRecentActivity(items) }

@@ -190,7 +190,7 @@ describe('codebuddy host 路由：/session-usage 与 /turn-usage（异步积分�
 describe('codebuddy host 路由：官方 WebServer 默认准入', () => {
   async function withServer(fn) {
     const ctx = new Context()
-    await ctx.plugin(WebServer, { host: '127.0.0.1', port: 0 }).await()
+    await ctx.plugin(WebServer, { host: '127.0.0.1', port: 0 })
     try {
       await fn(ctx)
     } finally {

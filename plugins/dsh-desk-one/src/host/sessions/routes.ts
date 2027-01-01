@@ -28,9 +28,10 @@ import { readStrayBlankness } from './projection.js'
 import { finalizeRestoredSessions } from './projection-seed.js'
 import { readSessionTimelines } from './timelines.js'
 import {
-  assertHeaderFormatSupported, deleteSessionTree, ensureSessionNotLive, listSubagentTargets, moveSessionToTrash,
+  assertHeaderFormatSupported, ensureSessionNotLive, listSubagentTargets, moveSessionToTrash,
   sessionDirectoryFromFacts,
 } from './session-files.js'
+import { deleteSessionPermanently } from './delete.js'
 import type { StartupScans } from './startup.js'
 import {
   deleteAllTrashItems, deleteTrashEntry, listTrashPayload, resolveTrashDir, restoreAllTrashItems, restoreTrashDir,
@@ -165,6 +166,12 @@ async function sessionTrashOrDeleteRoute(
   }
 
   const workspaces = workspaceIndexFor(ctx.workspaceRegistry.list()).get(String(sessionId)) ?? []
+  if (isDelete) {
+    const body = await deleteSessionPermanently(ctx, sessionId, workspaces)
+    headerFacts.invalidate()
+    sendJson(res, 200, body satisfies DeleteMutationResponse)
+    return
+  }
   ensureSessionNotLive(ctx, sessionId)
   const sessionDir = sessionDirectoryFromFacts(facts, sessionId)
   if (sessionDir === undefined) {
@@ -172,11 +179,6 @@ async function sessionTrashOrDeleteRoute(
   }
 
   const subagents = await listSubagentTargets(ctx, sessionId, headerFacts)
-  if (isDelete) {
-    const body = await deleteSessionTree(ctx, surface, { sessionId, sessionDir, subagents, workspaceIds: workspaces })
-    sendJson(res, 200, body satisfies DeleteMutationResponse)
-    return
-  }
   const body = await moveSessionToTrash(ctx, surface, route.settings.trashRoot, {
     sessionId, sessionDir, title, subagents, workspaceIds: workspaces,
   })

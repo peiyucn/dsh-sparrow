@@ -22,7 +22,7 @@ English | [简体中文](README.zh-CN.md) | [GitHub](https://github.com/peiyucn/
 
 ## Requirements
 
-* DSH >=0.4.1-alpha.1 <0.4.2-0, covering the 0.4 release line.
+* DSH >=0.4.1-alpha.2 <0.4.2-0, covering the 0.4 release line.
 * Notes, tasks and session management need no network or account setup. **Schedule aggregation** needs at least one source configured in the panel; public ICS subscriptions are added from the same settings page.
 
 ## Install

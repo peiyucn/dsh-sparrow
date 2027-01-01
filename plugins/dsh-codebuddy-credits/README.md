@@ -13,7 +13,7 @@ The plugin adds a `CodeBuddy Credits` provider to the DSH model picker.
 
 ## Requirements
 
-- DSH >=0.4.1-alpha.1 <0.4.2-0
+- DSH >=0.4.1-alpha.2 <0.4.2-0
 - Node.js ^24.22.3 || >=26.13.1, matching DSH 0.4
 
 ## Install

@@ -11,12 +11,16 @@ describe('归档会话 live 文件操作反馈', () => {
     assert.match(source, /<span id=\{reasonId\} hidden>\{disabledReason\}<\/span>/u)
   })
 
-  it('归档行与游离行的移入回收站 / 彻底删除统一按 live 状态禁用', async () => {
+  it('归档行与游离行的移入回收站按 live 禁用，彻底删除按后端删除能力禁用', async () => {
     const archivedRows = await read('src/client/sessions/archive-rows.tsx')
-    assert.match(archivedRows, /archiveFileActionAvailability\(node\)/u)
-    assert.equal([...archivedRows.matchAll(/disabledReason=\{fileActionDisabledReason\}/gu)].length, 2)
+    assert.match(archivedRows, /archiveTrashAvailability\(node\)/u)
+    assert.match(archivedRows, /archiveDeleteAvailability\(node\)/u)
+    assert.match(archivedRows, /disabledReason=\{trashDisabledReason\}/u)
+    assert.match(archivedRows, /disabledReason=\{deleteDisabledReason\}/u)
     const sections = await read('src/client/sessions/ArchiveSections.tsx')
-    assert.match(sections, /archiveFileActionAvailability\(item\)/u)
-    assert.equal([...sections.matchAll(/disabledReason=\{fileActionDisabledReason\}/gu)].length, 2)
+    assert.match(sections, /archiveTrashAvailability\(item\)/u)
+    assert.match(sections, /archiveDeleteAvailability\(item\)/u)
+    assert.match(sections, /disabledReason=\{trashDisabledReason\}/u)
+    assert.match(sections, /disabledReason=\{deleteDisabledReason\}/u)
   })
 })
