@@ -3,6 +3,12 @@
 All notable user-facing changes are documented here.
 See [简体中文](./CHANGELOG.zh-CN.md).
 
+## [0.4.1-alpha.2] - 2027-01-02
+
+### Improved
+
+- Adapted to official dsh 0.4.1-alpha.2 (web and desktop); earlier 0.4.1 alpha releases are no longer supported.
+
 ## [0.4.1-alpha.1] - 2026-12-30
 
 ### Improved

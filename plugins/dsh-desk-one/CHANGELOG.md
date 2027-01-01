@@ -4,6 +4,21 @@ English | [简体中文](CHANGELOG.zh-CN.md)
 
 All notable changes to `dsh-desk-one` are documented here. The format follows Keep a Changelog and the version numbers mirror the official DSH release line.
 
+## [0.4.1-alpha.2] - 2027-01-02
+
+### Added
+
+- Active sessions, including sessions with running work, can now be moved to trash or deleted permanently from the Sessions page. Moving a session with active work to trash shows the work that will be stopped and asks for confirmation; stopped work does not resume automatically.
+
+### Fixed
+
+- Unused blank New Session drafts no longer appear in the Desk One active session list or in task-card session selection.
+
+### Improved
+
+- Permanently deleting a session now uses DSH's official cleanup, including its subagent sessions, side conversations, scheduled tasks and workspace references; archived and stray sessions use the same cleanup.
+- Adapted to official dsh 0.4.1-alpha.2 (web and desktop); earlier 0.4.1 alpha releases are no longer supported.
+
 ## [0.4.1-alpha.1] - 2026-12-30
 
 ### Added
