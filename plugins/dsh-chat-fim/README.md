@@ -10,7 +10,7 @@ After a short typing pause, a suggestion card appears above the input — **Tab*
 
 ## Requirements
 
-- DSH >=0.4.1-alpha.1 <0.4.2-0
+- DSH >=0.4.1-alpha.2 <0.4.2-0
 - Node.js ^24.22.3 || >=26.13.1, matching DSH 0.4
 
 ## Install
