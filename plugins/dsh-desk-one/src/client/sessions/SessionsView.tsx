@@ -83,6 +83,7 @@ export function SessionsView({ snapshot, t, onOpen, archive, sessionStatuses }: 
   const [error, setError] = useState<string | null>(null)
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [armedTrash, setArmedTrash] = useState<string | null>(null)
+  const [armedDelete, setArmedDelete] = useState<string | null>(null)
 
   const [archiveRefresh, setArchiveRefresh] = useState(0)
   const [stopRequest, setStopRequest] = useState<(ArchiveStopRequest & { readonly mode: 'archive' | 'trash' }) | null>(null)
@@ -151,6 +152,23 @@ export function SessionsView({ snapshot, t, onOpen, archive, sessionStatuses }: 
       setBusy(false)
     }
   }
+  const deleteActiveSession = async (session: SessionChipInfo): Promise<void> => {
+    if (armedDelete !== session.id) {
+      setArmedDelete(session.id)
+      return
+    }
+    setArmedDelete(null)
+    setBusy(true)
+    setError(null)
+    try {
+      await archive.deleteSession({ sessionId: session.id, confirmTitle: session.title })
+      finished(session.id)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason))
+    } finally {
+      setBusy(false)
+    }
+  }
   const toggleCollapsed = (id: string): void => {
     setCollapsed(previous => {
       const next = new Set(previous)
@@ -210,6 +228,15 @@ export function SessionsView({ snapshot, t, onOpen, archive, sessionStatuses }: 
                     armed={armedTrash === node.session.id}
                     disabled={busy}
                     onClick={() => { void trashSession(node.session) }}
+                  />
+                  <SessionRowAction
+                    kind="delete"
+                    label={t('sessions.archive.delete')}
+                    confirmLabel={t('sessions.archive.deleteConfirm')}
+                    armed={armedDelete === node.session.id}
+                    danger
+                    disabled={busy}
+                    onClick={() => { void deleteActiveSession(node.session) }}
                   />
                 </>
               ) : null}

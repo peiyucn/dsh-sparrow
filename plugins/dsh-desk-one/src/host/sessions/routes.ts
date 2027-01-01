@@ -142,11 +142,7 @@ async function sessionTrashOrDeleteRoute(
   const headers = facts.headers
   const attachedIds = ctx.workspaceRegistry.list().flatMap(workspace => workspace.sessionIds.map(id => String(id)))
   const strayIds = straySessionIds(headers.map(header => String(header.id)), archivedIds.map(id => String(id)), attachedIds)
-  const isArchived = archivedIds.some(id => String(id) === String(sessionId))
   const isStray = strayIds.includes(String(sessionId))
-  if (isDelete && !isArchived && !isStray) {
-    throw new SessionsError('NOT_ARCHIVED', '只有已归档或游离会话才能彻底删除')
-  }
   const live = ctx.sessions.get(sessionId)
   const header = live?.header ?? headers.find(candidate => String(candidate.id) === String(sessionId))
   if (header === undefined) {

@@ -661,6 +661,58 @@ describe('archive-manage host 路由：真实 handler 行为', () => {
   })
 
 
+  it('活跃会话（未归档、非游离）也可委托官方彻底删除', async () => {
+    const layout = await makeLayout()
+    const dir = await makeSessionDir(layout.sessions, 'active-del')
+    const h = await buildHarness({
+      headers: [header('active-del')],
+      dirs: new Map([['active-del', dir]]),
+      archivedIds: [],
+      titles: new Map([['active-del', '活跃待删']]),
+      trashRoot: layout.trash,
+      workspaces: [{ id: 'ws-1', sessionIds: ['active-del'] }],
+    })
+
+    const rejected = await post(h.route.handler, `${PREFIX}/delete`, { sessionId: 'active-del', confirmTitle: '错的标题' })
+    assert.equal(rejected.statusCode, 400)
+    assert.equal(rejected.body.error.code, 'CONFIRMATION_FAILED')
+    assert.deepEqual(h.registryCalls.delete, [], '标题不匹配不得调用官方删除')
+
+    const result = await post(h.route.handler, `${PREFIX}/delete`, { sessionId: 'active-del', confirmTitle: '活跃待删' })
+
+    assert.equal(result.statusCode, 200, `活跃会话应可彻底删除，实际 ${result.statusCode}：${JSON.stringify(result.body)}`)
+    assert.equal(result.body.ok, true)
+    assert.equal(result.body.deleted, true)
+    assert.deepEqual(result.body.workspaceIds, ['ws-1'])
+    assert.deepEqual(result.body.subagentIds, [])
+    assert.deepEqual(h.registryCalls.delete, ['active-del'])
+    assert.equal(existsSync(dir), true, 'Desk One 不得自行删除会话目录')
+  })
+
+
+  it('活跃 live 会话也可走官方 deleteSession（由官方停止并释放）', async () => {
+    const layout = await makeLayout()
+    const dir = await makeSessionDir(layout.sessions, 'active-live-del')
+    const h = await buildHarness({
+      headers: [header('active-live-del')],
+      dirs: new Map([['active-live-del', dir]]),
+      archivedIds: [],
+      titles: new Map([['active-live-del', '活跃运行中待删']]),
+      trashRoot: layout.trash,
+      liveSessionIds: ['active-live-del'],
+      workspaces: [{ id: 'ws-1', sessionIds: ['active-live-del'] }],
+    })
+
+    const result = await post(h.route.handler, `${PREFIX}/delete`, {
+      sessionId: 'active-live-del',
+      confirmTitle: '活跃运行中待删',
+    })
+
+    assert.equal(result.statusCode, 200, `活跃 live 会话应可彻底删除，实际 ${result.statusCode}：${JSON.stringify(result.body)}`)
+    assert.deepEqual(h.registryCalls.delete, ['active-live-del'])
+  })
+
+
   it('活跃会话可以移入回收站（不再要求已归档或游离）', async () => {
     const layout = await makeLayout()
     const dir = await makeSessionDir(layout.sessions, 'active-root')

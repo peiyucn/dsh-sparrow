@@ -61,6 +61,16 @@ describe('sessions archive client API', () => {
     ])
   })
 
+  it('活跃会话彻底删除提交完整会话标题', async () => {
+    const stub = stubFetch({ ok: true, deleted: true, workspaceIds: ['ws-1'], subagentIds: [] })
+    restores.push(stub.restore)
+    const result = await sessionsArchiveApi.deleteSession({ sessionId: 's-9', confirmTitle: '活跃会话' })
+    assert.equal(result.deleted, true)
+    assert.deepEqual(stub.calls.map(call => [call.url.split('/').pop(), JSON.parse(call.body)]), [
+      ['delete', { sessionId: 's-9', confirmTitle: '活跃会话' }],
+    ])
+  })
+
   it('只有明确的 stopActivity:true 才写入请求体，false/缺省保持普通归档', async () => {
     const stub = stubFetch({ ok: true })
     restores.push(stub.restore)
