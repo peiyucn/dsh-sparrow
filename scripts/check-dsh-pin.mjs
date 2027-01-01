@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import semver from 'semver'
 import { activePluginNames, isVersionGatedDshPackage, repoRoot } from './plugin-set.mjs'
+import { matchesOfficialVersionLine } from './version-line.mjs'
 
 const PEER_RANGE = '>=0.4.1-alpha.2 <0.4.2-0'
 const EXACT_SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/
@@ -73,6 +74,15 @@ if (devDeclarations.size > 1) {
 const devVersion = devDeclarations.size === 1 ? [...devDeclarations.keys()][0] : null
 if (devVersion !== null && !semver.satisfies(devVersion, PEER_RANGE, { includePrerelease: true })) {
   fail(`devDependencies 精确版本 "${devVersion}" 不在 peer 兼容范围 "${PEER_RANGE}" 内`)
+}
+
+const rootPackage = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'))
+const rootVersion = typeof rootPackage.version === 'string' ? rootPackage.version : ''
+if (devVersion !== null && !matchesOfficialVersionLine(rootVersion, devVersion)) {
+  fail(
+    `根 package.json 的 version 必须与官方 DSH 版本线一致：官方 "${devVersion}"，实际 "${rootVersion}"`,
+    '只校验到官方版本号最后一位；允许后续追加自迭代尾段（如 "0.4.1-alpha.2.1"），不能停留在旧官方版本线',
+  )
 }
 
 const workspaceFile = join(repoRoot, 'pnpm-workspace.yaml')
@@ -153,6 +163,7 @@ if (violations.length > 0) {
   console.error(`  · devDependencies 的 @deepseek-ai/dsh* 统一写精确版本（当前真值 ${devVersion ?? '未知'}）`)
   console.error('  · pnpm-workspace.yaml 的 overrides / minimumReleaseAgeExclude 与 devDependencies 精确版本一致')
   console.error('  · README 环境要求行写同一 peer 范围')
+  console.error('  · 根 package.json 的 version 跟随官方 DSH 版本线（只校验到官方版本号最后一位，可追加自迭代尾段）')
   console.error('  · 插件 manifest 只声明 peerDependencies；engines.dsh 只能出现在派生处（market/index.json）')
   process.exit(1)
 }
@@ -161,6 +172,6 @@ const peerCount = [...peerDeclarations.values()].reduce((total, places) => total
 const devCount = [...devDeclarations.values()].reduce((total, places) => total + places.length, 0)
 console.error(
   `check-dsh-pin: ✅ ${plugins.length} 个活跃插件的 peer 范围一致为 "${PEER_RANGE}"`
-  + `，devDeps 精确为 "${devVersion}"（peer ${peerCount} 处 / dev ${devCount} 处 / overrides ${overrides.length} 条`
+  + `，devDeps 精确为 "${devVersion}"、根版本 "${rootVersion}" 对齐官方（peer ${peerCount} 处 / dev ${devCount} 处 / overrides ${overrides.length} 条`
   + ` / 发布年龄放行 ${releaseAgeExclude.length} 条 / README ${readmes.length} 份 / engines.dsh 未声明）`,
 )
