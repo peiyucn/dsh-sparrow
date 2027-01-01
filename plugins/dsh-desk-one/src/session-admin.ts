@@ -9,6 +9,7 @@ export interface ArchiveTreeNode {
   readonly live: boolean
   readonly running: boolean
   readonly backendSupported: boolean
+  readonly deleteSupported: boolean
   readonly workspaceIds: readonly string[]
 
   readonly orphan: boolean
@@ -31,6 +32,7 @@ export interface StraySessionItem {
   readonly live: boolean
   readonly running: boolean
   readonly backendSupported: boolean
+  readonly deleteSupported: boolean
   readonly project?: string
   readonly turns?: number
   readonly tokens?: number

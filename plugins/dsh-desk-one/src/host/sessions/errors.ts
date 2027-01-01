@@ -12,6 +12,7 @@ type SessionsErrorCode =
   | 'TARGET_EXISTS'
   | 'FORBIDDEN'
   | 'IO_ERROR'
+  | 'DELETE_ORIGIN'
 
 export class SessionsError extends Error {
   constructor(

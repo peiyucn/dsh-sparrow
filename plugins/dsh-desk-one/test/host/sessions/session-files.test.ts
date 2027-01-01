@@ -8,7 +8,7 @@ import { after, describe, it } from 'node:test'
 import type { Context } from '@deepseek-ai/cordis'
 import { SESSION_FORMAT_VERSION, SessionId, type SessionHeader } from '@deepseek-ai/dsh-session'
 import { PACKAGE_NAME } from '../../../lib/constants.js'
-import { deleteSessionTree, moveSessionToTrash } from '../../../lib/host/sessions/session-files.js'
+import { moveSessionToTrash } from '../../../lib/host/sessions/session-files.js'
 
 type RemovedListener = (sessionId: string) => void
 
@@ -156,27 +156,5 @@ describe('移入回收站：api-session/removed 通知兜底', () => {
     assert.deepEqual(h.notified, ALL_IDS)
     assert.equal(h.warnings.length, 1)
     assert.ok(h.warnings[0].includes(`（${CHILD_IDS[0]}）：`), `警告应点名的子会话，实际：${h.warnings[0]}`)
-  })
-})
-
-describe('永久删除：api-session/removed 通知兜底', () => {
-  it('父会话的监听器抛错时仍返回成功，并照常通知全部子会话', async () => {
-    const layout = await makeLayout()
-    const h = makeHarness(new Set([ROOT_ID]))
-
-    const result = await deleteSessionTree(h.ctx, surface, {
-      sessionId: SessionId(ROOT_ID),
-      sessionDir: layout.rootDir,
-      subagents: subagentsOf(layout),
-      workspaceIds: [],
-    })
-
-    assert.deepEqual(result, { ok: true, deleted: true, workspaceIds: [], subagentIds: [...CHILD_IDS] })
-    assert.deepEqual(h.notified, ALL_IDS, '父会话抛错不得阻断子会话的通知')
-    assert.equal(h.warnings.length, 1)
-    assert.ok(
-      h.warnings[0].startsWith(`${PACKAGE_NAME}: api-session/removed 通知失败（${ROOT_ID}）：`),
-      `警告应带包名前缀并点名会话，实际：${h.warnings[0]}`,
-    )
   })
 })

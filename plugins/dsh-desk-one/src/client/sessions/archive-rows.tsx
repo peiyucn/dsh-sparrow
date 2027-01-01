@@ -8,7 +8,7 @@ import { formatShortDateTime, formatTokens } from '../app/utils.js'
 import { SessionCopyActions } from './SessionCopyActions.js'
 import { SessionRowAction } from './SessionRowAction.js'
 import { SessionTreeRow } from './SessionTreeRow.js'
-import { archiveFileActionAvailability } from './archive-action-state.js'
+import { archiveDeleteAvailability, archiveTrashAvailability } from './archive-action-state.js'
 
 export function countTree(nodes: readonly ArchiveTreeNode[]): number {
   return nodes.reduce((sum, node) => sum + 1 + countTree(node.children), 0)
@@ -36,11 +36,16 @@ export function ArchiveTreeNodeRow(props: {
   const { node, depth, t, readOnly, expanded, armedTrash, deleteArmed, busy } = props
   const hasChildren = node.children.length > 0
   const open = expanded.has(node.sessionId)
-  const fileAction = archiveFileActionAvailability(node)
-  const fileActionDisabled = busy || fileAction.disabled
-  const fileActionDisabledReason = fileAction.reason === 'live'
+  const trashAction = archiveTrashAvailability(node)
+  const deleteAction = archiveDeleteAvailability(node)
+  const trashDisabled = busy || trashAction.disabled
+  const deleteDisabled = busy || deleteAction.disabled
+  const trashDisabledReason = trashAction.reason === 'live'
     ? t('sessions.archive.liveFileHint')
-    : fileAction.reason === 'backend' ? t('sessions.archive.unsupported') : undefined
+    : trashAction.reason === 'backend' ? t('sessions.archive.unsupported') : undefined
+  const deleteDisabledReason = deleteAction.reason === 'backend'
+    ? t('sessions.archive.deleteUnsupported')
+    : undefined
   const badges = (
     <>
       {hasChildren ? <span className="dsh-desk-archive-badge">{t('sessions.childCount', { count: node.children.length })}</span> : null}
@@ -67,8 +72,8 @@ export function ArchiveTreeNodeRow(props: {
             label={t('sessions.archive.toTrash')}
             confirmLabel={t('sessions.archive.toTrashConfirm')}
             armed={armedTrash.has(node.sessionId)}
-            disabled={fileActionDisabled}
-            disabledReason={fileActionDisabledReason}
+            disabled={trashDisabled}
+            disabledReason={trashDisabledReason}
             onClick={() => {
               if (armedTrash.has(node.sessionId)) props.onConfirmTrash(node.sessionId)
               else props.onArmTrash(node.sessionId)
@@ -80,8 +85,8 @@ export function ArchiveTreeNodeRow(props: {
             confirmLabel={t('sessions.archive.deleteConfirm')}
             armed={deleteArmed}
             danger
-            disabled={fileActionDisabled}
-            disabledReason={fileActionDisabledReason}
+            disabled={deleteDisabled}
+            disabledReason={deleteDisabledReason}
             onClick={() => {
               if (deleteArmed) props.onConfirmDelete(node)
               else props.onArmDelete(node.sessionId)

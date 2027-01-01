@@ -21,6 +21,8 @@ export function assertHostGates(ctx: Context): void {
     { name: 'sessions', ok: ctx.sessions !== undefined },
     { name: 'agents', ok: ctx.agents !== undefined },
     { name: 'workspaceRegistry', ok: ctx.workspaceRegistry !== undefined },
+    { name: 'workspaceRegistry.deleteSession', ok: typeof ctx.workspaceRegistry?.deleteSession === 'function' },
+    { name: 'workspaceRegistry.canDeleteSessions', ok: typeof ctx.workspaceRegistry?.canDeleteSessions === 'boolean' },
     { name: 'sessionPersistence.list', ok: typeof ctx.sessionPersistence?.list === 'function' },
     { name: 'sessionQuery', ok: ctx.sessionQuery !== undefined },
     { name: 'storageDomain', ok: ctx.storageDomain !== undefined },

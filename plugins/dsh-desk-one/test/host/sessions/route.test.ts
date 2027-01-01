@@ -5,13 +5,14 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { after, describe, it } from 'node:test'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import { TRASH_SIDECAR } from '../../../lib/host/sessions/archive.js'
 import { apply } from '../../../lib/host.js'
 import { trashedSessionIds } from '../../../lib/host/sessions/trash.js'
 
 
 
-type SessionHeader = { id: string, createdAt: number, version: number }
+type SessionHeader = { id: string, createdAt: number, version: number, parentSession?: string, origin?: string }
 type Handler = (request: unknown, response: unknown) => Promise<unknown>
 type Route = { kind: string, path: string, handler: Handler }
 type RequestOptions = { method?: string, headers?: Record<string, string>, body?: string }
@@ -47,6 +48,8 @@ type HarnessOptions = {
   listError?: boolean,
   projectionCache?: ProjectionCache,
   storageDomain?: { get?: (name: string) => unknown },
+  liveSessionIds?: string[],
+  deleteError?: { readonly sessionId: string, readonly error: Error },
 }
 type Harness = {
   warnings: string[],
@@ -54,7 +57,7 @@ type Harness = {
   parallelEvents: ParallelEvent[],
   readonly archivedIds: string[],
   readonly pinnedIds: string[],
-  registryCalls: { archive: string[], unarchive: string[] },
+  registryCalls: { archive: string[], unarchive: string[], delete: string[] },
   archiveOptions: Array<{ readonly stopActivity?: boolean } | undefined>,
   readonly route: Route,
   dispose: () => void,
@@ -168,6 +171,7 @@ async function waitFor(predicate, timeoutMs = 2_000) {
 
 async function buildHarness({
   headers, dirs, archivedIds, pinnedIds = [], busyIds = [], titles, trashRoot, listError = false, projectionCache, storageDomain,
+  liveSessionIds = [], deleteError,
 }: HarnessOptions) {
   let route: Route | null = null
   const warnings: string[] = []
@@ -177,7 +181,8 @@ async function buildHarness({
   const archived = [...archivedIds]
   const pinned = [...pinnedIds]
   const busy = new Set(busyIds.map(String))
-  const registryCalls: { archive: string[], unarchive: string[] } = { archive: [], unarchive: [] }
+  const registryCalls: { archive: string[], unarchive: string[], delete: string[] } = { archive: [], unarchive: [], delete: [] }
+  const liveIds = new Set(liveSessionIds.map(String))
   const archiveOptions: Array<{ readonly stopActivity?: boolean } | undefined> = []
 
   const sessionQuery = {
@@ -212,7 +217,10 @@ async function buildHarness({
   const deskDomain = { name: 'desk_one', table: fakeTable, close: async () => {} }
 
   const ctx = {
-    sessions: { get: () => undefined, prepare: (data: { header: { id: unknown } }) => ({ id: String(data.header.id) }) },
+    sessions: {
+      get: (sessionId) => (liveIds.has(String(sessionId)) ? { header: headerById.get(String(sessionId)) } : undefined),
+      prepare: (data: { header: { id: unknown } }) => ({ id: String(data.header.id) }),
+    },
     agents: { get: () => undefined },
     workspaceRegistry: {
       archivedSessionIds: archived,
@@ -248,6 +256,39 @@ async function buildHarness({
         registryCalls.unarchive.push(id)
         parallelEvents.push({ event: 'workspace/session-unarchiving', payload: { sessionId: id } })
         archived.splice(index, 1)
+      },
+      canDeleteSessions: true,
+      deleteSession: async (sessionId) => {
+        const id = String(sessionId)
+        registryCalls.delete.push(id)
+        if (deleteError !== undefined && deleteError.sessionId === id) throw deleteError.error
+        if (!headerById.has(id)) {
+          const error = new Error(`cannot delete session '${id}': live sessions and session persistence hold no such session`)
+          error.name = 'WorkspaceUnknownSessionError'
+          throw error
+        }
+        const childrenOf = new Map<string, string[]>()
+        for (const entry of headers) {
+          if (entry.origin !== 'subagent' && entry.origin !== 'side') continue
+          if (entry.parentSession === undefined) continue
+          const list = childrenOf.get(entry.parentSession) ?? []
+          list.push(String(entry.id))
+          childrenOf.set(entry.parentSession, list)
+        }
+        const ids = [id]
+        for (let index = 0; index < ids.length; index += 1) {
+          for (const child of childrenOf.get(ids[index]) ?? []) ids.push(child)
+        }
+        for (const removed of ids) {
+          headerById.delete(removed)
+          const headerIndex = headers.findIndex(entry => String(entry.id) === removed)
+          if (headerIndex >= 0) headers.splice(headerIndex, 1)
+          const archivedIndex = archived.findIndex(entry => String(entry) === removed)
+          if (archivedIndex >= 0) archived.splice(archivedIndex, 1)
+          const pinnedIndex = pinned.findIndex(entry => String(entry) === removed)
+          if (pinnedIndex >= 0) pinned.splice(pinnedIndex, 1)
+        }
+        return ids.map(value => SessionId(value))
       },
       requireState: () => ({ archivedSessionIds: archived, pinnedSessionIds: pinned }),
       setState: async (state) => {
@@ -476,6 +517,7 @@ describe('archive-manage host 路由：真实 handler 行为', () => {
     assert.equal(result.statusCode, 400)
     assert.equal(result.body.error.code, 'CONFIRMATION_FAILED')
     assert.equal(existsSync(dir), true, '确认失败不得删除任何目录')
+    assert.deepEqual(h.registryCalls.delete, [], '确认失败不得调用官方删除')
   })
 
 
@@ -519,15 +561,14 @@ describe('archive-manage host 路由：真实 handler 行为', () => {
   })
 
 
-  it('⛔ delete：子会话目录是幽灵（ENOENT）应该 仍算「已消失」并摘掉归档标记', async () => {
+  it('⛔ delete：委托官方 deleteSession 返回 root 与子会话，不自行删除文件', async () => {
     const layout = await makeLayout()
     const rootDir = await makeSessionDir(layout.sessions, 'd-root')
     const realDir = await makeSessionDir(layout.sessions, 'd-real')
-    const ghostDir = join(layout.sessions, 'd-ghost') 
 
     const h = await buildHarness({
       headers: [header('d-root'), childHeader('d-real', 'd-root'), childHeader('d-ghost', 'd-root')],
-      dirs: new Map([['d-root', rootDir], ['d-real', realDir], ['d-ghost', ghostDir]]),
+      dirs: new Map([['d-root', rootDir], ['d-real', realDir]]),
       archivedIds: ['d-root', 'd-real', 'd-ghost'],
       titles: new Map([['d-root', '待删父会话'], ['d-real', '真子会话'], ['d-ghost', '幽灵子会话']]),
       trashRoot: layout.trash,
@@ -543,21 +584,19 @@ describe('archive-manage host 路由：真实 handler 行为', () => {
     assert.equal(result.body.deleted, true)
 
     assert.deepEqual([...result.body.subagentIds].sort(), ['d-ghost', 'd-real'])
-    assert.equal(existsSync(rootDir), false, '根目录应已删除')
-    assert.equal(existsSync(realDir), false, '真实子会话应已删除')
-
-    assert.deepEqual([...h.emitted.filter(e => e.event === 'api-session/removed').map(e => String(e.payload))].sort(),
-      ['d-ghost', 'd-real', 'd-root'])
+    assert.deepEqual(h.registryCalls.delete, ['d-root'])
+    assert.equal(existsSync(rootDir), true, 'Desk One 不得自行删除会话目录')
+    assert.equal(existsSync(realDir), true, 'Desk One 不得自行删除子会话目录')
+    assert.deepEqual(h.archivedIds, [], '归档集合由官方删除负责清理')
   })
 
 
-  it('⛔ delete：根目录本就不在磁盘上（ENOENT）应该 返回 200 而不是 500（幽灵会话可清掉）', async () => {
+  it('⛔ delete：没有单会话 JSONL 目录也可委托官方删除（不依赖文件级后端能力）', async () => {
     const layout = await makeLayout()
-    const ghostRoot = join(layout.sessions, 'gone-root') 
 
     const h = await buildHarness({
       headers: [header('gone-root')],
-      dirs: new Map([['gone-root', ghostRoot]]),
+      dirs: new Map(),
       archivedIds: ['gone-root'],
       titles: new Map([['gone-root', '幽灵会话']]),
       trashRoot: layout.trash,
@@ -572,9 +611,75 @@ describe('archive-manage host 路由：真实 handler 行为', () => {
     assert.equal(result.body.ok, true)
     assert.equal(result.body.deleted, true)
     assert.deepEqual(result.body.subagentIds, [])
-    assert.equal(existsSync(ghostRoot), false)
+    assert.deepEqual(h.registryCalls.delete, ['gone-root'])
+  })
 
-    assert.ok(h.emitted.some(e => e.event === 'api-session/removed' && String(e.payload) === 'gone-root'))
+
+  it('彻底删除允许 live 会话（由官方 release / stop 处理）', async () => {
+    const layout = await makeLayout()
+    const dir = await makeSessionDir(layout.sessions, 'live-root')
+    const h = await buildHarness({
+      headers: [header('live-root')],
+      dirs: new Map([['live-root', dir]]),
+      archivedIds: ['live-root'],
+      titles: new Map([['live-root', '运行中的会话']]),
+      trashRoot: layout.trash,
+      liveSessionIds: ['live-root'],
+    })
+
+    const result = await post(h.route.handler, `${PREFIX}/delete`, {
+      sessionId: 'live-root',
+      confirmTitle: '运行中的会话',
+    })
+
+    assert.equal(result.statusCode, 200, `live 会话应可委托官方删除，实际 ${result.statusCode}：${JSON.stringify(result.body)}`)
+    assert.deepEqual(h.registryCalls.delete, ['live-root'])
+  })
+
+
+  it('移入回收站仍拒绝 live 会话（文件级能力保留原守卫）', async () => {
+    const layout = await makeLayout()
+    const dir = await makeSessionDir(layout.sessions, 'live-trash')
+    const h = await buildHarness({
+      headers: [header('live-trash')],
+      dirs: new Map([['live-trash', dir]]),
+      archivedIds: ['live-trash'],
+      titles: new Map([['live-trash', '运行中的会话']]),
+      trashRoot: layout.trash,
+      liveSessionIds: ['live-trash'],
+    })
+
+    const result = await post(h.route.handler, `${PREFIX}/trash`, { sessionId: 'live-trash', confirm: true })
+
+    assert.equal(result.statusCode, 409)
+    assert.equal(result.body.error.code, 'SESSION_LIVE')
+    assert.equal(existsSync(dir), true)
+    assert.deepEqual(h.registryCalls.delete, [])
+  })
+
+
+  it('彻底删除把官方 deleteSession 的失败映射为路由错误', async () => {
+    const layout = await makeLayout()
+    const dir = await makeSessionDir(layout.sessions, 'unsupported-root')
+    const failure = new Error('cannot delete session: session persistence backend does not support deletion')
+    failure.name = 'WorkspaceSessionDeleteUnsupportedError'
+    const h = await buildHarness({
+      headers: [header('unsupported-root')],
+      dirs: new Map([['unsupported-root', dir]]),
+      archivedIds: ['unsupported-root'],
+      titles: new Map([['unsupported-root', '后端不支持']]),
+      trashRoot: layout.trash,
+      deleteError: { sessionId: 'unsupported-root', error: failure },
+    })
+
+    const result = await post(h.route.handler, `${PREFIX}/delete`, {
+      sessionId: 'unsupported-root',
+      confirmTitle: '后端不支持',
+    })
+
+    assert.equal(result.statusCode, 501)
+    assert.equal(result.body.error.code, 'BACKEND_UNSUPPORTED')
+    assert.deepEqual(h.registryCalls.delete, ['unsupported-root'])
   })
 
 
