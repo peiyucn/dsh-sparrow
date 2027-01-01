@@ -15,9 +15,10 @@ function fakeServices(initial: { archived: string[] } = { archived: [] }) {
   const archiveOptions: Array<{ readonly stopActivity?: boolean } | undefined> = []
   let archiveError: unknown
   const rows = {
-    titled: { id: 'titled', title: '标题会话', displayTitle: 'display 标题会话', running: true, updatedAt: 3 },
+    titled: { id: 'titled', title: '标题会话', displayTitle: 'display 标题会话', blank: false, running: true, updatedAt: 3 },
     child: { id: 'child', title: '你是负责……', displayTitle: '你是负责……', origin: 'subagent', parentId: 'titled', updatedAt: 2, projectionValues: { subagent: { mode: 'continuable', label: '子代理标签', seq: 0 } } },
     cold: { id: 'cold', displayTitle: 'workspace-basename', updatedAt: 1 },
+    blank: { id: 'blank', displayTitle: '新会话', blank: true, updatedAt: 4 },
   }
   return {
     services: {
@@ -79,6 +80,16 @@ describe('desk-one 会话桥接', () => {
     assert.equal(bridge.api.list().sessions.find(session => session.id === 'titled')?.availability, 'archived')
     fake.setArchived([])
     assert.equal(bridge.api.list().sessions.find(session => session.id === 'titled')?.availability, 'available')
+  })
+
+  it('官方空白新会话草稿不进入 Desk One 会话快照', () => {
+    const fake = fakeServices()
+    const bridge = createSessionLinkBridge()
+    bridge.attach(fake.services)
+    const ids = bridge.api.list().sessions.map(session => session.id)
+    assert.equal(ids.includes('blank'), false, '未使用的新会话草稿不应出现在活跃列表或任务会话选择')
+    assert.equal(ids.includes('titled'), true, '普通会话保留')
+    assert.equal(ids.includes('cold'), true, '缺少 blank 字段的冷会话按非空白保留')
   })
 
   it('归档走官方 uiWorkspace.archiveSession，并把活动拒绝转成保留明细的结构化错误', async () => {

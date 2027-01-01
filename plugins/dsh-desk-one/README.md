@@ -32,7 +32,7 @@ Desk One is one shared desk for you and harness: a notes wall, task board, calen
 * **Notes:** a free-form sticky canvas with in-place edit, drag, resize, colour, layer order and trash; **Smash!** clears the wall after confirmation.
 * **Tasks:** To do / Doing / Done lanes, colour tags, due dates, pointer dragging, one-level groups and a Done archive. Cards link DSH sessions; the session panel shows a compact **Task board** for the current conversation.
 * **Schedule:** WeCom, iCloud and personal Outlook (Microsoft Graph) calendars plus public ICS subscriptions, shown as Start / Today / Upcoming and month / week / list views. While visible, it syncs every 5 minutes, auto-syncs when you return after 1 minute, and catches up on focus, visibility or network recovery.
-* **Sessions:** active sessions grouped by workspace, with archived / stray / trash sections; move any session to trash (running work stops first) or delete it permanently (official DSH cleanup), then restore from trash.
+* **Sessions:** active sessions grouped by workspace, with archived / stray / trash sections; unused blank New Session drafts are hidden from active sessions and task linking; move any session to trash (running work stops first) or delete it permanently (official DSH cleanup), then restore from trash.
 * **In the conversation:** **Save to note** saves selected text to the notes wall; **Quote to chat** inserts a note into the composer without sending. Task cards and session lists show live session status.
 * **With harness:** just ask in the conversation; harness can add or update the same notes and tasks, check the schedule and search note pages. Linked tasks are kept current as work progresses, and edits from harness and the panel cannot silently overwrite each other.
 

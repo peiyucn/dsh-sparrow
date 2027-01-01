@@ -29,6 +29,7 @@ interface SessionRowLike {
   readonly title?: string
   readonly running?: boolean
   readonly updatedAt?: number
+  readonly blank?: boolean
   readonly cwd?: string
   readonly origin?: string
   readonly parentId?: string
@@ -112,7 +113,8 @@ function resolveSnapshot(services: SessionServices | null): SessionLinkSnapshot 
   const workspaces = services.workspaces.list.getSnapshot()
   const archived = new Set(workspaces.archivedSessionIds ?? [])
   const loading = list.phase === 'pending' || workspaces.phase === 'pending'
-  const sessions: SessionChipInfo[] = (list.ids ?? []).map((id) => {
+  const visibleIds = (list.ids ?? []).filter(id => list.byId?.[id]?.blank !== true)
+  const sessions: SessionChipInfo[] = visibleIds.map((id) => {
     const row = list.byId?.[id]
     const values = list.projectionsBySession?.[id]?.values
     const stats = values?.sessionStats
