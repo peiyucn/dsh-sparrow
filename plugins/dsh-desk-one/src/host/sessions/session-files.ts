@@ -15,8 +15,7 @@ import {
 import { unsupportedStoredFormatReason } from './compat.js'
 import { ENOENT, PACKAGE_NAME, SIDECAR_VERSION, TRASH_SIDECAR } from './constants.js'
 import type { TrashMutationResponse } from '../../session-admin.js'
-import { detachWorkspaceAccounting, removeArchivedIds, workspaceIndexFor } from './archive-set.js'
-import type { RegistryMutationSurface } from './gates.js'
+import { detachWorkspaceAccounting, unarchiveArchivedIds, workspaceIndexFor } from './archive-set.js'
 import type { HeaderFacts } from './headers.js'
 import { treeHeaderOf } from './headers.js'
 import { SessionsError } from './errors.js'
@@ -123,7 +122,6 @@ function emitSessionRemoved(ctx: Context, sessionId: SessionId): void {
 
 export async function moveSessionToTrash(
   ctx: Context,
-  surface: RegistryMutationSurface,
   trashRoot: string,
   action: SessionMoveAction,
 ): Promise<TrashMutationResponse> {
@@ -231,7 +229,7 @@ export async function moveSessionToTrash(
   }
   const subagentIds = subagents.map(child => String(child.sessionId))
   try {
-    await removeArchivedIds(surface, archivedIdsToRemove(String(sessionId), subagentIds))
+    await unarchiveArchivedIds(ctx, archivedIdsToRemove(String(sessionId), subagentIds))
   } catch (cleanupError) {
     ctx.logger.warn(`${PACKAGE_NAME}: 归档集清理失败：${String(cleanupError)}`)
   }

@@ -40,9 +40,7 @@ export function ArchiveTreeNodeRow(props: {
   const deleteAction = archiveDeleteAvailability(node)
   const trashDisabled = busy || trashAction.disabled
   const deleteDisabled = busy || deleteAction.disabled
-  const trashDisabledReason = trashAction.reason === 'live'
-    ? t('sessions.archive.liveFileHint')
-    : trashAction.reason === 'backend' ? t('sessions.archive.unsupported') : undefined
+  const trashDisabledReason = trashAction.reason === 'backend' ? t('sessions.archive.unsupported') : undefined
   const deleteDisabledReason = deleteAction.reason === 'backend'
     ? t('sessions.archive.deleteUnsupported')
     : undefined

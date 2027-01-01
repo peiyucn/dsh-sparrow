@@ -1,4 +1,4 @@
-export type ArchiveFileActionBlock = 'live' | 'backend'
+export type ArchiveFileActionBlock = 'backend'
 
 export interface ArchiveFileActionAvailability {
   readonly disabled: boolean
@@ -6,9 +6,8 @@ export interface ArchiveFileActionAvailability {
 }
 
 export function archiveTrashAvailability(
-  session: { readonly live?: boolean; readonly backendSupported: boolean },
+  session: { readonly backendSupported: boolean },
 ): ArchiveFileActionAvailability {
-  if (session.live === true) return { disabled: true, reason: 'live' }
   if (!session.backendSupported) return { disabled: true, reason: 'backend' }
   return { disabled: false }
 }

@@ -5,13 +5,12 @@ import type {} from '@deepseek-ai/dsh-agent'
 import { SessionId, type SessionHeader } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-session-query'
-import { WorkspaceId, type Workspace, type WorkspaceDomainState } from '@deepseek-ai/dsh-workspace'
+import { WorkspaceId, type Workspace } from '@deepseek-ai/dsh-workspace'
 import type {} from '@deepseek-ai/dsh-workspace'
 import {
   archiveAlignmentForChildren, type HeaderFactsStore,
 } from './archive.js'
 import type { ArchiveResponse, UnarchiveResponse } from '../../session-admin.js'
-import type { RegistryMutationSurface } from './gates.js'
 import type { HeaderFacts } from './headers.js'
 import { treeHeaderOf } from './headers.js'
 import type {} from './events.js'
@@ -127,33 +126,29 @@ export async function readArchivedIds(ctx: Context): Promise<SessionId[]> {
 }
 
 
-export function mutateArchivedSet(surface: RegistryMutationSurface, update: (ids: readonly SessionId[]) => readonly SessionId[]): Promise<void> {
-  return surface.enqueueOperation(async () => {
-    const state: WorkspaceDomainState = surface.requireState()
-    const next = update(state.archivedSessionIds)
-    if (next === state.archivedSessionIds) return
-    const unchanged = next.length === state.archivedSessionIds.length
-      && next.every((id, index) => String(id) === String(state.archivedSessionIds[index]))
-    if (unchanged) return
-    await surface.setState({ ...state, archivedSessionIds: [...next] })
-  })
+export async function unarchiveArchivedIds(ctx: Context, ids: readonly string[]): Promise<void> {
+  for (const raw of ids) {
+    const id = SessionId(raw)
+    try {
+      await ctx.workspaceRegistry.unarchiveSession(id)
+    } catch (error) {
+      ctx.logger.warn(`${PACKAGE_NAME}: 移出归档集失败（${String(id)}）：${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
 }
 
 
-export async function removeArchivedIds(surface: RegistryMutationSurface, ids: readonly string[]): Promise<void> {
-  const remove = new Set(ids)
-  await mutateArchivedSet(surface, current => current.filter(id => !remove.has(String(id))))
-}
-
-
-export async function addArchivedId(surface: RegistryMutationSurface, sessionId: SessionId): Promise<void> {
-  await mutateArchivedSet(surface, ids => ids.some(id => String(id) === String(sessionId)) ? ids : [...ids, sessionId])
+export async function archiveRestoredSession(ctx: Context, sessionId: SessionId): Promise<void> {
+  try {
+    await ctx.workspaceRegistry.archiveSession(sessionId)
+  } catch (error) {
+    ctx.logger.warn(`${PACKAGE_NAME}: 还原后加入归档集失败（${String(sessionId)}）：${error instanceof Error ? error.message : String(error)}`)
+  }
 }
 
 
 export async function alignChildArchives(
   ctx: Context,
-  surface: RegistryMutationSurface,
   headerFacts: HeaderFactsStore<HeaderFacts>,
 ): Promise<void> {
   try {
@@ -161,12 +156,20 @@ export async function alignChildArchives(
     const archived = await readArchivedIds(ctx)
     const { add, remove } = archiveAlignmentForChildren(headers.map(treeHeaderOf), archived.map(String))
     if (add.length === 0 && remove.length === 0) return
-    await mutateArchivedSet(surface, ids => {
-      const next = new Set(ids.map(String))
-      for (const id of add) next.add(id)
-      for (const id of remove) next.delete(id)
-      return [...next].map(id => SessionId(id))
-    })
+    for (const id of add) {
+      try {
+        await ctx.workspaceRegistry.archiveSession(SessionId(id))
+      } catch (error) {
+        ctx.logger.warn(`${PACKAGE_NAME}: 父子归档对齐失败（归档 ${id}）：${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
+    for (const id of remove) {
+      try {
+        await ctx.workspaceRegistry.unarchiveSession(SessionId(id))
+      } catch (error) {
+        ctx.logger.warn(`${PACKAGE_NAME}: 父子归档对齐失败（取消归档 ${id}）：${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
     ctx.logger.info(`${PACKAGE_NAME}: 父子归档对齐 +${add.length} / -${remove.length}`)
   } catch (error) {
     ctx.logger.warn(`${PACKAGE_NAME}: 父子归档对齐失败：${error instanceof Error ? error.message : String(error)}`)
@@ -176,7 +179,6 @@ export async function alignChildArchives(
 
 export async function sweepGhostArchivedIds(
   ctx: Context,
-  surface: RegistryMutationSurface,
   headerFacts: HeaderFactsStore<HeaderFacts>,
 ): Promise<void> {
   try {
@@ -185,7 +187,14 @@ export async function sweepGhostArchivedIds(
     const current = await readArchivedIds(ctx)
     const cleaned = current.filter(id => known.has(String(id)))
     if (cleaned.length === current.length) return
-    await mutateArchivedSet(surface, () => cleaned)
+    const ghosts = current.filter(id => !known.has(String(id)))
+    for (const id of ghosts) {
+      try {
+        await ctx.workspaceRegistry.unarchiveSession(id)
+      } catch (error) {
+        ctx.logger.warn(`${PACKAGE_NAME}: 清理幽灵归档 id 失败（${String(id)}）：${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
     ctx.logger.warn(`${PACKAGE_NAME}: 启动清扫移除 ${current.length - cleaned.length} 个幽灵归档 id`)
   } catch (error) {
     ctx.logger.warn(`${PACKAGE_NAME}: 启动清扫失败：${error instanceof Error ? error.message : String(error)}`)

@@ -5,12 +5,13 @@ import type { DeskTranslator } from '../app/types.js'
 import { archiveActivityLines, type ArchiveStopRequest } from './archiveActivity.js'
 
 export function ArchiveStopDialog(props: {
+  readonly mode: 'archive' | 'trash'
   readonly request: ArchiveStopRequest
   readonly t: DeskTranslator
   readonly onCancel: () => void
   readonly onConfirm: (sessionId: string) => Promise<void>
 }): ReactElement {
-  const { request, t, onCancel, onConfirm } = props
+  const { mode, request, t, onCancel, onConfirm } = props
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const close = useCallback((): void => {
@@ -25,13 +26,22 @@ export function ArchiveStopDialog(props: {
     })
   }, [onConfirm, request.sessionId])
   const lines = archiveActivityLines(t, request.activity)
+  const title = mode === 'trash' ? t('sessions.trashStop.title') : t('sessions.archiveStop.title')
+  const description = mode === 'trash'
+    ? t('sessions.trashStop.description', { title: request.title })
+    : t('sessions.archiveStop.description', { title: request.title })
+  const action = mode === 'trash' ? t('sessions.trashStop.action') : t('sessions.archiveStop.action')
+  const pendingText = mode === 'trash' ? t('sessions.trashStop.pending') : t('sessions.archiveStop.pending')
+  const failedText = (message: string): string => mode === 'trash'
+    ? t('sessions.trashStop.failed', { message })
+    : t('sessions.archiveStop.failed', { message })
   return (
     <Modal
       open
       onClose={close}
       closeLabel={t('sessions.archiveStop.cancel')}
-      title={t('sessions.archiveStop.title')}
-      description={t('sessions.archiveStop.description', { title: request.title })}
+      title={title}
+      description={description}
       tone="warning"
       className="dsh-desk-archive-stop-dialog"
       footer={(
@@ -46,7 +56,7 @@ export function ArchiveStopDialog(props: {
             disabled={pending}
             onClick={confirm}
           >
-            {pending ? t('sessions.archiveStop.pending') : t('sessions.archiveStop.action')}
+            {pending ? pendingText : action}
           </Button>
         </>
       )}
@@ -59,13 +69,13 @@ export function ArchiveStopDialog(props: {
             : lines.map((line, index) => <li key={`${index}-${line}`}>{line}</li>)}
         </ul>
         {pending
-          ? <div className="dsh-desk-archive-stop-status" role="status">{t('sessions.archiveStop.pending')}</div>
+          ? <div className="dsh-desk-archive-stop-status" role="status">{pendingText}</div>
           : null}
         {error === null
           ? null
           : (
               <div className="dsh-desk-archive-stop-error" role="alert">
-                {t('sessions.archiveStop.failed', { message: error })}
+                {failedText(error)}
               </div>
             )}
       </div>

@@ -49,34 +49,4 @@ export const PROJECTION_SEED_BACKGROUND_BUDGET_MS = 60_000
 export const STARTUP_SCAN_DELAY_MS = 30_000
 
 
-export const PROJECTION_CACHE_DOMAIN_SPEC_PACKAGE = '@deepseek-ai/dsh-session-projection-cache'
-export const PROJECTION_CACHE_DOMAIN_FALLBACK = Object.freeze({
-  name: 'session_projcache',
-  table: 'sessions',
-})
-
-export interface ProjectionCacheDomain {
-  readonly name: string
-  readonly table: string
-}
-
-
-export function projectionCacheDomainOf(spec: unknown): ProjectionCacheDomain {
-  const record = typeof spec === 'object' && spec !== null ? spec as Record<string, unknown> : {}
-  const name = typeof record.name === 'string' && record.name !== ''
-    ? record.name
-    : PROJECTION_CACHE_DOMAIN_FALLBACK.name
-  const tables = record.tables
-  const declaredTables = typeof tables === 'object' && tables !== null ? Object.keys(tables) : []
-
-  const table = declaredTables.includes(PROJECTION_CACHE_DOMAIN_FALLBACK.table)
-    ? PROJECTION_CACHE_DOMAIN_FALLBACK.table
-    : declaredTables[0] ?? PROJECTION_CACHE_DOMAIN_FALLBACK.table
-  return { name, table }
-}
-
-
-export const PROJECTION_CACHE_INVALIDATE_ATTEMPTS = 2
-
-
 export const ENOENT = 'ENOENT'

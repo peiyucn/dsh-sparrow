@@ -18,6 +18,9 @@ import { SessionCopyActions } from './SessionCopyActions.js'
 import { SessionRowAction } from './SessionRowAction.js'
 import { SessionTreeRow } from './SessionTreeRow.js'
 import { archiveDeleteAvailability, archiveTrashAvailability } from './archive-action-state.js'
+import type { ArchiveStopRequest } from './archiveActivity.js'
+import { ArchiveStopDialog } from './ArchiveStopDialog.js'
+import { SessionArchiveActiveError } from './archiveError.js'
 
 
 const TRASH_DIR_COPY_FEEDBACK_MS = 2_000
@@ -46,6 +49,7 @@ export function ArchiveSections({ t, api, onOpen, onKnownChange, refreshToken }:
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  const [trashStopRequest, setTrashStopRequest] = useState<ArchiveStopRequest | null>(null)
   const [armedTrash, setArmedTrash] = useState<Set<string>>(new Set())
   const [armedDelete, setArmedDelete] = useState<string | null>(null)
   const [armedTrashDelete, setArmedTrashDelete] = useState<Set<string>>(new Set())
@@ -85,7 +89,11 @@ export function ArchiveSections({ t, api, onOpen, onKnownChange, refreshToken }:
   }, [snapshot])
 
 
-  const run = useCallback(async (task: () => Promise<unknown>, onDone?: (current: ArchiveSnapshot) => ArchiveSnapshot): Promise<boolean> => {
+  const run = useCallback(async (
+    task: () => Promise<unknown>,
+    onDone?: (current: ArchiveSnapshot) => ArchiveSnapshot,
+    onActiveError?: (reason: SessionArchiveActiveError) => void,
+  ): Promise<boolean> => {
     setBusy(true)
     setError(null)
     try {
@@ -94,6 +102,10 @@ export function ArchiveSections({ t, api, onOpen, onKnownChange, refreshToken }:
       await reload(true)
       return true
     } catch (reason) {
+      if (reason instanceof SessionArchiveActiveError && onActiveError !== undefined) {
+        onActiveError(reason)
+        return false
+      }
       setError(reason instanceof Error ? reason.message : String(reason))
       return false
     } finally {
@@ -104,6 +116,17 @@ export function ArchiveSections({ t, api, onOpen, onKnownChange, refreshToken }:
       setBulk(null)
     }
   }, [reload])
+
+  const stopAndTrash = async (sessionId: string): Promise<void> => {
+    await api.moveToTrash(sessionId, { stopActivity: true })
+    setSnapshot(current => {
+      if (current === null) return current
+      const withoutTree = dropFromTree(sessionId)(current)
+      return { ...withoutTree, strays: withoutTree.strays.filter(row => row.sessionId !== sessionId) }
+    })
+    setTrashStopRequest(null)
+    await reload(true)
+  }
 
   const archivedCount = useMemo(() => countTree(snapshot?.tree ?? []), [snapshot?.tree])
   const strays = snapshot?.strays ?? []
@@ -160,7 +183,13 @@ export function ArchiveSections({ t, api, onOpen, onKnownChange, refreshToken }:
                   onOpen={onOpen}
                   onUnarchive={(id) => { void run(() => api.unarchive(id), dropFromTree(id)) }}
                   onArmTrash={(id) => setArmedTrash(new Set([id]))}
-                  onConfirmTrash={(id) => { void run(() => api.moveToTrash(id), dropFromTree(id)) }}
+                  onConfirmTrash={(id) => {
+                    void run(
+                      () => api.moveToTrash(id),
+                      dropFromTree(id),
+                      reason => setTrashStopRequest({ sessionId: id, title: node.title, activity: reason.activity }),
+                    )
+                  }}
                   onArmDelete={(id) => setArmedDelete(id)}
                   onConfirmDelete={onConfirmDelete}
                 />
@@ -189,9 +218,7 @@ export function ArchiveSections({ t, api, onOpen, onKnownChange, refreshToken }:
                 const deleteAction = archiveDeleteAvailability(item)
                 const trashDisabled = busy || trashAction.disabled
                 const deleteDisabled = busy || deleteAction.disabled
-                const trashDisabledReason = trashAction.reason === 'live'
-                  ? t('sessions.archive.liveFileHint')
-                  : trashAction.reason === 'backend' ? t('sessions.archive.unsupported') : undefined
+                const trashDisabledReason = trashAction.reason === 'backend' ? t('sessions.archive.unsupported') : undefined
                 const deleteDisabledReason = deleteAction.reason === 'backend'
                   ? t('sessions.archive.deleteUnsupported')
                   : undefined
@@ -229,8 +256,13 @@ export function ArchiveSections({ t, api, onOpen, onKnownChange, refreshToken }:
                           disabled={trashDisabled}
                           disabledReason={trashDisabledReason}
                           onClick={() => {
-                            if (armedTrash.has(item.sessionId)) { void run(() => api.moveToTrash(item.sessionId), current => ({ ...current, strays: current.strays.filter(row => row.sessionId !== item.sessionId) })) }
-                            else setArmedTrash(new Set([item.sessionId]))
+                            if (armedTrash.has(item.sessionId)) {
+                              void run(
+                                () => api.moveToTrash(item.sessionId),
+                                current => ({ ...current, strays: current.strays.filter(row => row.sessionId !== item.sessionId) }),
+                                reason => setTrashStopRequest({ sessionId: item.sessionId, title: item.title, activity: reason.activity }),
+                              )
+                            } else setArmedTrash(new Set([item.sessionId]))
                           }}
                         />
                         <SessionRowAction
@@ -363,6 +395,18 @@ export function ArchiveSections({ t, api, onOpen, onKnownChange, refreshToken }:
         )}
         {trash.length === 0 ? null : <p className="dsh-desk-session-section-note">{t('sessions.archive.uninstallHint')}</p>}
       </section>
+      {trashStopRequest === null
+        ? null
+        : (
+            <ArchiveStopDialog
+              key={`trash-${trashStopRequest.sessionId}`}
+              mode="trash"
+              request={trashStopRequest}
+              t={t}
+              onCancel={() => { setTrashStopRequest(null) }}
+              onConfirm={stopAndTrash}
+            />
+          )}
     </>
   )
 }

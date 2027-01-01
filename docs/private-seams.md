@@ -6,28 +6,10 @@
 
 ## A. 私有 seam（官方无公开能力）
 
-2026-12-12 0.3.0-alpha.1 复核：`session_projcache` 域版本仍为 7、表 `sessions` 与 `{ identity, rows: { key: { ver, seq, val } } }` 记录形状未变；官方删除了 `cachedSnapshot` / `coldSnapshot`，新增 `sessionProjections.getProjectionsFromCache` / `getProjections` 与 `checkpointRowsForHeader`。`WorkspaceRegistry` 的 `enqueueOperation` / `requireState` / `setState` 与归档方法均未变。
+截至 2027-01-02，当前无登记的私有 seam。
 
-2026-12-24 0.4.0-alpha.1 复核：`session_projcache` 域版本仍为 7，`sessions` 表与 `checkpointRecord` 的 `{ identity, rows: { key: { ver, seq, val } } }` 形状未变（`packages/session/session-projection-cache/src/spec.ts`）。`WorkspaceRegistry` 的 `enqueueOperation` / `requireState` / `setState` 与归档方法仍在，`WorkspaceDomainState` 升到版本 3（`environments` 表；v2 可迁移），`archivedSessionIds` / `pinnedSessionIds` 仍保留；普通读取不再用已删除的 `workspace.path`，改走公开的 `environments.mainDirectory(defaultEnvironmentId)`。设置行、插件卡、菜单分组、`[data-queue-dock]` 与 `.timeline-dock*` 的 DOM/CSS 锚点仍能在新源码找到；本轮隔离宿主实际加载了四个客户端入口与样式，但未在真实菜单 / 时间线状态复验全部视觉效果。
-
-2027-01-01 0.4.1-alpha.2 复核：`session_projcache` 域版本仍为 7、`sessions` 表与记录形状未变；`WorkspaceDomainState` 仍为版本 3；`WorkspaceRegistry` 的 `enqueueOperation` / `requireState` / `setState` 与归档方法仍在。官方新增公开 `deleteSession(sessionId, options?)`（含 `precondition`）与 `canDeleteSessions` getter；官方经 `workspace/session-deleted` 清理归档 / 置顶 / 工作区记账、投影缓存与定时任务，并由 session-controller 发 `api-session/removed`。Desk One 彻底删除改走公开 `deleteSession`，私有写通道仅保留回收站移入 / 还原 / 父子对齐 / 幽灵 id 清扫；`[data-queue-dock]`、`.timeline-dock*`、`data-textpreview-*`、`data-code-viewer` 等 DOM 锚点在 0.4.1-alpha.2 源码仍在。
-
-1. **`dsh-desk-one` — WorkspaceRegistry 私有写通道**
-   `src/host/sessions/archive-set.ts` 的 `mutateArchivedSet`（`enqueueOperation` + `requireState` +
-   `setState`）；守卫 `gates.ts` 的 `assertRegistryMutationApi`。
-   只用于官方 API 无法表达的静默维护：回收站移入（移出归档集但不触发 `session-unarchiving`）、
-   回收站还原（加回但不触发 `session-archived`）、父子归档对齐、幽灵 id 清扫。用户归档 / 取消归档走官方
-   `archiveSession` / `unarchiveSession`；彻底删除走官方公开 `deleteSession`（不再走私有写通道）。
-   缺失该私有面 → 插件自停用（只停本插件）。
-
-2. **`dsh-desk-one` — 官方投影缓存删行 / 清扫**
-   展示事实（turns / tokens / lastPromptAt / blank）与冷标题改走公开的
-   `ctx.sessionProjections.getProjectionsFromCache`；启动暖缓存改走公开的
-   `ctx.sessionData.open` + `ctx.sessions.prepare` + `ctx.sessionProjectionCache.write`。
-   只有「回收站条目彻底删除后失效对应行」与「启动清扫陈旧行」仍直接操作 `session_projcache` 表
-   （回收站会话的行必须保留），官方没有删行 / 清扫 API。官方 `deleteSession` 的投影缓存清理由官方
-   `workspace/session-deleted` 监听负责，本插件不再代劳。域与表名取公开的 `projectionCacheDomainSpec`
-   （解析不到才回退字面量）。读取失败按「无数据」降级，失效失败重试一次 + 启动清扫兜底。
+- **WorkspaceRegistry 私有写通道已移除**：回收站移入 / 还原 / 父子归档对齐 / 幽灵 id 清扫改用公开 `workspaceRegistry.archiveSession` / `unarchiveSession`（移入回收站触发官方 `workspace/session-unarchiving`，还原触发 `workspace/session-archived`；父子对齐与幽灵清理走同样的公开调用，失败只告警）。`assertRegistryMutationApi` / `RegistryMutationSurface` 已删除。
+- **投影缓存直删 / 启动清扫已移除**：回收站条目彻底删除改派发公开 `workspace/session-deleted` 事件，由官方 `session-projection-cache` 监听删除记录（同时触发 session-controller / schedule / worktree 等官方所有者清理）。官方缓存没有公开删行 / 淘汰接口，因此启动时不再直读缓存表清扫遗留孤儿行；使用中的读取仍走公开 `ctx.sessionProjections.getProjectionsFromCache` 与 `sessionData.open` + `sessions.prepare` + `sessionProjectionCache.write`。
 
 ## B. 刻意改官方默认外观（均不带官方默认门）
 

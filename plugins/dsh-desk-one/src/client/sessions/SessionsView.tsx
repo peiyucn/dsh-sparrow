@@ -82,9 +82,11 @@ export function SessionsView({ snapshot, t, onOpen, archive, sessionStatuses }: 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hidden, setHidden] = useState<Set<string>>(new Set())
+  const [armedTrash, setArmedTrash] = useState<string | null>(null)
+  const [armedDelete, setArmedDelete] = useState<string | null>(null)
 
   const [archiveRefresh, setArchiveRefresh] = useState(0)
-  const [stopRequest, setStopRequest] = useState<ArchiveStopRequest | null>(null)
+  const [stopRequest, setStopRequest] = useState<(ArchiveStopRequest & { readonly mode: 'archive' | 'trash' }) | null>(null)
 
   const [known, setKnown] = useState<KnownSessions>({ archived: new Set(), trashed: new Set() })
   const activeSessions = excludeKnownSessions(snapshot.sessions, known)
@@ -107,7 +109,7 @@ export function SessionsView({ snapshot, t, onOpen, archive, sessionStatuses }: 
     } catch (reason) {
       if (reason instanceof SessionArchiveActiveError) {
         const title = snapshot.sessions.find(session => session.id === sessionId)?.title ?? sessionId
-        setStopRequest({ sessionId, title, activity: reason.activity })
+        setStopRequest({ sessionId, title, activity: reason.activity, mode: 'archive' })
       } else {
         setError(reason instanceof Error ? reason.message : String(reason))
       }
@@ -115,13 +117,54 @@ export function SessionsView({ snapshot, t, onOpen, archive, sessionStatuses }: 
       setBusy(false)
     }
   }
-  const stopAndArchive = async (sessionId: string): Promise<void> => {
+  const trashSession = async (session: SessionChipInfo): Promise<void> => {
+    if (armedTrash !== session.id) {
+      setArmedTrash(session.id)
+      return
+    }
+    setArmedTrash(null)
     setBusy(true)
     setError(null)
     try {
-      await archive.archive(sessionId, { stopActivity: true })
+      await archive.moveToTrash(session.id)
+      finished(session.id)
+    } catch (reason) {
+      if (reason instanceof SessionArchiveActiveError) {
+        setStopRequest({ sessionId: session.id, title: session.title, activity: reason.activity, mode: 'trash' })
+      } else {
+        setError(reason instanceof Error ? reason.message : String(reason))
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+  const confirmStop = async (sessionId: string): Promise<void> => {
+    const request = stopRequest
+    if (request === null) return
+    setBusy(true)
+    setError(null)
+    try {
+      if (request.mode === 'archive') await archive.archive(sessionId, { stopActivity: true })
+      else await archive.moveToTrash(sessionId, { stopActivity: true })
       finished(sessionId)
       setStopRequest(null)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const deleteActiveSession = async (session: SessionChipInfo): Promise<void> => {
+    if (armedDelete !== session.id) {
+      setArmedDelete(session.id)
+      return
+    }
+    setArmedDelete(null)
+    setBusy(true)
+    setError(null)
+    try {
+      await archive.deleteSession({ sessionId: session.id, confirmTitle: session.title })
+      finished(session.id)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason))
     } finally {
       setBusy(false)
     }
@@ -171,12 +214,31 @@ export function SessionsView({ snapshot, t, onOpen, archive, sessionStatuses }: 
             <>
               <SessionCopyActions title={node.session.title} sessionId={node.session.id} t={t} />
               {node.depth === 0 ? (
-                <SessionRowAction
-                  kind="archive"
-                  label={t('sessions.archive.archive')}
-                  disabled={busy}
-                  onClick={() => { void archiveSession(node.session.id) }}
-                />
+                <>
+                  <SessionRowAction
+                    kind="archive"
+                    label={t('sessions.archive.archive')}
+                    disabled={busy}
+                    onClick={() => { void archiveSession(node.session.id) }}
+                  />
+                  <SessionRowAction
+                    kind="trash"
+                    label={t('sessions.archive.toTrash')}
+                    confirmLabel={t('sessions.archive.toTrashConfirm')}
+                    armed={armedTrash === node.session.id}
+                    disabled={busy}
+                    onClick={() => { void trashSession(node.session) }}
+                  />
+                  <SessionRowAction
+                    kind="delete"
+                    label={t('sessions.archive.delete')}
+                    confirmLabel={t('sessions.archive.deleteConfirm')}
+                    armed={armedDelete === node.session.id}
+                    danger
+                    disabled={busy}
+                    onClick={() => { void deleteActiveSession(node.session) }}
+                  />
+                </>
               ) : null}
             </>
           )}
@@ -220,11 +282,12 @@ export function SessionsView({ snapshot, t, onOpen, archive, sessionStatuses }: 
         ? null
         : (
             <ArchiveStopDialog
-              key={stopRequest.sessionId}
+              key={`${stopRequest.mode}-${stopRequest.sessionId}`}
+              mode={stopRequest.mode}
               request={stopRequest}
               t={t}
               onCancel={() => { setStopRequest(null) }}
-              onConfirm={stopAndArchive}
+              onConfirm={confirmStop}
             />
           )}
     </div>
