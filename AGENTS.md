@@ -98,6 +98,7 @@ DSH（DeepSeek Harness）Web 插件合集。每个插件是独立 npm 包、独�
 
 - 包 manifest 不写 `engines.dsh`。
 - `peerDependencies` 的 `@deepseek-ai/dsh*` 写兼容范围；`devDependencies` 与 `pnpm-workspace.yaml` 的 `overrides` / `minimumReleaseAgeExclude` 写同一个精确版本。三处自洽，`check:dsh-pin` 校验。
+- 根 `package.json` 的 `version` 跟随官方 DSH 版本线；`check:dsh-pin` 只校验到官方版本号最后一位，之后追加的自迭代尾段（如 `.1`）不校验。
 - 版本号不写进本文件；真值见 `scripts/check-dsh-pin.mjs` 的 `PEER_RANGE` 与各插件 manifest。
 - `market/index.json` 的 `engines.dsh` 由 peer range 派生，不手写；`check:market-index` 校验。
 
